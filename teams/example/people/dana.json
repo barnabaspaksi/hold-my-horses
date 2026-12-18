@@ -80,5 +80,19 @@
       ]
     }
   ],
-  "updated_at": "2026-12-18T09:00:00+00:00"
+  "updated_at": "2026-12-18T09:00:00+00:00",
+  "roadmap": [
+    {
+      "title": "Learn the core design trade-offs",
+      "status": "done"
+    },
+    {
+      "title": "Design one system others build on",
+      "status": "doing"
+    },
+    {
+      "title": "Review designs across teams",
+      "status": "open"
+    }
+  ]
 }

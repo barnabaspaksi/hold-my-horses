@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     weekly_file_budget: int = 100
     plan_max_age_minutes: int = 15
 
-    # Team view: a shared folder with team.yaml and people/*.json snapshots (ADR 0004).
+    # Team view: a shared folder with team.yaml and people/*.json snapshots (ADR 0005).
     # Unset = /team shows the read-only example team and sharing is off.
     team_dir: Path | None = None
 

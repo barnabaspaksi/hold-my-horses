@@ -66,6 +66,10 @@ CREATE TABLE IF NOT EXISTS memory (
     covered_through INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS profile (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS usage_events (
     id INTEGER PRIMARY KEY,
     kind TEXT NOT NULL,
@@ -175,6 +179,19 @@ class Store:
                 memory.covered_through,
                 memory.updated_at.isoformat(),
             ),
+        )
+        self.conn.commit()
+
+    # profile: small personal settings such as sharing consent
+    def profile(self, key: str, default: str = "") -> str:
+        row = self.conn.execute("SELECT value FROM profile WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else default
+
+    def set_profile(self, key: str, value: str) -> None:
+        self.conn.execute(
+            "INSERT INTO profile (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
         )
         self.conn.commit()
 

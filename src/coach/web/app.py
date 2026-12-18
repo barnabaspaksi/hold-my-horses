@@ -14,6 +14,15 @@ from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus
 from coach.goalmap import GoalMap, build_goal_map, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
+from coach.team import (
+    RoadmapStep,
+    Snapshot,
+    build_snapshot,
+    load_team,
+    remove_snapshot,
+    team_view,
+    write_snapshot,
+)
 from coach.work.graph import build_graph
 
 WEB_DIR = Path(__file__).parent
@@ -34,6 +43,11 @@ class CheckInIn(BaseModel):
     self_rating: int | None = None
 
 
+class MeIn(BaseModel):
+    guiding_star: str | None = None
+    share: bool | None = None
+
+
 class StarIn(BaseModel):
     title: str
     why: str = ""
@@ -47,6 +61,32 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+
+    def person_name() -> str:
+        if settings.user_name and settings.user_name != "the user":
+            return settings.user_name
+        import getpass
+
+        return getpass.getuser()
+
+    def snapshot() -> Snapshot:
+        goals = coach.store.goals()
+        checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
+        star = coach.curriculum.star()
+        roadmap = []
+        if star and star.id is not None:
+            roadmap = [
+                RoadmapStep(title=n.title, status=n.status.value)
+                for n in coach.store.curriculum_children(star.id)
+            ]
+        return build_snapshot(
+            person_name(), coach.persona.id, star.title if star else "", goals, checkins, roadmap
+        )
+
+    def sync_share() -> None:
+        """Keep the shared snapshot current while the person opts in (goals and ratings only)."""
+        if settings.team_dir and coach.store.profile("share") == "on":
+            write_snapshot(settings.team_dir, snapshot())
 
     @app.get("/health")
     def health() -> dict:
@@ -81,12 +121,14 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/goals")
     def add_goal(body: GoalIn) -> Goal:
         goal = coach.store.add_goal(Goal(title=body.title, why=body.why))
+        sync_share()
         coach.planner.refresh()
         return goal
 
     @app.post("/api/goals/{goal_id}/status/{status}")
     def set_status(goal_id: int, status: GoalStatus) -> dict:
         coach.store.set_goal_status(goal_id, status)
+        sync_share()
         coach.planner.refresh()
         return {"ok": True}
 
@@ -96,7 +138,9 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
 
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
-        return coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
+        checkin = coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
+        sync_share()
+        return checkin
 
     @app.get("/api/plan")
     def plan():
@@ -121,7 +165,9 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/curriculum/star")
     def set_star(body: StarIn):
         try:
-            return coach.curriculum.set_star(body.title, body.why)
+            star = coach.curriculum.set_star(body.title, body.why)
+            sync_share()
+            return star
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
 
@@ -140,7 +186,9 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/curriculum/nodes/{node_id}/status/{status}")
     def curriculum_status(node_id: int, status: CurriculumStatus):
         try:
-            return coach.curriculum.set_status(node_id, status)
+            node = coach.curriculum.set_status(node_id, status)
+            sync_share()
+            return node
         except KeyError:
             raise HTTPException(404) from None
 
@@ -158,5 +206,51 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         goals = coach.store.goals()
         checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
         return build_goal_map(coach.persona, goals, checkins, folder_roots(coach.sources), days)
+
+    # ---- team view and personal sharing (ADR 0005) ----
+    def me() -> dict:
+        team = load_team(settings.team_dir) if settings.team_dir else None
+        star = coach.curriculum.star()
+        return {
+            "person": person_name(),
+            "guiding_star": star.title if star else "",
+            "share": coach.store.profile("share") == "on",
+            "can_share": settings.team_dir is not None,
+            "team_star": team.team_star if team else "",
+            "company_star": team.company_star if team else "",
+            "preview": snapshot().model_dump(mode="json"),
+        }
+
+    @app.get("/api/me")
+    def get_me() -> dict:
+        return me()
+
+    @app.post("/api/me")
+    def set_me(body: MeIn) -> dict:
+        current = coach.curriculum.star()
+        new_star = (body.guiding_star or "").strip()[:300]
+        # A new star rebuilds the curriculum (ADR 0004), so only do it when the text changed.
+        if new_star and (current is None or current.title != new_star):
+            coach.curriculum.set_star(new_star)
+        if body.share is not None:
+            if body.share and not settings.team_dir:
+                raise HTTPException(400, "Set COACH_TEAM_DIR to a shared team folder first.")
+            coach.store.set_profile("share", "on" if body.share else "off")
+            if not body.share and settings.team_dir:
+                remove_snapshot(settings.team_dir, person_name())
+        sync_share()
+        return me()
+
+    @app.get("/api/team")
+    def get_team():
+        return team_view(settings.team_dir)
+
+    @app.get("/team", response_class=HTMLResponse)
+    def team_page(request: Request):
+        return TEMPLATES.TemplateResponse(request, "team.html", {"view": team_view(settings.team_dir)})
+
+    @app.get("/me", response_class=HTMLResponse)
+    def me_page(request: Request):
+        return TEMPLATES.TemplateResponse(request, "me.html", {"me": me(), "persona": coach.persona})
 
     return app

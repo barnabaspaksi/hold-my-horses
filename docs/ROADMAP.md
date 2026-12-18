@@ -78,9 +78,13 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E7-03 Theme CSS per asset pack — personas: U4
 
 ## E8 Org insights (opt-in) — M3
-- [ ] E8-01 Consent model: what a person shares (goals and progress only) — personas: U5
-- [ ] E8-02 Aggregated team view: goals active, check-in rate, struggling/thriving signals — personas: U5
+- [x] E8-01 Consent model: what a person shares (goals and progress only) — personas: U5 — opt-in at `/me`, snapshot files, ADR 0005
+- [x] E8-02 Aggregated team view: goals active, check-in rate, struggling/thriving signals — personas: U5 — `/team`, asked by Barni
 - [ ] E8-03 Export for L&D (CSV) — personas: U5
+- [x] E8-04 Company and team guiding stars in `team.yaml`, separate from the personal (curriculum) star; all in the coaching prompt — personas: U2,U5
+- [x] E8-05 Skill trees per role in `team.yaml`; per-person tree and roadmap (done, now, next), team tree with counts — personas: U2,U5
+- [ ] E8-06 Skill tree editor and per-goal skill tag, for when title matching misses — personas: U5
+- [ ] E8-07 Team view over time: monthly snapshot history to show improvement across quarters — personas: U5
 
 ## E9 Self-hosting and multi-user — M3
 - [ ] E9-01 Dockerfile + compose with a local LLM option — personas: U4

@@ -29,6 +29,7 @@ src/coach/
   store.py         SQLite persistence (goals, check-ins, conversation, memory, usage, work index)
   memory.py        fold older turns into a summary and facts
   curriculum.py    guiding star, rough roadmap, zoom into atomic units, path for the UI
+  team.py          opt-in progress snapshots, team/company stars, skill trees, team view (ADR 0005)
   coach.py         the coaching loop: persona + goals + memory + plan + study + star + context -> LLM
   goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential
   work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics

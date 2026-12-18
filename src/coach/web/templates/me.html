@@ -55,7 +55,8 @@ pre { background: var(--glass-strong); border-radius: 12px; padding: .7rem; over
   <section class="glass">
     <h2>Who do you want to become?</h2>
     <div class="mute">Your own long-term direction, in your words. {{ persona.name }} steers by it in every conversation.
-      It is yours: it is not the team's star and it does not have to match it.</div>
+      It is yours: it is not the team's star and it does not have to match it.
+      Changing it starts a new rough roadmap toward it (same as <code>coach star</code>).</div>
     <form id="starForm" style="margin-top:.6rem">
       <textarea id="star" maxlength="300" placeholder="e.g. Become the person who can take any messy problem to a shipped, tested fix.">{{ me.guiding_star }}</textarea>
       <div style="margin-top:.5rem"><button>Save my star</button><span id="saved"></span></div>
@@ -79,7 +80,7 @@ pre { background: var(--glass-strong); border-radius: 12px; padding: .7rem; over
     <div class="mute" style="margin-top:.5rem">What is shared, and updated when you add or finish goals or check in:</div>
     <ul class="mute">
       <li>your name ({{ me.person }}) and role</li>
-      <li>your guiding star, if you wrote one</li>
+      <li>your guiding star, if you wrote one, and the titles and status of the rough roadmap toward it</li>
       <li>goal titles and status, and the date and 1 to 5 rating of each check-in</li>
     </ul>
     <div class="mute" style="margin-top:.4rem"><strong>Never shared:</strong> your conversations with the coach, check-in notes, the coach's memory, or your files.

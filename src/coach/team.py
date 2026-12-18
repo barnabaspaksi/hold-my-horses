@@ -1,6 +1,6 @@
 """Team view: opt-in progress snapshots, guiding stars and skill trees.
 
-Privacy model (ADR 0004): the app stays single-user. A person who opts in
+Privacy model (ADR 0005): the app stays single-user. A person who opts in
 writes a small JSON *snapshot* of their goals and check-in ratings to a shared
 team folder. A lead opens ``/team`` and reads every snapshot in that folder.
 Conversations, check-in notes, memory and work files are never part of a
@@ -46,10 +46,16 @@ class SharedGoal(BaseModel):
     checkins: list[SharedCheckIn] = []
 
 
+class RoadmapStep(BaseModel):
+    title: str
+    status: str = "open"  # open | doing | done
+
+
 class Snapshot(BaseModel):
     person: str
     role: str = ""  # job pack id, picks the skill tree
-    guiding_star: str = ""
+    guiding_star: str = ""  # the person's curriculum star (ADR 0004)
+    roadmap: list[RoadmapStep] = []  # top-level steps toward that star
     updated_at: datetime
     goals: list[SharedGoal] = []
 
@@ -59,12 +65,18 @@ def slug(name: str) -> str:
 
 
 def build_snapshot(
-    person: str, role: str, guiding_star: str, goals: list[Goal], checkins: dict[int, list[CheckIn]]
+    person: str,
+    role: str,
+    guiding_star: str,
+    goals: list[Goal],
+    checkins: dict[int, list[CheckIn]],
+    roadmap: list[RoadmapStep] | None = None,
 ) -> Snapshot:
     return Snapshot(
         person=person,
         role=role,
         guiding_star=guiding_star,
+        roadmap=roadmap or [],
         updated_at=datetime.now(UTC),
         goals=[
             SharedGoal(
@@ -155,6 +167,7 @@ class PersonView(BaseModel):
     person: str
     role: str
     guiding_star: str
+    roadmap: list[RoadmapStep] = []
     updated_at: datetime
     signal: str  # thriving | steady | needs support | not started
     signal_why: str
@@ -279,6 +292,7 @@ def person_view(snap: Snapshot, team: Team, now: datetime) -> PersonView:
         person=snap.person,
         role=snap.role,
         guiding_star=snap.guiding_star,
+        roadmap=snap.roadmap,
         updated_at=snap.updated_at,
         signal=signal,
         signal_why=why,

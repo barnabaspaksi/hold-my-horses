@@ -96,6 +96,7 @@ def test_share_flow_writes_only_goals_and_ratings(settings, coach, tmp_path):
     shared = (team_dir / "people" / "sam.json").read_text()
     data = json.loads(shared)
     assert data["guiding_star"] == "Become a calm debugger"
+    assert data["roadmap"] and all(step["title"] for step in data["roadmap"])  # curriculum steps
     assert data["goals"][0]["checkins"][0]["rating"] == 3
     assert "hidden note" not in shared and "secret worry" not in shared
 
@@ -114,13 +115,14 @@ def test_share_needs_team_dir(settings, coach):
     assert "example team" in client.get("/team").text
 
 
-def test_guiding_stars_reach_the_prompt(settings, coach, tmp_path):
+def test_team_stars_reach_the_prompt_next_to_the_personal_star(settings, coach, tmp_path):
+    from coach.coach import build_system_prompt
+
     (tmp_path / "t").mkdir()
     (tmp_path / "t" / "team.yaml").write_text("team_star: Own our services\ncompany_star: Grow people\n")
     coach.settings = settings.model_copy(update={"team_dir": tmp_path / "t"})
-    coach.store.set_profile("guiding_star", "Lead a product area")
-    assert coach.guiding_stars() == [
-        "Personal: Lead a product area",
-        "Team: Own our services",
-        "Company: Grow people",
-    ]
+    assert coach.team_stars() == ["Team: Own our services", "Company: Grow people"]
+    prompt = build_system_prompt(
+        coach.persona, [], [], "Sam", horizon="Guiding star: Lead a product area", stars=coach.team_stars()
+    )
+    assert prompt.index("Lead a product area") < prompt.index("Own our services")
