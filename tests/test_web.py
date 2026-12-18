@@ -25,11 +25,12 @@ def test_web_flow(settings, coach):
     assert 'aria-label="Map zoom"' in page
     assert "zoomAt(" in page and "startPinch" in page and "ZOOM_MAX" in page
     assert 'id="coachList"' in page
-    assert "YOUR COACHES" in page
+    assert "Coaches" in page
     assert "Coach Vik" not in page and "Coach Juno" not in page
     assert 'data-id="sparring"' not in page and 'data-id="onboarding"' not in page
-    assert "CURRENT COACH" in page
-    assert "#0a0a0f" in page
+    assert "This coach" in page
+    css = client.get("/static/chat.css").text
+    assert "#161513" in css
     assert 'id="theme"' in page
     assert "localStorage" in page and "hmh-theme" in page
     assert "Looking at your notes…" in page
@@ -52,8 +53,9 @@ def test_web_flow(settings, coach):
     assert "revealReply" in stream
     assert "stopTyping(typing)" in stream
     assert "typing.remove()" not in stream
-    assert "✦" in page
-    assert "backdrop-filter" in page
+    assert "✦" not in page
+    assert "backdrop-filter" not in page
+    assert "backdrop-filter" not in css
     assert client.get("/assets/avatar").status_code == 200
     assert client.get("/favicon.ico").status_code == 200
     plan = client.get("/api/plan").json()

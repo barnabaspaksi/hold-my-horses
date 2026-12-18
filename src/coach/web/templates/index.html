@@ -16,538 +16,18 @@
 })();
 </script>
 <link rel="stylesheet" href="/static/coaching.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/chat.css">
 <style>
-:root, :root[data-theme="dark"] {
-  --bg: #0a0a0f;
-  --ink: #f4f7fb;
-  --mute: #9aa6b8;
-  --acc: #0E79B2;
-  --accent: #0E79B2;
-  --acc-ink: #f4f7fb;
-  --glass: color-mix(in srgb, #f4f7fb 6%, transparent);
-  --glass-strong: color-mix(in srgb, #f4f7fb 11%, transparent);
-  --line: color-mix(in srgb, #f4f7fb 14%, transparent);
-  --shadow: 0 18px 44px rgba(0, 0, 0, .46);
-  --user: color-mix(in srgb, #0E79B2 30%, transparent);
-  --goal: #5bb4e5;
-  --focus: #9a6fd6;
-  --area: #8a8f98;
-  --file: #b4b8bf;
-  --heat: #f08a24;
-  --potential: #2fb37a;
-  --done: #2fb37a;
-  --star: #e8c36a;
-  --roadmap: #7aa7d9;
-  --sans: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  color-scheme: dark;
-}
-:root[data-theme="light"] {
-  --bg: #eef3f8;
-  --ink: #12141c;
-  --mute: #5a6574;
-  --acc: #0E79B2;
-  --accent: #0E79B2;
-  --acc-ink: #f4f7fb;
-  --glass: color-mix(in srgb, #ffffff 62%, transparent);
-  --glass-strong: color-mix(in srgb, #ffffff 78%, transparent);
-  --line: color-mix(in srgb, #12141c 12%, transparent);
-  --shadow: 0 14px 32px rgba(10, 10, 15, .08);
-  --user: color-mix(in srgb, #0E79B2 16%, transparent);
-  --done: #1f8a5b;
-  --star: #b8860b;
-  --roadmap: #3d6f9c;
-  color-scheme: light;
-}
-html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body {
-  color: var(--ink);
-  font: 15px/1.5 var(--sans);
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 104px minmax(0, 30rem) minmax(0, 1fr);
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(1.1px 1.1px at 7% 16%, color-mix(in srgb, var(--ink) 55%, transparent), transparent),
-    radial-gradient(1px 1px at 18% 72%, color-mix(in srgb, var(--ink) 40%, transparent), transparent),
-    radial-gradient(1.2px 1.2px at 31% 28%, color-mix(in srgb, var(--ink) 48%, transparent), transparent),
-    radial-gradient(1px 1px at 46% 8%, color-mix(in srgb, var(--ink) 36%, transparent), transparent),
-    radial-gradient(1px 1px at 58% 61%, color-mix(in srgb, var(--ink) 42%, transparent), transparent),
-    radial-gradient(1.3px 1.3px at 73% 21%, color-mix(in srgb, var(--ink) 50%, transparent), transparent),
-    radial-gradient(1px 1px at 84% 79%, color-mix(in srgb, var(--ink) 38%, transparent), transparent),
-    radial-gradient(1px 1px at 93% 41%, color-mix(in srgb, var(--ink) 44%, transparent), transparent),
-    radial-gradient(980px 520px at 10% -12%, color-mix(in srgb, var(--acc) 26%, transparent), transparent 62%),
-    radial-gradient(760px 440px at 100% 0%, color-mix(in srgb, var(--acc) 16%, transparent), transparent 58%),
-    radial-gradient(680px 400px at 42% 112%, color-mix(in srgb, #5bb4e5 12%, transparent), transparent 60%);
-  background-attachment: fixed;
-}
-:root[data-theme="light"] body {
-  background-image:
-    radial-gradient(900px 480px at 8% -10%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 62%),
-    radial-gradient(720px 420px at 100% 0%, color-mix(in srgb, var(--acc) 10%, transparent), transparent 58%);
-}
-button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
-:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-
-.rail {
-  height: 100dvh;
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 18px 10px 16px;
-  border-right: 1px solid var(--line);
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-}
-.brand {
-  width: 42px; height: 42px; border-radius: 15px;
-  display: grid; place-items: center; margin-bottom: 22px;
-  font: 900 15px/1 var(--sans);
-  background: var(--glass-strong);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-}
-.rail-label {
-  color: var(--mute);
-  font-size: 9px; font-weight: 700; letter-spacing: 1.6px;
-  writing-mode: vertical-rl; transform: rotate(180deg);
-  margin: 0 0 14px;
-}
-.coach-list {
-  width: 100%; display: flex; flex-direction: column; align-items: center;
-  gap: 16px; overflow-y: auto; scrollbar-width: none; padding: 4px 0 12px; flex: 1;
-}
-.coach-list::-webkit-scrollbar { display: none; }
-.coach-option {
-  width: 76px; min-height: 82px; padding: 0;
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-}
-.orb {
-  width: 58px; height: 58px; border-radius: 50%;
-  display: grid; place-items: center; position: relative; isolation: isolate;
-  color: var(--ink);
-  background:
-    radial-gradient(circle at 27% 18%, color-mix(in srgb, var(--ink) 88%, transparent), color-mix(in srgb, var(--ink) 28%, transparent) 14%, color-mix(in srgb, var(--acc) 18%, transparent) 40%, transparent 70%),
-    linear-gradient(145deg, color-mix(in srgb, var(--ink) 28%, transparent), color-mix(in srgb, var(--acc) 16%, transparent) 48%, color-mix(in srgb, var(--ink) 12%, transparent));
-  border: 1px solid color-mix(in srgb, var(--ink) 42%, transparent);
-  box-shadow: inset 1px 1px 2px color-mix(in srgb, var(--ink) 55%, transparent), 0 7px 22px rgba(0,0,0,.28), 0 0 18px color-mix(in srgb, var(--acc) 22%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition: transform .2s, border-color .2s, box-shadow .2s;
-}
-.orb svg { width: 26px; height: 26px; }
-.coach-option:hover .orb { transform: translateY(-2px) scale(1.04); border-color: var(--ink); }
-.coach-option.active .orb {
-  border-color: color-mix(in srgb, var(--acc) 55%, var(--ink));
-  box-shadow: inset 1px 1px 2px color-mix(in srgb, var(--ink) 70%, transparent), 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent), 0 0 24px color-mix(in srgb, var(--acc) 35%, transparent);
-}
-.coach-name {
-  font-size: 10px; color: var(--mute); text-align: center; line-height: 1.15;
-  max-width: 100%; overflow-wrap: anywhere;
-}
-.coach-option.active .coach-name { color: var(--ink); font-weight: 700; }
-.status-dot, .planned-dot {
-  position: absolute; width: 9px; height: 9px; right: 0; bottom: 2px; border-radius: 50%;
-  border: 2px solid var(--bg);
-}
-.status-dot { background: #82dfc1; box-shadow: 0 0 10px #82dfc1; }
-.planned-dot { background: #e4b66e; box-shadow: 0 0 8px #e4b66eb3; }
-.rail-menu { position: relative; width: 100%; display: flex; justify-content: center; flex-shrink: 0; }
-.rail-bottom {
-  width: 38px; height: 38px; border-radius: 50%;
-  display: grid; place-items: center; color: var(--mute);
-  border: 1px solid var(--line); background: var(--glass-strong);
-}
-.rail-bottom:hover, .rail-bottom[aria-expanded="true"] {
-  color: var(--ink); border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
-  background: color-mix(in srgb, var(--acc) 20%, transparent);
-}
-.menu-popover {
-  display: none; position: absolute; left: 6px; width: 176px; bottom: calc(100% + 16px);
-  padding: 7px; border: 1px solid var(--line); border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-  box-shadow: var(--shadow); z-index: 20;
-}
-.menu-popover.open { display: block; }
-.menu-item {
-  width: 100%; display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-radius: 9px; text-align: left; font-weight: 500; font-size: 13px;
-}
-.menu-item:hover { background: color-mix(in srgb, var(--acc) 22%, transparent); }
-.menu-item svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
-.account-note { padding: 8px 10px 8px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; line-height: 1.45; }
-.account-note strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 3px; }
-
-.coach-card {
-  flex-shrink: 0;
-  margin: 8px 16px 0;
-  padding: 8px 12px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--glass);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-}
-.card-kicker { color: var(--acc); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
-.coach-card-row { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
-.coach-card-copy { min-width: 0; flex: 1; }
-.preview-orb {
-  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
-  display: grid; place-items: center;
-  background: radial-gradient(circle at 28% 20%, color-mix(in srgb, var(--ink) 70%, transparent), transparent 55%), var(--glass-strong);
-  border: 1px solid var(--line);
-}
-.preview-orb svg { width: 22px; height: 22px; }
-.coach-card h2 { font: 700 16px/1.2 var(--sans); margin: 0 0 2px; }
-.coach-role { color: var(--mute); font-size: 12px; margin-bottom: 4px; }
-.coach-desc {
-  color: var(--mute); font-size: 12px; line-height: 1.35; margin: 2px 0 6px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.focus-title { display: none; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag {
-  color: var(--ink); font-size: 11px; padding: 4px 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--acc) 38%, var(--line));
-  background: color-mix(in srgb, var(--acc) 14%, transparent);
-}
-.availability { margin-top: 4px; font-size: 12px; color: var(--mute); display: flex; align-items: center; gap: 7px; }
-.availability i { width: 7px; height: 7px; border-radius: 50%; background: #82dfc1; box-shadow: 0 0 8px #82dfc1; }
-.availability.planned i { background: #e4b66e; box-shadow: 0 0 8px #e4b66eb3; }
-#chat.coach-locked #plan, #chat.coach-locked #log, #chat.coach-locked footer { opacity: .55; }
-#chat.coach-locked #log, #chat.coach-locked footer { pointer-events: none; }
-#plan {
-  margin: 8px 16px 0;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--mute);
-  background: var(--glass);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-}
-#plan strong { display: block; color: var(--ink); font-size: 14px; }
-#plan span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-#chat {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  max-width: 560px;
-  width: 100%;
-  min-width: 0;
-  border-right: 1px solid var(--line);
-}
-header {
-  padding: 12px 18px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--glass);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-}
-header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: var(--shadow); }
-.hdr-txt { flex: 1 1 11rem; min-width: 11rem; }
-.hdr-txt strong { display: block; font-size: 16px; letter-spacing: .02em; }
-.hdr-txt small { display: block; color: var(--mute); font-size: 13px; }
-@view-transition { navigation: auto; } /* cross-fade to and from /roadmap */
-.to-roadmap {
-  color: var(--ink); text-decoration: none; padding: 7px 12px; border-radius: 999px; font-size: 14px;
-  background: var(--glass-strong); border: 1px solid var(--line); white-space: nowrap; flex-shrink: 0;
-}
-.to-roadmap:hover { border-color: var(--acc); }
-.theme {
-  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--glass-strong); border: 1px solid var(--line); font-size: 18px; flex-shrink: 0;
-}
-.live { display: none; }
-.live i {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--acc); position: relative;
-}
-/* the pulse ring animates transform and opacity only, so it never repaints the blurred header */
-.live i::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--acc);
-  animation: beat 2.4s infinite; will-change: transform, opacity;
-}
-@keyframes beat {
-  0% { transform: scale(1); opacity: .5; }
-  70%, 100% { transform: scale(3); opacity: 0; }
-}
-
-#log { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 16px 10px; scroll-behavior: smooth; }
-.msg { margin-bottom: 18px; }
-.coach { padding-left: 14px; border-left: 2px solid var(--acc); }
-.who { font-size: 12.5px; color: var(--mute); margin-bottom: 4px; font-weight: 500; }
-.coach p, .coach .txt { font: 400 16px/1.55 var(--sans); margin: 0 0 8px; white-space: pre-wrap; }
-.user { display: flex; justify-content: flex-end; }
-.user div {
-  background: var(--user);
-  padding: 9px 14px;
-  border-radius: 18px 18px 6px 18px;
-  max-width: 85%;
-  white-space: pre-wrap;
-  border: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.typing-status { color: var(--mute); font: 400 15px/1.55 var(--sans); margin: 0; }
-
-.rou {
-  background: var(--glass);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 12px 0 14px;
-  margin: 8px 0;
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-}
-.rou h2 { font: 700 15px/1.2 var(--sans); margin: 0 14px 1px; }
-.rou .sub { margin: 0 14px 8px; font-size: 12px; color: var(--mute); }
-.carousel {
-  height: 280px; /* five to six concepts in view */
-  overflow-y: auto;
-  scroll-snap-type: y proximity;
-  overscroll-behavior: contain;
-  contain: layout paint;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 10px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  position: relative;
-  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
-}
-.carousel::-webkit-scrollbar { display: none; }
-.opt {
-  flex: 0 0 46px;
-  scroll-snap-align: center;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  background: var(--glass-strong);
-  transition: transform .15s ease-out, opacity .15s ease-out;
-  opacity: .6;
-  transform: scale(.95);
-  position: relative;
-  overflow: hidden;
-  text-align: left;
-}
-.opt .ic { font-size: 17px; width: 24px; text-align: center; flex-shrink: 0; color: var(--acc); }
-.opt { min-width: 0; }
-.opt .txt { flex: 1; min-width: 0; }
-.opt strong { display: block; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opt small { display: block; color: var(--mute); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opt small em { font-style: normal; color: var(--acc); font-weight: 600; }
-.opt.on {
-  opacity: 1;
-  transform: scale(1);
-  border-color: color-mix(in srgb, var(--acc) 70%, #FBFEF9);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent), var(--shadow);
-  z-index: 1;
-}
-.spin { margin: 6px 14px 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
-.spin button {
-  background: var(--acc);
-  color: var(--acc-ink);
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 14px;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--acc) 28%, transparent);
-}
-.spin button:disabled { opacity: .55; cursor: default; }
-.spin span { font-size: 13px; color: var(--mute); }
-.focus {
-  margin: 10px 14px 2px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--glass-strong);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--acc);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.focus .k { font-size: 12.5px; color: var(--mute); }
-.focus .t { font: 700 19px/1.2 var(--sans); margin: 2px 0 4px; }
-.focus .r { font-size: 14px; margin: 0 0 10px; }
-.focus button {
-  background: var(--ink);
-  color: var(--bg);
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-weight: 600;
-}
-.chosen {
-  display: inline-flex; gap: 8px; align-items: center; margin-top: 4px; padding: 6px 12px;
-  border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; font-size: 14px;
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-}
-
-footer {
-  padding: 10px 14px 14px;
-  border-top: 1px solid var(--line);
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-}
-.in {
-  display: flex; align-items: center; gap: 4px;
-  background: var(--glass-strong);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 5px 5px 5px 18px;
-  box-shadow: var(--shadow);
-}
-.in:focus-within { border-color: color-mix(in srgb, var(--acc) 70%, var(--line)); }
-.in input[type="text"] {
-  flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink);
-  padding: 8px 0; outline: none;
-}
-.in input[type="text"]::placeholder { color: var(--mute); }
-.speak {
-  display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--mute); font-size: 12.5px;
-}
-.ib { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); }
-.ib.send { background: var(--acc); color: var(--acc-ink); }
-.ib.send:disabled { background: var(--line); color: var(--mute); }
-.ib svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.toast {
-  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-  transform: translate(-50%, 10px); background: var(--ink); color: var(--bg);
-  padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0;
-  pointer-events: none; transition: .25s;
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.ib#mic.rec { background: #e5484d; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
-.ib#mic:disabled, .ib#mic.off { opacity: .45; cursor: not-allowed; }
-.in.listening input::placeholder { color: #e5484d; }
-@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 50% { box-shadow: 0 0 0 8px rgba(229, 72, 77, 0); } }
-@media (prefers-reduced-motion: reduce) { .ib#mic.rec { animation: none; } }
-
-#map { position: relative; height: 100dvh; overflow: hidden; }
-#map canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-#map canvas.dragging { cursor: grabbing; }
-.panel {
-  position: absolute;
-  background: var(--glass);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: .6rem .8rem;
-  font-size: .85rem;
-  box-shadow: var(--shadow);
-}
-#toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-#toolbar form { flex: 1; min-width: 16rem; display: flex; gap: .4rem; }
-#toolbar input, #toolbar select, #toolbar button, #card input, #card select, #card button {
-  font: inherit; color: inherit; background: var(--glass-strong); border: 1px solid var(--line);
-  border-radius: 999px; padding: .35rem .7rem;
-}
-#toolbar input { flex: 1; }
-#zoom { display: flex; align-items: center; gap: .25rem; }
-#zoom button { min-width: 2.1rem; padding: .35rem .55rem; font-weight: 700; line-height: 1; }
-#zoom button:disabled { opacity: .4; cursor: default; }
-#zoomLevel { min-width: 3.2rem; text-align: center; color: var(--mute); font-size: .8rem; }
-#legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; }
-#legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
-#card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; }
-#card h3 { margin: 0 0 .25rem; font-size: 1rem; }
-#card .meta { opacity: .75; }
-#card .bar { height: .35rem; border-radius: .2rem; background: var(--line); margin: .15rem 0 .4rem; overflow: hidden; }
-#card .bar b { display: block; height: 100%; }
-#card .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
-#card form { margin-top: .4rem; display: flex; gap: .35rem; }
-#card form input { flex: 1; min-width: 0; }
-#empty { inset: 40% 15% auto; text-align: center; display: none; }
-
-@media (max-width: 52rem) {
-  body { grid-template-columns: 78px minmax(0, 1fr); }
-  .rail { position: relative; height: 100dvh; padding: 14px 6px 12px; }
-  .brand { width: 36px; height: 36px; margin-bottom: 16px; }
-  .orb { width: 50px; height: 50px; }
-  .coach-option { width: 64px; }
-  #chat { max-width: none; width: 100%; min-width: 0; height: 100dvh; border-right: 0; }
-  #map { grid-column: 1 / -1; height: 70dvh; min-width: 0; }
-  .coach-desc { display: none; }
-}
-@media (max-width: 26rem) {
-  body { grid-template-columns: 68px minmax(0, 1fr); }
-  .orb { width: 46px; height: 46px; }
-  .coach-option { width: 58px; }
-  .coach-card { margin-left: 12px; margin-right: 12px; padding: 12px; }
-}
-@media (max-width: 26rem) {
-  .live { display: none; }
-}
-.coach-switch {
-  position: fixed; inset: 0; z-index: 40;
-  display: grid; place-items: center;
-  padding: 24px;
-  background: color-mix(in srgb, var(--bg) 74%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-}
-.coach-switch[hidden] { display: none; }
-.coach-switch-card {
-  width: min(22rem, 100%);
-  padding: 28px 22px 24px;
-  text-align: center;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--glass-strong);
-  box-shadow: var(--shadow);
-}
-.coach-switch-spin {
-  display: block;
-  width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--acc) 28%, transparent);
-  border-top-color: var(--acc);
-  animation: coach-spin .8s linear infinite;
-}
-.coach-switch-kicker {
-  margin: 0 0 6px; color: var(--acc);
-  font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
-}
-.coach-switch-card strong { display: block; font: 700 18px/1.3 var(--sans); }
-.coach-switch-card p { margin: 8px 0 0; color: var(--mute); font-size: 14px; line-height: 1.45; }
+.coach-switch-spin { display: block; width: 32px; height: 32px; margin: 0 auto 12px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--acc); animation: coach-spin 800ms linear infinite; }
 @keyframes coach-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
 </style>
 </head>
 <body>
 <aside class="rail" aria-label="Coach selection">
-  <div class="brand" aria-hidden="true">hm</div>
-  <div class="rail-label">YOUR COACHES</div>
+  <a class="brand" href="/">Hold my horses</a>
+  <div class="rail-label">Coaches</div>
   <nav class="coach-list" id="coachList">
     {% set rail = (personas | selectattr("id", "equalto", "generalist-dev") | list)
       + (personas | rejectattr("id", "equalto", "generalist-dev") | list) %}
@@ -561,16 +41,22 @@ footer {
     <button class="coach-option{% if item.id == persona.id %} active{% endif %}" type="button"
       data-id="{{ item.id }}" aria-pressed="{{ 'true' if item.id == persona.id else 'false' }}"
       title="{{ item.label or item.name }}">
-      <span class="orb">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg>
-        <i class="status-dot"></i>
-      </span>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {% if item.id == "software-coach" %}<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>
+        {% elif item.id == "business-coach" %}<rect x="3" y="7" width="18" height="13" rx="1"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        {% elif item.id == "philosopher" %}<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        {% else %}<circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/>
+        {% endif %}
+      </svg>
       <span class="coach-name">{{ short_names.get(item.id, item.label or item.name) }}</span>
     </button>
     {% endfor %}
   </nav>
   <div class="rail-menu">
-    <button class="rail-bottom" id="menuToggle" type="button" title="Open menu" aria-label="Open menu" aria-expanded="false" aria-controls="railMenu">⋯</button>
+    <button class="rail-bottom" id="menuToggle" type="button" title="Open menu" aria-label="Open menu" aria-expanded="false" aria-controls="railMenu">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>
+      <span>Menu</span>
+    </button>
     <div class="menu-popover" id="railMenu" role="menu">
       <button class="menu-item" id="accountOption" type="button" role="menuitem" aria-expanded="false">
         <svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.2 3.2-5 7-5s6.3 1.8 7 5"/></svg>
@@ -584,26 +70,21 @@ footer {
 <header>
   <img src="/assets/avatar" alt="">
   <div class="hdr-txt">
-    <strong id="coachTitle">{{ persona.label or persona.name }}</strong><br>
+    <strong id="coachTitle">{{ persona.label or persona.name }}</strong>
     <small id="coachJob">Coach for a {{ persona.job }}</small>
   </div>
   <a class="to-roadmap" href="/roadmap" title="Your path to the guiding star">Roadmap</a>
-  <button type="button" class="theme" id="theme" aria-label="Switch to light theme" title="Toggle theme">☀</button>
-  <a class="theme" href="/team" title="Team view: progress, roadmaps, skill trees" aria-label="Team view" style="display:grid;place-items:center;text-decoration:none">👥</a>
-  <div class="live"><i></i>Today’s session</div>
+  <button type="button" class="text-btn" id="theme" aria-label="Switch to light theme">Light</button>
+  <a class="to-roadmap" href="/team" title="Team view: progress, roadmaps, skill trees">Team</a>
 </header>
 <aside class="coach-card" aria-live="polite">
-  <div class="card-kicker">CURRENT COACH</div>
-  <div class="coach-card-row">
-    <div class="preview-orb" id="previewOrb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></div>
-    <div class="coach-card-copy">
-      <h2 id="previewName">{{ persona.label or persona.name }}</h2>
-      <div class="coach-role" id="previewRole">{{ persona.job }}</div>
-      <p class="coach-desc" id="previewDesc">Reads your current work through this coach’s focus, then recommends the next step.</p>
-      <div class="focus-title">FOCUSES ON</div>
-      <div class="tags" id="previewTags">{% for area in persona.focus_areas[:3] %}<span class="tag">{{ area }}</span>{% endfor %}</div>
-      <div class="availability" id="previewStatus"><i></i><span>Available now</span></div>
-    </div>
+  <div class="card-kicker">This coach</div>
+  <div class="coach-card-copy">
+    <h2 id="previewName">{{ persona.label or persona.name }}</h2>
+    <div class="coach-role" id="previewRole">{{ persona.job }}</div>
+    <p class="coach-desc" id="previewDesc">Reads your current work through this coach’s focus, then recommends the next step.</p>
+    <div class="focus-title">Focus</div>
+    <div class="tags" id="previewTags">{% for area in persona.focus_areas[:3] %}<span class="tag">{{ area }}</span>{% endfor %}</div>
   </div>
 </aside>
 <div id="plan">Reading the local work…</div>
@@ -614,8 +95,8 @@ footer {
   <label class="speak"><input type="checkbox" id="speak"> Read aloud</label>
   {% endif %}
   <form class="in" id="f">
-    <input id="t" type="text" placeholder="Ask your coach…" aria-label="Message your coach" autocomplete="off" enterkeyhint="send">
-    {% if browser_voice %}<button type="button" class="ib" id="mic" title="Click to talk, click again to stop" aria-label="Start voice input" aria-pressed="false">🎤</button>{% endif %}
+    <input id="t" type="text" placeholder="Message" aria-label="Message your coach" autocomplete="off" enterkeyhint="send">
+    {% if browser_voice %}<button type="button" class="ib" id="mic" title="Click to talk, click again to stop" aria-label="Start voice input" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v3"/></svg></button>{% endif %}
     <button class="ib send" id="send" type="submit" disabled aria-label="Send">
       <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
@@ -626,7 +107,7 @@ footer {
 <section id="map" aria-label="Goal map">
   <canvas id="graph"></canvas>
   <div id="toolbar" class="panel">
-    <form id="goalForm"><input id="goalTitle" autocomplete="off" placeholder="New goal, e.g. Learn how our CI works"><button>Add goal</button></form>
+    <form id="goalForm"><input id="goalTitle" autocomplete="off" placeholder="New goal"><button>Add goal</button></form>
     <label>Recent: <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
     <div id="zoom" role="group" aria-label="Map zoom">
       <button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
@@ -644,7 +125,7 @@ footer {
     <span><i style="background:var(--roadmap)"></i>Roadmap goal</span>
     <span><i style="background:none;box-shadow:0 0 0 3px var(--heat)"></i>Changed recently</span>
     <span><i style="background:none;outline:2px dashed var(--potential);outline-offset:1px"></i>Most potential</span>
-    <span><i style="background:var(--done);box-shadow:0 0 8px var(--done)"></i>Done</span>
+    <span><i style="background:var(--done)"></i>Done</span>
   </div>
   <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
   <div id="card" class="panel"></div>
@@ -672,7 +153,7 @@ function applyTheme(theme) {
   const btn = $("theme");
   if (btn) {
     const toLight = next === "dark";
-    btn.textContent = toLight ? "☀" : "☾";
+    btn.textContent = toLight ? "Light" : "Dark";
     btn.setAttribute("aria-label", toLight ? "Switch to light theme" : "Switch to dark theme");
   }
 }
@@ -786,21 +267,17 @@ async function chooseCoach(id) {
 }
 // Shown only when /api/concepts cannot be reached.
 const FALLBACK_TOPICS = [
-  { id: "reading-code", title: "Reading unfamiliar code quickly", icon: "✦", reason: "A core skill for your role." },
-  { id: "testing", title: "Testing strategy", icon: "✦", reason: "A core skill for your role." },
-  { id: "design", title: "System design trade-offs", icon: "✦", reason: "A core skill for your role." }
+  { id: "reading-code", title: "Reading unfamiliar code quickly", icon: "", reason: "A core skill for your role." },
+  { id: "testing", title: "Testing strategy", icon: "", reason: "A core skill for your role." },
+  { id: "design", title: "System design trade-offs", icon: "", reason: "A core skill for your role." }
 ];
-const SOURCE_ICON = {
-  "conversation": "💬", "recent work": "🛠", "guiding star": "★", "goal": "🎯",
-  "study": "📖", "work area": "📂", "focus area": "✦", "core concept": "◆"
-};
 async function loadConcepts() {
   try {
     const res = await fetch("/api/concepts?limit=12");
     const picks = res.ok ? await res.json() : [];
     if (!picks.length) return FALLBACK_TOPICS;
     return picks.map(p => ({
-      id: p.name, title: p.name, icon: SOURCE_ICON[p.sources[0]] || "✦",
+      id: p.name, title: p.name, icon: "",
       reason: p.reasons[0] || "", evidence: p.evidence || []
     }));
   } catch (e) {
@@ -833,8 +310,21 @@ const input = $("t");
 const sendBtn = $("send");
 const scroll = () => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight }));
 
+function markTrail(out) {
+  const text = out.textContent || "";
+  const marker = "Next step:";
+  const idx = text.lastIndexOf(marker);
+  if (idx < 0 || (idx > 0 && text[idx - 1] !== "\n")) return;
+  out.textContent = text.slice(0, idx).replace(/\n$/, "");
+  const line = document.createElement("p");
+  line.className = "trail";
+  line.textContent = text.slice(idx).trim();
+  out.append(line);
+}
 function CoachMessage(text) {
-  return el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), el("div", { class: "txt" }, text));
+  const body = el("div", { class: "txt" }, text);
+  markTrail(body);
+  return el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), body);
 }
 function UserMessage(text) {
   return el("div", { class: "msg user" }, el("div", {}, text));
@@ -885,15 +375,15 @@ function TopicRoulette({ topics, onPick }) {
     el("span", { class: "ic" }, t.icon || "•"),
     el("span", { class: "txt" },
       el("strong", {}, t.title),
-      t.reason ? el("small", {}, el("em", {}, "Why this? "), t.reason) : "")));
+      t.reason ? el("small", {}, el("em", {}, "Why "), t.reason) : "")));
   const carousel = el("div", { class: "carousel", "aria-label": "Topic strips" }, ...cards);
-  const spinBtn = el("button", { type: "button", onclick: spin }, "🎲 Spin for me");
+  const spinBtn = el("button", { type: "button", onclick: spin }, "Show another");
   const hint = el("span", {}, "or scroll to browse");
   const spinRow = el("div", { class: "spin" }, spinBtn, hint);
   const focus = el("div");
   const box = el("div", { class: "rou" },
     el("h2", {}, "What should we work on?"),
-    el("p", { class: "sub" }, `Your top ${n} concepts right now · scroll, tap one, or spin`),
+    el("p", { class: "sub" }, `Your top ${n} concepts`),
     carousel, spinRow, focus);
 
   const cycleHeight = () => cards[n].offsetTop - cards[0].offsetTop;
@@ -966,7 +456,7 @@ function TopicRoulette({ topics, onPick }) {
       el("button", { type: "button", onclick: () => choose(t) }, "Start the conversation")));
     busy = false;
     spinBtn.disabled = false;
-    spinBtn.textContent = "🎲 Spin again";
+    spinBtn.textContent = "Show another";
     scroll();
   }
 
@@ -1082,6 +572,7 @@ async function streamReply(text) {
     }
     if (!started) revealReply();
     speakSentences(buf, true);
+    markTrail(out);
     if (window.Graph) Graph.discuss(text + " " + out.textContent);
     loadPlan();
     window.dispatchEvent(new Event("coach:turn"));
@@ -1125,7 +616,7 @@ function syncComposer() {
 input.addEventListener("input", () => sendBtn.disabled = !coachAvailable() || !input.value.trim());
 form.addEventListener("submit", e => { e.preventDefault(); submit(); });
 
-log.append(CoachMessage("Let’s pick one concept to learn today. The list follows the coach you have selected, our chat, your goals, and what you changed recently."));
+log.append(CoachMessage("Pick one concept to learn today. The list follows this coach, your goals, and what you changed recently."));
 showConcepts();
 loadPlan().then(() => scroll());
 requestAnimationFrame(() => requestAnimationFrame(scroll));
@@ -1171,7 +662,7 @@ function notice(text, ms = 4000) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
 }
 const MIC_ERRORS = {
-  "not-allowed": "Microphone blocked. Allow it in the address bar (🔒 or 🎤 icon), then try again.",
+  "not-allowed": "Microphone blocked. Allow it in the address bar, then try again.",
   "service-not-allowed": "This browser does not allow speech recognition here. Try Chrome or Edge on http://localhost.",
   "audio-capture": "No microphone found. Check that one is connected and selected in your system settings.",
   "network": "Speech recognition needs an internet connection (the browser sends audio to its speech service).",
@@ -1192,8 +683,7 @@ if (mic && SR && window.isSecureContext) {
     mic.classList.toggle("rec", on);
     mic.setAttribute("aria-pressed", String(on));
     mic.setAttribute("aria-label", on ? "Stop voice input" : "Start voice input");
-    mic.textContent = on ? "■" : "🎤";
-    composer.classList.toggle("listening", on);
+        composer.classList.toggle("listening", on);
     input.placeholder = on ? "Listening… speak now" : idlePlaceholder;
   };
   const start = () => {
@@ -1423,32 +913,17 @@ const Graph = (() => {
 
     for (const n of nodes) {
       const r = radius(n), base = dim(n) ? 0.15 : 1;
-      if (n.heat > 0.05) { // changed recently: warm glow, stronger when very recent
-        const R = r + 6 + 14 * n.heat, pulse = 0; // static: animation here made the map feel laggy
-        const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
-        g.addColorStop(0, HEAT); g.addColorStop(1, "transparent");
-        ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
-      }
-      if (n.status === "done") { // finished work lights up and stays lit after reload
-        const R = r + 10, pulse = 0;
-        const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
-        g.addColorStop(0, DONE); g.addColorStop(1, "transparent");
-        ctx.globalAlpha = base * (0.45 + pulse);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
-      }
       ctx.globalAlpha = base;
       ctx.fillStyle = n.status === "done" ? DONE : COLORS[n.kind];
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
       if (n.status === "done") { ctx.strokeStyle = DONE; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
       if (n.heat > 0.05) { ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
-      if (n.top_potential || n.potential > 0.7) { // potential: static dashed green ring
+      if (n.top_potential || n.potential > 0.7) {
         ctx.strokeStyle = POT; ctx.lineWidth = (n.top_potential ? 2.5 : 1.2) / view.k;
         ctx.setLineDash([5 / view.k, 4 / view.k]); ctx.lineDashOffset = 0;
         ctx.beginPath(); ctx.arc(n.x, n.y, r + (n.top_potential ? 7 : 4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
-        if (n.top_potential) { ctx.fillStyle = POT; ctx.font = `${12 / view.k}px system-ui`; ctx.fillText("✦", n.x + r + 5, n.y - r - 3); }
       }
-      if (discussed.has(n.id) || n === selected) { // what the conversation is about right now
+      if (discussed.has(n.id) || n === selected) {
         ctx.strokeStyle = ACCENT; ctx.lineWidth = 3 / view.k;
         ctx.beginPath(); ctx.arc(n.x, n.y, r + 11, 0, 7); ctx.stroke();
       }
@@ -1608,7 +1083,7 @@ const Graph = (() => {
     if (!selected) { card.style.display = "none"; return; }
     const n = selected, pct = v => Math.round(v * 100), open = n.kind === "goal" && n.status === "active";
     card.innerHTML = `
-      <h3>${n.top_potential ? '<span style="color:var(--potential)">✦</span> ' : ""}${esc(n.label)}</h3>
+      <h3>${esc(n.label)}</h3>
       <div class="meta">${KIND[n.kind]}${n.status ? " · " + esc(n.status) : ""}${n.kind === "file" || n.kind === "area" ? " · " + esc(path(n)) : ""}</div>
       <div>Recent change ${n.commits ? `(${n.commits} change${n.commits > 1 ? "s" : ""})` : ""}</div>
       <div class="bar"><b style="width:${pct(n.heat)}%;background:var(--heat)"></b></div>

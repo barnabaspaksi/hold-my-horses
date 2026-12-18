@@ -10,7 +10,7 @@
   catch (e) { document.documentElement.dataset.theme = "dark"; }
 })();
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/static/roadmap.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
     <small id="star-line">From what you do now to your guiding star</small>
   </div>
   <nav id="crumbs" class="crumbs" aria-label="Where you are"></nav>
-  <button type="button" class="theme" id="theme" aria-label="Switch to light theme" title="Toggle theme">☀</button>
+  <button type="button" class="theme" id="theme" aria-label="Switch to light theme">Light</button>
 </header>
 
 <main id="stage" class="stage">
@@ -32,8 +32,8 @@
   <form class="star-form glass" autocomplete="off">
     <h1>What is your guiding star?</h1>
     <p class="mute">A long aim that steers your learning: a role, a company, a skill you want to master. {{ persona.name }} turns it into a rough roadmap and picks one small step at a time.</p>
-    <label class="field"><span>Guiding star</span><input name="title" maxlength="160" required placeholder="e.g. Become a staff engineer"></label>
-    <label class="field"><span>Why it matters (optional)</span><input name="why" maxlength="400" placeholder="e.g. Lead bigger projects at work"></label>
+    <label class="field"><span>Guiding star</span><input name="title" maxlength="160" required placeholder="Staff engineer"></label>
+    <label class="field"><span>Why it matters</span><input name="why" maxlength="400" placeholder="Lead bigger projects"></label>
     <div class="row"><button class="btn primary" type="submit">Build my roadmap</button><span class="err" role="status"></span></div>
   </form>
 </template>
