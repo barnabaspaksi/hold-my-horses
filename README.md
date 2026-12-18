@@ -23,6 +23,8 @@ uv run coach plan             # check local tasks and print the next step
 The page shows the chat on the left and a **goal map** on the right: your goals,
 the coach's focus areas, and the folders and notes of your work.
 Zoom the map with +, −, the mouse wheel, or a pinch, then drag to pan.
+Click a goal or task circle to zoom onto it and see the mini steps still needed
+to reach that goal. Fit returns to the whole map.
 Files changed recently glow orange, the areas with the most potential get a
 dashed green ring, and whatever the conversation is about is ringed in blue.
 DeepSeek is the coach for every discussion. It also reads the compact local

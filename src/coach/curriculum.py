@@ -6,11 +6,14 @@ is the first unfinished unit of the current roadmap goal, in path order, so
 Done can advance to the following task until the star is reached.
 """
 
+from collections.abc import Sequence
+
 from coach.domain import (
     CurriculumNode,
     CurriculumPath,
     CurriculumStatus,
     Goal,
+    GoalStatus,
     IdeaAnchor,
     PathEdge,
     WorkPlan,
@@ -109,6 +112,131 @@ class Curriculum:
             node = self.store.curriculum_node(node_id) or node
         children = self.store.curriculum_children(node_id)
         return {"node": node, "atomic": node.atomic, "children": children}
+
+    def node_for_map_id(self, map_id: str, goals: Sequence[Goal]) -> CurriculumNode | None:
+        """Curriculum node behind a goal-map circle, if that circle is on the star path."""
+        kind, _, raw = map_id.partition(":")
+        if kind == "goal":
+            try:
+                goal_id = int(raw)
+            except ValueError:
+                return None
+            goal = next((item for item in goals if item.id == goal_id), None)
+            if goal is None or goal.status == GoalStatus.dropped:
+                return None
+            return self._match_goal_title(goal.title)
+        if kind in ("star", "roadmap", "step", "unit"):
+            try:
+                return self.store.curriculum_node(int(raw))
+            except ValueError:
+                return None
+        return None
+
+    def mini_steps(self, node: CurriculumNode) -> list[CurriculumNode]:
+        """Expand and return the steps and units still needed to finish this node.
+
+        A star lists the unfinished roadmap goals, then the current goal's units.
+        A roadmap goal or step lists its unfinished units, in path order.
+        An atomic unit lists the unfinished units of its parent goal, including itself.
+        """
+        if node.id is None:
+            return []
+        if node.kind == "star":
+            return self._star_mini_steps(node)
+        goal = self._roadmap_of(node)
+        if goal is None:
+            return []
+        self._expand_goal(goal)
+        units = self._units_under(goal)
+        return [unit for unit in units if unit.status != CurriculumStatus.done]
+
+    def map_anchor(self, map_id: str, node: CurriculumNode | None, goals: Sequence[Goal]) -> str:
+        """Map circle that extra mini-step nodes should hang from."""
+        if node is None:
+            return map_id
+        if node.kind == "star":
+            return map_id
+        road = node if node.kind == "roadmap" else self._roadmap_of(node)
+        if road is None or road.id is None:
+            return map_id
+        match = next(
+            (
+                goal
+                for goal in goals
+                if goal.id
+                and goal.status != GoalStatus.dropped
+                and goal.title.strip().lower() == road.title.strip().lower()
+            ),
+            None,
+        )
+        if match is not None and match.id is not None:
+            return f"goal:{match.id}"
+        return f"roadmap:{road.id}"
+
+    def step_groups(self, steps: Sequence[CurriculumNode]) -> dict[int, str]:
+        groups: dict[int, str] = {}
+        for step in steps:
+            if step.id is None or step.parent_id is None:
+                continue
+            parent = self.store.curriculum_node(step.parent_id)
+            if parent is not None and parent.kind == "step":
+                groups[step.id] = parent.title
+        return groups
+
+    def _match_goal_title(self, title: str) -> CurriculumNode | None:
+        needle = title.strip().lower()
+        if not needle:
+            return None
+        for node in self.tree():
+            if node.kind in ("roadmap", "step") and node.title.strip().lower() == needle:
+                return node
+        return None
+
+    def _roadmap_of(self, node: CurriculumNode) -> CurriculumNode | None:
+        current: CurriculumNode | None = node
+        while current is not None:
+            if current.kind == "roadmap":
+                return current
+            if current.kind == "star" or current.parent_id is None:
+                return None
+            current = self.store.curriculum_node(current.parent_id)
+        return None
+
+    def _expand_goal(self, roadmap: CurriculumNode) -> None:
+        if roadmap.id is None:
+            return
+        self._expand(roadmap)
+        for child in self.store.curriculum_children(roadmap.id):
+            if not child.atomic:
+                self._expand(child)
+
+    def _units_under(self, roadmap: CurriculumNode) -> list[CurriculumNode]:
+        units: list[CurriculumNode] = []
+        if roadmap.id is None:
+            return units
+        for child in self.store.curriculum_children(roadmap.id):
+            if child.atomic:
+                units.append(child)
+                continue
+            if child.id is None:
+                continue
+            units.extend(self.store.curriculum_children(child.id))
+        return units
+
+    def _star_mini_steps(self, star: CurriculumNode) -> list[CurriculumNode]:
+        if star.id is None:
+            return []
+        ahead: list[CurriculumNode] = []
+        current = self._current_roadmap(star.id)
+        for roadmap in self.store.curriculum_children(star.id):
+            if roadmap.status != CurriculumStatus.done:
+                ahead.append(roadmap)
+        if current is not None:
+            self._expand_goal(current)
+            ahead.extend(
+                unit for unit in self._units_under(current) if unit.status != CurriculumStatus.done
+            )
+        return ahead
 
     def set_status(self, node_id: int, status: CurriculumStatus) -> CurriculumNode:
         node = self.store.curriculum_node(node_id)

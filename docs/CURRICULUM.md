@@ -45,3 +45,7 @@ After each chat turn, `understanding.py` marks items done that the person clearl
 
 The page animation, the zoom gesture, and the visual layout are left to the UI.
 This backend only prepares the nodes, the flags, and the path.
+
+On the chat goal map, a click on a goal or task asks `GET /api/map/focus`.
+That call opens the matching curriculum node and returns the unfinished mini
+steps still needed to reach it, plus the extra circles to draw around the goal.
