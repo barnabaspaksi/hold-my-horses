@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, Goal, GoalStatus
+from coach.domain import CheckIn, Goal, GoalStatus, Persona
 from coach.goalmap import GoalMap, build_goal_map, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
@@ -34,10 +34,19 @@ class CheckInIn(BaseModel):
     self_rating: int | None = None
 
 
+def _persona_view(persona: Persona) -> dict:
+    return {
+        "id": persona.id,
+        "name": persona.name,
+        "label": persona.label or persona.name,
+        "job": persona.job,
+    }
+
+
 def create_app(settings: Settings | None = None, coach: Coach | None = None) -> FastAPI:
     settings = settings or get_settings()
     coach = coach or Coach(settings)
-    assets = load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)
+    assets = {"pack": load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)}
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
@@ -54,16 +63,30 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
             "index.html",
             {
                 "persona": coach.persona,
+                "personas": coach.personas(),
                 "browser_voice": stt.client_side and tts.client_side,
             },
         )
 
     @app.get("/assets/{name}")
     def asset(name: str):
-        path = assets.path(name)
+        path = assets["pack"].path(name)
         if not path or not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
+
+    @app.get("/api/personas")
+    def personas() -> dict:
+        return {"current": coach.persona.id, "personas": [_persona_view(item) for item in coach.personas()]}
+
+    @app.post("/api/personas/{pack_id}")
+    def choose_persona(pack_id: str) -> dict:
+        try:
+            persona = coach.use_pack(pack_id)
+        except KeyError:
+            raise HTTPException(404, "unknown coach") from None
+        assets["pack"] = load_asset_pack(settings.assets_dir, persona.asset_pack or settings.asset_pack)
+        return _persona_view(persona)
 
     @app.post("/api/chat")
     def chat(body: ChatIn):

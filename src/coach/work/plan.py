@@ -50,7 +50,7 @@ class Planner:
             notes_roots=[str(path) for path in notes],
         )
         if self.llm is not None:
-            plan = enrich_plan(self.llm, plan)
+            plan = enrich_plan(self.llm, plan, self.persona)
         self._attach_study(plan, scanned["records"])
         self.store.save_plan(plan)
         return plan
@@ -61,7 +61,7 @@ class Planner:
         watched = projects + notes
         if latest and self._fresh(latest, watched):
             if self.llm is not None and self.llm.name != "echo" and not latest.model_reading:
-                latest = enrich_plan(self.llm, latest)
+                latest = enrich_plan(self.llm, latest, self.persona)
                 self.store.save_plan(latest)
             if not latest.study:
                 self._attach_study(latest, self.store.work_files())

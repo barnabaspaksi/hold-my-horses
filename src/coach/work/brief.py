@@ -7,7 +7,7 @@ skips this step so the suite stays offline.
 
 import re
 
-from coach.domain import Message, WorkPlan
+from coach.domain import Message, Persona, WorkPlan
 from coach.providers.llm.base import LLMProvider
 
 WORKING = re.compile(r"^WORKING ON:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
@@ -22,13 +22,19 @@ WHY: <one sentence tying those topics to the digest>
 """
 
 
-def enrich_plan(llm: LLMProvider, plan: WorkPlan) -> WorkPlan:
+def enrich_plan(llm: LLMProvider, plan: WorkPlan, persona: Persona | None = None) -> WorkPlan:
     """Fill working_on and next topics from the model. Leave the local plan if the model fails."""
     if llm.name == "echo" or plan.working_on or not plan.compact_text:
         return plan
+    system = SYSTEM
+    if persona:
+        system += (
+            f"\nYou are {persona.name}, a coach for {persona.job}. "
+            "Read the same digest through that expertise and name the next topics that lens would guide."
+        )
     try:
         text = "".join(
-            llm.stream(SYSTEM, [Message(role="user", content=plan.compact_text[:2000])])
+            llm.stream(system, [Message(role="user", content=plan.compact_text[:2000])])
         ).strip()
     except Exception as exc:  # a planning miss must not stop the coach
         plan.model_reading = f"Model reading unavailable: {exc}"

@@ -6,7 +6,7 @@ from coach.config import Settings
 from coach.context.base import ContextSource
 from coach.domain import CoachMemory, Goal, GoalStatus, Message, Persona, Snippet, WorkPlan
 from coach.memory import prompt_history, refresh_memory
-from coach.packs import load_pack
+from coach.packs import list_packs, load_pack
 from coach.plugins import REGISTRY
 from coach.providers.llm.base import LLMProvider
 from coach.store import Store
@@ -26,6 +26,10 @@ def build_system_prompt(
         f"You are {persona.name}, a personal coach for a {persona.job}. You coach {user_name}.",
         persona.style.strip(),
     ]
+    parts.append(
+        "Read the same goals, plan, and excerpts. Interpret them with your own expertise "
+        "and guide the next step in that direction."
+    )
     if persona.focus_areas:
         parts.append("Concepts this role often needs next: " + ", ".join(persona.focus_areas) + ".")
     if goals:
@@ -112,11 +116,36 @@ class Coach:
         sources: list[ContextSource] | None = None,
     ) -> None:
         self.settings = settings
-        self.persona = load_pack(settings.packs_dir, settings.pack)
         self.llm: LLMProvider = llm or REGISTRY.create("llm", _llm_provider_name(settings.llm_provider))
         self.store = store or Store(settings.db_path)
+        self.persona = load_pack(settings.packs_dir, self._starting_pack())
         self.sources = sources if sources is not None else default_context_sources(settings)
         self.planner = Planner(settings, self.store, self.persona, self.llm)
+
+    def _starting_pack(self) -> str:
+        saved = self.store.get_setting("pack")
+        available = list_packs(self.settings.packs_dir)
+        if saved in available:
+            return saved
+        if self.settings.pack in available:
+            return self.settings.pack
+        if not available:
+            raise FileNotFoundError(f"no job packs in {self.settings.packs_dir}")
+        return available[0]
+
+    def personas(self) -> list[Persona]:
+        packs = list_packs(self.settings.packs_dir)
+        return [load_pack(self.settings.packs_dir, pack_id) for pack_id in packs]
+
+    def use_pack(self, pack_id: str) -> Persona:
+        """Switch coach. The new persona reads the same work and guides from its own expertise."""
+        if pack_id not in list_packs(self.settings.packs_dir):
+            raise KeyError(pack_id)
+        self.persona = load_pack(self.settings.packs_dir, pack_id)
+        self.planner.persona = self.persona
+        self.store.set_setting("pack", pack_id)
+        self.planner.refresh()
+        return self.persona
 
     def retrieve(self, query: str, limit: int = 5) -> list[Snippet]:
         hits = [s for src in self.sources for s in src.search(query, limit)]

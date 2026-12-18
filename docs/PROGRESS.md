@@ -4,6 +4,14 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach picker
+- Done: E4-03, E6-05. The header can switch among Software coach, Business coach,
+  and Philosopher. Each one reads the same goals, plan, and excerpts, then
+  interprets them with its own expertise. The choice is saved locally. Coach Ren
+  stays the default until someone picks another coach.
+- Next: E4-09 needs the curriculum backend, E3-07 chosen folders, E2-03
+  scheduled check-ins.
+
 ## 2026-12-18 — SpaceX liquid-glass chat theme
 - Done: E4-08. The chat page uses a near-black SpaceX base (`#0a0a0f`), frosted glass panels, and accent `#0E79B2`. A header toggle switches light/dark and remembers the choice in localStorage. Topic strips keep the vertical roulette and now use the star `✦`.
 - Unchanged: streaming `/api/chat`, hold-to-talk, the goal map, and the work plan.
