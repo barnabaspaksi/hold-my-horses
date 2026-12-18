@@ -39,6 +39,7 @@ def test_web_flow(settings, coach):
     assert "Reading your work through this coach…" in page
     assert "Updating the plan, topics, and goal map…" in page
     assert "showCoachSwitch" in page and "hideCoachSwitch" in page
+    assert ".coach-switch-spin" in page and "display: block" in page.split(".coach-switch-spin", 1)[1][:180]
     switch = page.split("async function chooseCoach", 1)[1].split("const FALLBACK_TOPICS", 1)[0]
     assert "showCoachSwitch(name)" in switch
     assert "hideCoachSwitch()" in switch

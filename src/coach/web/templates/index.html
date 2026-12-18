@@ -516,8 +516,9 @@ footer {
   box-shadow: var(--shadow);
 }
 .coach-switch-spin {
+  display: block;
   width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--acc) 28%, transparent);
+  border: 3px solid color-mix(in srgb, var(--acc) 28%, transparent);
   border-top-color: var(--acc);
   animation: coach-spin .8s linear infinite;
 }
@@ -714,7 +715,7 @@ function showCoachSwitch(name) {
     switchTimer = setInterval(() => {
       step = (step + 1) % SWITCH_STEPS.length;
       $("coachSwitchStatus").textContent = SWITCH_STEPS[step];
-    }, 1400);
+    }, 700);
   }
 }
 function hideCoachSwitch() {
