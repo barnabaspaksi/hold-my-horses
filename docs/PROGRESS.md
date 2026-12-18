@@ -15,6 +15,12 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Done: E4-15. "Start here" and "I know this" on stretches and steps; done cascades down.
   Roadmap hover links and goal map pulses/rotations removed (they were laggy).
 - Next: let the person reword a generated step; regenerate a stretch on request.
+## 2026-12-18 — Goal map zoom (E4-15)
+- Done: E4-15. The chat goal map zooms in and out with +, −, the mouse wheel,
+  pinch, and the + / − keys. The toolbar shows the current percent. Dragging the
+  background still pans, Fit still frames the whole map, and a click still opens
+  the node card. Completed items stay lit, and the Done flow and chat are unchanged.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
 
 ## 2026-12-18 — Coaching stays in the chat (E1-08)
 - Done: E1-08. Coaches ask for a decision in the chat. They use local work to
