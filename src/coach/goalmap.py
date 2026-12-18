@@ -19,6 +19,7 @@ import time
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -41,6 +42,7 @@ STOP = {
 SUFFIXES = ("ability", "ations", "ation", "ings", "ing", "ies", "ers", "ed", "er", "es", "s")
 
 
+@lru_cache(maxsize=65536)  # the same few thousand words come back on every map build
 def stem(word: str) -> str:
     word = word.lower()
     for suf in SUFFIXES:
@@ -51,7 +53,28 @@ def stem(word: str) -> str:
 
 def terms(text: str) -> set[str]:
     """Meaningful, stemmed words of a title, path or note."""
-    return {stem(w) for w in WORD.findall(text) if len(w) >= 4 and w.lower() not in STOP}
+    return set(_terms(text))
+
+
+@lru_cache(maxsize=4096)  # unchanged notes give the same text, so the same terms
+def _terms(text: str) -> frozenset[str]:
+    return frozenset(stem(w) for w in WORD.findall(text) if len(w) >= 4 and w.lower() not in STOP)
+
+
+_NOTE_TEXT: dict[Path, tuple[int, int, str]] = {}  # path -> (mtime_ns, size, first 4000 chars)
+
+
+def _note_text(path: Path) -> str:
+    """First 4000 characters of a note, re-read only when the file changed."""
+    st = path.stat()
+    cached = _NOTE_TEXT.get(path)
+    if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        return cached[2]
+    text = path.read_text(encoding="utf-8", errors="ignore")[:4000]
+    if len(_NOTE_TEXT) > 20000:
+        _NOTE_TEXT.clear()
+    _NOTE_TEXT[path] = (st.st_mtime_ns, st.st_size, text)
+    return text
 
 
 class Node(BaseModel):
@@ -216,7 +239,7 @@ def build_goal_map(
             )  # fmt: skip
             words = rel
             if p.suffix.lower() == ".md":
-                text = p.read_text(encoding="utf-8", errors="ignore")[:4000]
+                text = _note_text(p)
                 words += " " + text
                 for m in LINK.finditer(text):  # Obsidian [[links]] and [text](note.md)
                     target = stems.get(Path(m[1] or m[2]).stem.lower())
