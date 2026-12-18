@@ -28,25 +28,27 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
-- [ ] E2-02 Goal-setting conversation: coach proposes goals from pack templates and context — personas: U2
+- [~] E2-02 Goal-setting conversation: coach proposes goals from pack templates and context — personas: U2
 - [ ] E2-03 Check-ins: coach asks about progress on a schedule (daily/weekly) — personas: U1,U2
 - [ ] E2-04 Progress metrics per goal (check-in streak, self-rating trend, evidence links) — personas: U2,U5
-- [ ] E2-05 "Next concept to learn" suggestion from recent context + goals — personas: U1,U3
+- [~] E2-05 "Next concept to learn" suggestion from recent context + goals — personas: U1,U3
+- [~] E2-06 Work plan: check open tasks, compact recent context, recommend the next step — personas: U1,U2,U3
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
-- [ ] E3-02 Git repo source: recent diffs and commit messages as context — personas: U1,U3
-- [ ] E3-03 Notes/markdown vault source (Obsidian-style links) — personas: U1,U3
+- [~] E3-02 Git repo source: recent diffs and commit messages as context — personas: U1,U3
+- [~] E3-03 Notes/markdown vault source (Obsidian-style links) — personas: U1,U3
 - [ ] E3-04 Embedding retrieval with sqlite-vec (plug-in, optional) — personas: U1
 - [ ] E3-05 Show which snippets were used in each reply (transparency) — personas: U1,U2
 - [ ] E3-06 Conversation import (chat exports, meeting notes) — personas: U3
 
 ## E4 Web UI — M1
 - [x] E4-01 Single-page chat with streaming replies — personas: U1,U2
-- [ ] E4-02 Goals panel: list, add, mark progress — personas: U2
+- [~] E4-02 Goals panel: list, add, mark progress — personas: U2
 - [ ] E4-03 Coach picker (job packs) and avatar from asset pack — personas: U1,U3
 - [ ] E4-04 Progress view: goals over time (simple charts) — personas: U2,U5
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
+- [~] E4-06 Work graph: Obsidian-style map of goals, notes and projects, highlighting recent changes and high-potential areas — personas: U1,U2
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1
