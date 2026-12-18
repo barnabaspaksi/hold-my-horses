@@ -228,6 +228,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 #plan strong { display: block; color: var(--ink); font-size: 14px; }
+#plan span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 #chat {
   display: flex;
@@ -312,7 +318,7 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 .rou h2 { font: 700 15px/1.2 var(--sans); margin: 0 14px 1px; }
 .rou .sub { margin: 0 14px 8px; font-size: 12px; color: var(--mute); }
 .carousel {
-  height: 132px;
+  height: 156px;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
@@ -327,7 +333,7 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 }
 .carousel::-webkit-scrollbar { display: none; }
 .opt {
-  flex: 0 0 62px;
+  flex: 0 0 74px;
   scroll-snap-align: center;
   display: flex;
   align-items: center;
@@ -346,7 +352,7 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 .opt .ic { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; color: var(--acc); }
 .opt { min-width: 0; }
 .opt .txt { flex: 1; min-width: 0; }
-.opt strong { display: block; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt strong { display: -webkit-box; font-weight: 700; font-size: 14.5px; line-height: 1.2; white-space: normal; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .opt small { display: block; color: var(--mute); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opt small em { font-style: normal; color: var(--acc); font-weight: 600; }
 .opt.on {
@@ -558,11 +564,11 @@ footer {
   <div class="coach-card-row">
     <div class="preview-orb" id="previewOrb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></div>
     <div class="coach-card-copy">
-      <h2 id="previewName">Coach Ren</h2>
-      <div class="coach-role" id="previewRole">Generalist Developer</div>
-      <p class="coach-desc" id="previewDesc">A calm, thoughtful partner who helps you understand your work, strengthen your technical decisions and find your next learning step.</p>
+      <h2 id="previewName">{{ persona.label or persona.name }}</h2>
+      <div class="coach-role" id="previewRole">{{ persona.job }}</div>
+      <p class="coach-desc" id="previewDesc">Reads your current work through this coach’s focus, then recommends the next step.</p>
       <div class="focus-title">FOCUSES ON</div>
-      <div class="tags" id="previewTags"><span class="tag">Code</span><span class="tag">Architecture</span><span class="tag">Growth</span></div>
+      <div class="tags" id="previewTags">{% for area in persona.focus_areas[:3] %}<span class="tag">{{ area }}</span>{% endfor %}</div>
       <div class="availability" id="previewStatus"><i></i><span>Available now</span></div>
     </div>
   </div>
@@ -627,10 +633,10 @@ let COACH_NAME = PERSONA;
 let PERSONA_JOB = {{ persona.job | tojson }};
 const COACHES = {
   "generalist-dev": {
-    name: "Coach Ren", role: "Generalist Developer",
-    desc: "A calm, thoughtful partner who helps you understand your work, strengthen your technical decisions and find your next learning step.",
-    tags: ["Code", "Architecture", "Growth"], status: "Available now", available: true,
-    placeholder: "Ask your coach…", job: "Coach for a {{ persona.job }}"
+    name: {{ (persona.label or persona.name) | tojson }}, role: {{ persona.job | tojson }},
+    desc: "Reads your current work through this coach’s focus, then recommends the next step.",
+    tags: {{ persona.focus_areas[:3] | tojson }}, status: "Available now", available: true,
+    placeholder: "Ask your coach…", job: "Coach for a " + {{ persona.job | tojson }}
   },
   sparring: {
     name: "Coach Vik", role: "Sparring Coach",
@@ -656,8 +662,11 @@ function showPersona(persona) {
   PERSONA = persona.name;
   COACH_NAME = persona.name;
   PERSONA_JOB = persona.job;
-  COACHES["generalist-dev"].name = persona.name;
+  COACHES["generalist-dev"].name = persona.label || persona.name;
+  COACHES["generalist-dev"].role = persona.job;
   COACHES["generalist-dev"].job = "Coach for a " + persona.job;
+  COACHES["generalist-dev"].desc = "Reads your current work through this coach’s focus, then recommends the next step.";
+  if (persona.focus_areas && persona.focus_areas.length) COACHES["generalist-dev"].tags = persona.focus_areas;
   if ($("persona")) $("persona").value = persona.id;
   if (selectedCoach === "generalist-dev") selectCoach("generalist-dev");
 }
@@ -668,7 +677,8 @@ $("persona")?.addEventListener("change", async () => {
     const response = await fetch("/api/personas/" + encodeURIComponent(select.value), { method: "POST" });
     if (!response.ok) throw new Error("coach");
     showPersona(await response.json());
-    await loadPlan();
+    const plan = await loadPlan();
+    if (plan) showRecommendations(plan);
     if (window.Graph) await Graph.load();
   } catch (e) {
     select.value = select.dataset.current || select.value;
@@ -678,13 +688,6 @@ $("persona")?.addEventListener("change", async () => {
   }
 });
 if ($("persona")) $("persona").dataset.current = $("persona").value;
-const MOCK_TOPICS = [
-  { id: "event-loop", title: "Event Loop", icon: "✦", reason: "You asked about “why does my await block the UI” last week." },
-  { id: "race-conditions", title: "Race Conditions", icon: "✦", reason: "Two handlers in your order-sync code update the same cart state." },
-  { id: "promises", title: "Promises & Chaining", icon: "✦", reason: "Your retry helper nests .then() four levels deep." },
-  { id: "debugging", title: "Debugging Async Code", icon: "✦", reason: "Three of your last five sessions ended on an unexplained timeout." }
-];
-
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, attrs = {}, ...kids) => {
@@ -821,28 +824,66 @@ function TopicRoulette({ topics, onPick }) {
   return box;
 }
 
+let rouletteBox = null;
+let rouletteOpen = false;
+
+function topicsFrom(plan) {
+  const items = plan.recommendations || [];
+  if (items.length) {
+    return items.map(item => ({
+      id: item.id,
+      title: item.title,
+      icon: "✦",
+      reason: item.reason
+    }));
+  }
+  const title = plan.next_concept || "Next step";
+  return [{ id: "next", title, icon: "✦", reason: plan.next_concept_why || "From the current work." }];
+}
+
+function showRecommendations(plan) {
+  const topics = topicsFrom(plan);
+  if (!topics.length || !log) return;
+  const box = TopicRoulette({
+    topics,
+    onPick: t => {
+      rouletteOpen = false;
+      startChat(t.title);
+    }
+  });
+  if (rouletteOpen && rouletteBox && rouletteBox.isConnected) rouletteBox.replaceWith(box);
+  else log.append(box);
+  rouletteBox = box;
+  rouletteOpen = true;
+  scroll();
+}
+
 async function loadPlan() {
   const planEl = $("plan");
-  if (!planEl) return;
+  if (!planEl) return null;
   try {
     const plan = await (await fetch("/api/plan")).json();
+    const pick = (plan.recommendations || [])[0];
     const step = (plan.next_actions || [])[0];
     const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
     const study = (plan.study || [])[0];
-    const working = plan.working_on || (step ? step.title : "No next step yet.");
+    const working = (pick && pick.title) || plan.working_on || (step ? step.title : "No next step yet.");
     planEl.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = working;
     const detail = document.createElement("span");
     detail.textContent = [
-      step && step.why,
-      study && ("Study: " + study.title + (study.location ? " · " + study.location : "")),
-      topics && ("Next topics: " + topics),
+      pick && pick.reason,
+      !pick && step && step.why,
+      !pick && study && ("Study: " + study.title + (study.location ? " · " + study.location : "")),
+      !pick && topics && ("Next topics: " + topics),
       plan.changed_files + " files changed in " + plan.recent_days + " days"
     ].filter(Boolean).join(" · ");
     planEl.append(title, detail);
+    return plan;
   } catch (e) {
     planEl.textContent = "Could not read the local work plan.";
+    return null;
   }
 }
 
@@ -921,14 +962,12 @@ function syncComposer() {
 input.addEventListener("input", () => sendBtn.disabled = !coachAvailable() || !input.value.trim());
 form.addEventListener("submit", e => { e.preventDefault(); submit(); });
 
-log.append(CoachMessage("I noticed you’ve been working with async code lately — mostly the order-sync service and the retry helper."));
-log.append(CoachMessage("Let’s pick something that will be useful for your current work. I’ve lined up a few options based on what I’ve seen."));
-log.append(TopicRoulette({
-  topics: MOCK_TOPICS,
-  onPick: t => startChat(t.title)
-}));
+log.append(CoachMessage("I’ve lined up a few options from your current work. They follow the coach you have selected."));
 scroll();
-loadPlan().then(() => scroll());
+loadPlan().then(plan => {
+  if (plan) showRecommendations(plan);
+  scroll();
+});
 requestAnimationFrame(() => requestAnimationFrame(scroll));
 
 function selectCoach(id) {

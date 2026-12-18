@@ -130,6 +130,15 @@ class StudyItem(BaseModel):
     look_for: str = ""
 
 
+class Recommendation(BaseModel):
+    """One option the selected coach offers from the person's current work."""
+
+    id: str
+    title: str
+    reason: str
+    kind: Literal["goal", "concept", "study", "task"] = "concept"
+
+
 class CurriculumStatus(StrEnum):
     open = "open"
     doing = "doing"
@@ -203,3 +212,5 @@ class WorkPlan(BaseModel):
     model_reading: str = ""
     compact_text: str = ""
     study: list[StudyItem] = []
+    pack: str = ""
+    recommendations: list[Recommendation] = []

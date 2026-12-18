@@ -51,6 +51,7 @@ def _persona_view(persona: Persona) -> dict:
         "name": persona.name,
         "label": persona.label or persona.name,
         "job": persona.job,
+        "focus_areas": persona.focus_areas[:3],
     }
 
 

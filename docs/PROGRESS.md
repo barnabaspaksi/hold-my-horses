@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach recommendations
+- Done: E6-06. The work plan, the line above the chat, and “What should we
+  work on?” now follow the selected coach. Each coach reads the same files and
+  tasks, then offers a starting goal and focus areas from that pack. Switching
+  Coach Ren, Software coach, Business coach, or Philosopher rebuilds the list.
+  A saved plan from another coach is rebuilt. The old sample topics about the
+  event loop are gone.
+- Next: E0-04 CI, then E0-05 `coach doctor`.
+
 ## 2026-12-18 — Coach selector and coach picker
 - Done: the chat page keeps the left rail for Ren, Vik, and Juno, and the
   header can switch among Software coach, Business coach, and Philosopher.

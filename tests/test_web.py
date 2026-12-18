@@ -15,6 +15,8 @@ def test_web_flow(settings, coach):
     assert "/api/chat" in page
     assert "What should we work on?" in page
     assert "carousel" in page
+    assert "Event Loop" not in page
+    assert "order-sync" not in page
     assert 'id="graph"' in page and 'id="plan"' in page
     assert 'id="coachList"' in page
     assert "YOUR COACHES" in page
@@ -30,6 +32,8 @@ def test_web_flow(settings, coach):
     assert client.get("/favicon.ico").status_code == 200
     plan = client.get("/api/plan").json()
     assert "compact_text" in plan and "next_actions" in plan and "study" in plan
+    assert plan["pack"] == "generalist-dev"
+    assert plan["recommendations"]
     assert client.get("/api/study").status_code == 200
     assert client.get("/api/memory").json()["summary"] == ""
     assert client.get("/api/usage").json()["turns"] == 0
@@ -58,6 +62,10 @@ def test_web_flow(settings, coach):
     ]
     chosen = client.post("/api/personas/business-coach").json()
     assert chosen["label"] == "Business coach"
+    assert "customer value" in chosen["focus_areas"]
+    business_plan = client.get("/api/plan").json()
+    assert business_plan["pack"] == "business-coach"
+    assert business_plan["recommendations"][0]["title"] != plan["recommendations"][0]["title"]
     assert client.get("/health").json()["pack"] == "business-coach"
     assert "Business coach" in client.post("/api/chat", json={"text": "What matters here?"}).text
     assert client.post("/api/personas/missing").status_code == 404

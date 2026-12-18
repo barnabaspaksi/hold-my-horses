@@ -72,7 +72,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2
 - [ ] E6-04 Pack authoring guide + validation test for every pack — personas: U4
 - [x] E6-05 Business coach, philosopher, and software coach — personas: U1,U2,U3 — same work, each lens guides in its own direction
-- [~] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the topic list follow that coach’s lens
+- [x] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the topic list follow that coach’s lens
 
 ## E7 Visual assets — M2
 - [x] E7-01 Asset pack manifest format + `default` pack — personas: U4

@@ -10,6 +10,7 @@ from coach.store import Store
 from coach.work.brief import enrich_plan
 from coach.work.compact import COMPACT_LIMIT, build_plan
 from coach.work.discover import discover_notes, discover_projects
+from coach.work.recommend import build_recommendations, render_recommendations
 from coach.work.scan import newest_mtime, scan_roots
 from coach.work.study import pick_study, render_study
 
@@ -51,7 +52,7 @@ class Planner:
         )
         if self.llm is not None:
             plan = enrich_plan(self.llm, plan, self.persona)
-        self._attach_study(plan, scanned["records"])
+        self._finish(plan, scanned["records"])
         self.store.save_plan(plan)
         return plan
 
@@ -59,14 +60,30 @@ class Planner:
         latest = self.store.latest_plan()
         projects, notes = self.roots()
         watched = projects + notes
-        if latest and self._fresh(latest, watched):
+        if latest and latest.pack == self.persona.id and self._fresh(latest, watched):
+            changed = False
             if self.llm is not None and self.llm.name != "echo" and not latest.model_reading:
                 latest = enrich_plan(self.llm, latest, self.persona)
+                changed = True
+            if not latest.study or not latest.recommendations:
+                self._finish(latest, self.store.work_files())
+                changed = True
+            if changed:
                 self.store.save_plan(latest)
-            if not latest.study:
-                self._attach_study(latest, self.store.work_files())
             return latest
         return self.refresh()
+
+    def _finish(self, plan: WorkPlan, records: list[dict]) -> None:
+        plan.pack = self.persona.id
+        self._attach_study(plan, records)
+        plan.recommendations = build_recommendations(self.persona, plan)
+        extra = render_recommendations(plan.recommendations)
+        if extra and extra not in plan.compact_text:
+            text = plan.compact_text.rstrip() + "\n" + extra
+            if len(text) <= COMPACT_LIMIT:
+                plan.compact_text = text
+            else:
+                plan.compact_text = text[: COMPACT_LIMIT - 1].rstrip() + "…"
 
     def _attach_study(self, plan: WorkPlan, records: list[dict]) -> None:
         plan.study = pick_study(records, plan, self.store.goals())
