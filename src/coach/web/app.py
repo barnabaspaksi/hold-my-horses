@@ -1,12 +1,13 @@
 """FastAPI app: chat, goal map, and the compact work plan."""
 
 from pathlib import Path
+from typing import Annotated, Self
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
@@ -34,13 +35,19 @@ class ChatIn(BaseModel):
 
 
 class GoalIn(BaseModel):
-    title: str
-    why: str = ""
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    why: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
 
 
 class CheckInIn(BaseModel):
-    note: str
-    self_rating: int | None = None
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
+    self_rating: int | None = Field(default=None, ge=1, le=5)
+
+    @model_validator(mode="after")
+    def note_or_rating(self) -> Self:
+        if not self.note and self.self_rating is None:
+            raise ValueError("A check-in needs a note or a rating.")
+        return self
 
 
 class MeIn(BaseModel):
@@ -163,8 +170,13 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         sync_share()
         return goal
 
+    def require_goal(goal_id: int) -> None:
+        if not coach.store.has_goal(goal_id):
+            raise HTTPException(404, "That goal does not exist.")
+
     @app.post("/api/goals/{goal_id}/status/{status}")
     def set_status(goal_id: int, status: GoalStatus) -> dict:
+        require_goal(goal_id)
         coach.store.set_goal_status(goal_id, status)
         coach.planner.refresh()
         coach.after_goal_change()
@@ -173,10 +185,12 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
 
     @app.get("/api/goals/{goal_id}/checkins")
     def list_checkins(goal_id: int) -> list[CheckIn]:
+        require_goal(goal_id)
         return coach.store.checkins(goal_id)
 
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
+        require_goal(goal_id)
         checkin = coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
         sync_share()
         return checkin

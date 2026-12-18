@@ -115,6 +115,9 @@ class Store:
             sql, args = sql + " WHERE status = ?", (status.value,)
         return [Goal(**dict(r)) for r in self.conn.execute(sql + " ORDER BY id", args)]
 
+    def has_goal(self, goal_id: int) -> bool:
+        return self.conn.execute("SELECT 1 FROM goals WHERE id = ?", (goal_id,)).fetchone() is not None
+
     def set_goal_status(self, goal_id: int, status: GoalStatus) -> None:
         self.conn.execute("UPDATE goals SET status = ? WHERE id = ?", (status.value, goal_id))
         self.conn.commit()
