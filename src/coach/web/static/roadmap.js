@@ -151,7 +151,43 @@ function renderStarForm() {
   });
 }
 
+function roadmapGoals() {
+  return tree?.star ? childrenOf(tree.star.id).filter((n) => n.kind === "roadmap") : [];
+}
+
+function pathComplete() {
+  const goals = roadmapGoals();
+  return goals.length > 0 && goals.every((g) => g.status === "done");
+}
+
+function celebrationCard() {
+  return el("section", { className: "next glass celebrate", ariaLabel: "Guiding star reached" },
+    el("div", { className: "check", textContent: "✓" }),
+    el("div", { className: "label", textContent: "Done" }),
+    el("div", { className: "t", textContent: "You reached your guiding star" }),
+    el("div", { className: "why", textContent: `Nice work. Every step toward ${tree.star.title} is done.` }));
+}
+
+function burstConfetti() {
+  if (reduceMotion) return;
+  document.querySelector(".confetti")?.remove();
+  const layer = el("div", { className: "confetti", ariaHidden: "true" });
+  const colors = ["#0E79B2", "#2fb37a", "#e8c36a", "#f4f7fb", "#f08a24"];
+  for (let i = 0; i < 48; i++) {
+    const bit = el("i");
+    bit.style.setProperty("--x", `${Math.random() * 100}vw`);
+    bit.style.setProperty("--d", `${0.9 + Math.random() * 1.1}s`);
+    bit.style.setProperty("--r", `${Math.random() * 360}deg`);
+    bit.style.background = colors[i % colors.length];
+    bit.style.animationDelay = `${Math.random() * 0.25}s`;
+    layer.append(bit);
+  }
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 2400);
+}
+
 function nextCard() {
+  if (pathComplete()) return celebrationCard();
   const u = path.next_atomic;
   if (!u) return null;
   const where = (u.recent_links || [])[0];
@@ -180,11 +216,11 @@ function renderJourney(markId) {
     ideas.append(card);
   });
 
-  const goals = childrenOf(tree.star.id).filter((n) => n.kind === "roadmap");
+  const goals = roadmapGoals();
   const current = goals.find((g) => g.status !== "done");
   const track = el("ol", { className: "track enter" });
   goals.forEach((g, i) => track.append(station(g, i, g === current)));
-  const star = el("li", { className: "station star glass" },
+  const star = el("li", { className: `station star glass${pathComplete() ? " done" : ""}` },
     el("span", { className: "num", textContent: "★" }),
     el("span", {}, el("span", { className: "title", textContent: tree.star.title }), el("br"),
       el("span", { className: "why", textContent: tree.star.why || "Your guiding star" })),
@@ -345,9 +381,15 @@ function statusButton(id, status, label, primary = false) {
     e.stopPropagation();
     b.disabled = true;
     try {
+      const finishing = status === "done" && !pathComplete();
       await post(`/api/curriculum/nodes/${id}/status/${status}`);
       await load();
-      await render(id);
+      if (status === "done" && pathComplete()) {
+        stack = [];
+        if (location.hash && location.hash !== "#") history.replaceState(null, "", "#");
+      }
+      await render(status === "done" && path.next_atomic ? path.next_atomic.id : id);
+      if (finishing && pathComplete()) burstConfetti();
     } catch (err) { b.disabled = false; b.textContent = "Try again"; }
   });
   return b;
