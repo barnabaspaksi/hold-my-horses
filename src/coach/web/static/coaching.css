@@ -1,0 +1,18 @@
+/* Coaching strip under the plan (see coaching.js). */
+#coaching { margin: 6px 16px 0; display: grid; gap: 4px; }
+#coaching[hidden] { display: none; }
+.cs-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 13px;
+  background: var(--glass-strong, rgba(255,255,255,.06)); border: 1px solid var(--line, #2a3142);
+  border-left: 3px solid var(--acc, #7aa2d6); border-radius: 12px;
+}
+.cs-row.goal { border-left-color: #d7c27a; }
+.cs-row.road { border-left-color: #3ecfbf; }
+.cs-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink, inherit); }
+.cs-txt b { color: var(--mute, #9aa3b5); font-weight: 600; }
+.cs-act { display: flex; gap: 6px; flex-shrink: 0; }
+.cs-act button, .cs-act a {
+  font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink, inherit); border: 1px solid var(--line, #2a3142); text-decoration: none;
+}
+.cs-act .yes { background: var(--acc, #7aa2d6); color: var(--acc-ink, #101218); border-color: transparent; font-weight: 700; }

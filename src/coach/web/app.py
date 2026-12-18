@@ -48,6 +48,11 @@ class MeIn(BaseModel):
     share: bool | None = None
 
 
+class ConceptFeedbackIn(BaseModel):
+    name: str
+    status: str  # teaching | learned | later
+
+
 class StarIn(BaseModel):
     title: str
     why: str = ""
@@ -152,16 +157,16 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/goals")
     def add_goal(body: GoalIn) -> Goal:
         goal = coach.store.add_goal(Goal(title=body.title, why=body.why))
-        sync_share()
         coach.planner.refresh()
+        coach.after_goal_change()
         sync_share()
         return goal
 
     @app.post("/api/goals/{goal_id}/status/{status}")
     def set_status(goal_id: int, status: GoalStatus) -> dict:
         coach.store.set_goal_status(goal_id, status)
-        sync_share()
         coach.planner.refresh()
+        coach.after_goal_change()
         sync_share()
         return {"ok": True}
 
@@ -174,6 +179,40 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         checkin = coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
         sync_share()
         return checkin
+
+    # ---- next concepts, goals noticed in chat, evolving roadmap ----
+    @app.get("/api/concepts")
+    def concepts(limit: int = 12):
+        return coach.concepts(limit=max(1, min(limit, 30)))
+
+    @app.post("/api/concepts/feedback")
+    def concept_feedback(body: ConceptFeedbackIn):
+        try:
+            return coach.concept_history.mark(body.name, body.status)
+        except ValueError:
+            raise HTTPException(400, "status must be teaching, learned or later") from None
+
+    @app.get("/api/goals/proposals")
+    def goal_proposals():
+        return coach.goal_capture.pending()
+
+    @app.post("/api/goals/proposals/{proposal_id}/{action}")
+    def resolve_proposal(proposal_id: str, action: str):
+        if action not in ("accept", "dismiss"):
+            raise HTTPException(400, "action must be accept or dismiss")
+        try:
+            proposal = coach.goal_capture.resolve(proposal_id, action == "accept")
+        except KeyError:
+            raise HTTPException(404) from None
+        if action == "accept":
+            coach.planner.refresh()
+            coach.after_goal_change()
+            sync_share()
+        return proposal
+
+    @app.get("/api/roadmap/changes")
+    def roadmap_changes():
+        return coach.evolver.log()
 
     @app.get("/api/plan")
     def plan():

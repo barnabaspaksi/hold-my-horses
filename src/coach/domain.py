@@ -52,6 +52,7 @@ class Persona(BaseModel):
     style: str
     label: str = ""
     focus_areas: list[str] = []
+    concepts: list[str] = []  # concrete concepts to teach, one at a time
     goal_templates: list[GoalTemplate] = []
     voice: str | None = None
     asset_pack: str | None = None

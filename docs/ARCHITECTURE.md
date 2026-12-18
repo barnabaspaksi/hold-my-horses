@@ -32,6 +32,9 @@ src/coach/
   team.py          opt-in progress snapshots, team/company stars, skill trees, team view (ADR 0005)
   coach.py         the coaching loop: persona + goals + memory + plan + study + star + context -> LLM
   goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential
+  concepts.py      ranked next concepts with reasons, feedback history (ADR 0006)
+  goal_capture.py  goals said in the chat: save explicit ones, propose implied ones (ADR 0006)
+  evolve.py        roadmap follows goals: mark, add and close steps, change log (ADR 0006)
   work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics
   providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)

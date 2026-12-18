@@ -4,6 +4,19 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
+- Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
+  topics, guiding-star steps, goals, study picks, work areas, focus areas and a new
+  `concepts:` list in each pack. Concepts already suggested and not taken up sink, "later"
+  waits a week, "got it" hides it. The top pick goes into the system prompt with how to teach it.
+- Done: `goal_capture.py` saves explicit goals from the chat and proposes implied ones
+  (with a model fallback for real providers). The coach confirms them in its reply.
+- Done: `evolve.py` keeps the curriculum moving with goals, and logs each change.
+- Done: the selector shows 12 real concepts, about six at once, and scrolls without
+  measuring every card each frame. A strip under the plan holds "New goal?", "Learning"
+  and the latest roadmap change.
+- Next: let the person rename a proposed goal before adding it; show the change log on `/roadmap`.
+
 ## 2026-12-18 — Roadmap page (E4-09)
 - Done: E4-09. `/roadmap` shows "Now" (ideas from the plan), the roadmap goals as a
   track that draws itself to the guiding star, and the next atomic unit with Start/Done.
