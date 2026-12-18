@@ -37,6 +37,9 @@ src/coach/
   goal_capture.py  goals said in the chat: save explicit ones, propose implied ones (ADR 0006)
   evolve.py        roadmap follows goals: mark, add and close steps, change log (ADR 0006)
   personalize.py   model-written roadmap stretches, steps and units for the person (ADR 0007)
+  progress.py      scheduled check-ins, streaks, self-rating trend, and evidence
+  decisions.py     decisions said in the chat, saved as notes (ADR 0008)
+  vault_notes.py   markdown notes written at the root of the passed folder (ADR 0008)
   understanding.py roadmap items the chat shows are already known or done (ADR 0007)
   work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics
   providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
@@ -96,8 +99,10 @@ the same local work and guide the next step from their own expertise.
 
 - All data lives in `COACH_DATA_DIR` (default `./data`): one SQLite file plus
   nothing else. Back up = copy the folder.
-- Context sources are read-only and local. Only the snippets used in a reply
-  are sent to the LLM provider; with a local provider nothing leaves the host.
+- Context sources are read-only and local, except the decision and progress
+  notes written at the root of the passed folder (ADR 0008). Only the snippets
+  used in a reply are sent to the LLM provider; with a local provider nothing
+  leaves the host.
 - Conversation memory is a local summary plus a few facts. Older turns are not
   resent in full. See [decisions/0003-local-coaching-memory.md](decisions/0003-local-coaching-memory.md).
 - Usage counts are coaching days and turns only. They contain no message text.

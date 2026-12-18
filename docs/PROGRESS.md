@@ -4,6 +4,12 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Check-ins, streak, and decision notes (E2-03, E2-04, E2-15)
+- Done: E2-03. An active goal is due for a check-in after `COACH_CHECKIN_DAYS` (default 7). The coach asks in the chat, and a check-in can be saved from the progress strip, the goal card, or `check-in:` in the chat.
+- Done: E2-04. The chat shows the coaching-day streak, the check-in streak, goals done, the check-in count, the average self-rating, and the trend of the last two ratings.
+- Done: E2-15. A stated decision and each check-in become a markdown note at the root of the passed folder. Notes stay inside that folder (ADR 0008).
+- Next: E4-04 progress charts, if the streak and the basic numbers are not enough.
+
 ## 2026-12-18 — Personalized roadmap, done from the chat (E2-13, E2-14, E4-15)
 - Done: E2-13. With a real model, the star's stretches and each stretch's steps and units
   are written for the person (one call per stretch, units come with their steps). The

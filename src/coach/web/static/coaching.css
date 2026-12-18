@@ -1,5 +1,5 @@
 /* Coaching strip under the plan (see coaching.js). */
-#coaching { margin: 12px 16px 0; display: grid; gap: 8px; }
+#coaching { margin: 12px 16px 0; display: grid; gap: 8px; flex-shrink: 0; }
 #coaching[hidden] { display: none; }
 .cs-row {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; line-height: 20px;
@@ -14,3 +14,18 @@
   background: transparent; color: var(--ink, inherit); border: 1px solid var(--line, #2a3142); text-decoration: none;
 }
 .cs-act .yes { background: var(--ink, #efe9de); color: var(--bg, #161513); border-color: transparent; font-weight: 500; }
+#progress {
+  margin: 10px 16px 0; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--line, #2a3142); background: var(--card, #1c1a18);
+  color: var(--ink, inherit); font-size: 13px; line-height: 20px;
+  flex-shrink: 0; position: relative; z-index: 1;
+}
+#progress[hidden] { display: none; }
+#progress .streak { font-weight: 600; }
+#progress .metrics { color: var(--mute, #8a847a); }
+#progress form { margin-top: 8px; flex-wrap: wrap; }
+#progress input, #progress select {
+  font: inherit; font-size: 12px; min-height: 28px; padding: 4px 8px; border-radius: 6px;
+  background: transparent; color: var(--ink, inherit); border: 1px solid var(--line, #2a3142);
+}
+#progress input { flex: 1; min-width: 140px; }

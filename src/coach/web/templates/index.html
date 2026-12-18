@@ -88,6 +88,7 @@
   </div>
 </aside>
 <div id="plan">Reading the local work…</div>
+<div id="progress" aria-live="polite" hidden></div>
 <div id="coaching" aria-live="polite"></div>
 <div id="log"></div>
 <footer>
@@ -1118,6 +1119,7 @@ const Graph = (() => {
     await fetch(`/api/goals/${selected.id.split(":")[1]}/checkins`, {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({note: fd.get("note"), self_rating: r ? Number(r) : null})});
     load();
+    window.dispatchEvent(new Event("coach:turn"));
   };
   async function addGoal(title, why = "") {
     const g = await (await fetch("/api/goals", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({title, why})})).json();

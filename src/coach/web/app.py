@@ -193,9 +193,17 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
         require_goal(goal_id)
-        checkin = coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
+        checkin = coach.progress.record(CheckIn(goal_id=goal_id, **body.model_dump()))
         sync_share()
         return checkin
+
+    @app.get("/api/progress")
+    def progress():
+        return coach.progress.view()
+
+    @app.get("/api/decisions")
+    def decisions():
+        return coach.decisions.recent()
 
     # ---- next concepts, goals noticed in chat, evolving roadmap ----
     @app.get("/api/concepts")

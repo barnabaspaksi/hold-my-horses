@@ -31,8 +31,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
 - [x] E2-02 Goal-setting conversation: coach proposes goals from pack templates and context — personas: U2
-- [~] E2-03 Check-ins: coach asks about progress on a schedule (daily/weekly) — personas: U1,U2
-- [~] E2-04 Progress metrics per goal (check-in streak, self-rating trend, evidence links) — personas: U2,U5
+- [x] E2-03 Check-ins: coach asks about progress on a schedule (daily/weekly) — personas: U1,U2 — `COACH_CHECKIN_DAYS`, chat and the progress strip
+- [x] E2-04 Progress metrics per goal (check-in streak, self-rating trend, evidence links) — personas: U2,U5 — streak marker and basic metrics in the chat
 - [x] E2-05 "Next concept to learn" suggestion from recent context + goals — personas: U1,U3
 - [x] E2-06 Work plan: check open tasks, compact recent context, recommend the next step — personas: U1,U2,U3
 - [x] E2-07 Study picks: name the files and notes worth studying from recent work, gaps, and goals — personas: U1,U2,U3
@@ -44,7 +44,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-12 Evolving roadmap: goals mark steps doing or done, new goals become steps, finished stretches close; the model may add or close up to 2 steps every 6 hours; changes logged — personas: U1,U2 — asked by Barni; `evolve.py`
 - [x] E2-13 Personalized roadmap: the model writes the stretches, steps and units from the star, the person's goals, recent work and memory; readable fallback titles without a model — personas: U1,U2,U3 — asked by Barni; `personalize.py`, ADR 0007
 - [x] E2-14 Done from the chat: plain "I already know/did X" or understanding shown in the chat marks the matching roadmap item done, with the evidence logged — personas: U1,U2 — asked by Barni; `understanding.py`
-- [~] E2-15 Decision notes: save each chat decision as a markdown note at the root of the passed folder — personas: U1,U2 — asked by Barni
+- [x] E2-15 Decision notes: save each chat decision as a markdown note at the root of the passed folder — personas: U1,U2 — asked by Barni; ADR 0008
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
