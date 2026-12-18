@@ -1,5 +1,6 @@
 """FastAPI app: chat, goal map, and the compact work plan."""
 
+import time
 from pathlib import Path
 from typing import Annotated, Self
 
@@ -27,6 +28,7 @@ from coach.team import (
 from coach.work.graph import build_graph
 
 WEB_DIR = Path(__file__).parent
+MAP_CACHE_SECONDS = 30
 TEMPLATES = Jinja2Templates(directory=WEB_DIR / "templates")
 
 
@@ -293,11 +295,29 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         current = coach.planner.current()
         return build_graph(coach.store, current, coach.store.goals())
 
+    map_cache: dict[tuple, tuple[float, GoalMap]] = {}
+
     @app.get("/api/map")
     def goal_map(days: int = 14) -> GoalMap:
         goals = coach.store.goals()
         checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
-        return build_goal_map(coach.persona, goals, checkins, folder_roots(coach.sources), days)
+        roots = folder_roots(coach.sources)
+        # Same inputs within MAP_CACHE_SECONDS -> same map. A new goal, check-in, coach or
+        # folder changes the key, so those show at once; file edits show within the TTL.
+        key = (
+            days,
+            coach.persona.id,
+            tuple(str(r) for r in roots),
+            tuple((g.id, g.title, g.why, g.status) for g in goals),
+            tuple((gid, len(cs), cs[-1].created_at if cs else None) for gid, cs in checkins.items()),
+        )
+        hit = map_cache.get(key)
+        if hit and time.monotonic() - hit[0] < MAP_CACHE_SECONDS:
+            return hit[1]
+        result = build_goal_map(coach.persona, goals, checkins, roots, days)
+        map_cache.clear()  # keep only the latest map
+        map_cache[key] = (time.monotonic(), result)
+        return result
 
     # ---- team view and personal sharing (ADR 0005) ----
     def me() -> dict:
