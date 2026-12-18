@@ -66,6 +66,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E4-12 Cycling chat status while a reply is generating — personas: U1,U2 — status phrases every 1.4s; hide when the reply starts
 - [x] E4-13 Next up advances after Done, celebrates the star, and lights completed work on the map — personas: U1,U2 — asked by Denys
 - [x] E4-14 Coach-switch loading screen — personas: U1,U2 — asked by Barni; wait overlay until the new plan, topics, and goal map are ready
+- [~] E4-15 Goal map zoom: zoom in and out on the map of goals and tasks, and still pan to every node — personas: U1,U2 — asked by Denys
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1
