@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My guiding star · Hold my horses</title>
+<script>
+(() => { try { document.documentElement.dataset.theme = localStorage.getItem("hmh-theme") === "light" ? "light" : "dark"; }
+         catch (e) { document.documentElement.dataset.theme = "dark"; } })();
+</script>
+<style>
+:root, :root[data-theme="dark"] {
+  --bg: #0a0a0f; --ink: #f4f7fb; --mute: #9aa6b8; --acc: #0E79B2;
+  --glass: color-mix(in srgb, #f4f7fb 6%, transparent); --glass-strong: color-mix(in srgb, #f4f7fb 11%, transparent);
+  --line: color-mix(in srgb, #f4f7fb 14%, transparent); --shadow: 0 18px 44px rgba(0,0,0,.46);
+  --company: #e7b84d; --team: #5bb4e5; --personal: #c9a6f2; color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #eef3f8; --ink: #12141c; --mute: #5a6574;
+  --glass: color-mix(in srgb, #fff 62%, transparent); --glass-strong: color-mix(in srgb, #fff 80%, transparent);
+  --line: color-mix(in srgb, #12141c 12%, transparent); --shadow: 0 14px 32px rgba(10,10,15,.08);
+  --company: #b7861b; --team: #0E79B2; --personal: #7f4fc4; color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Lato", system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: inherit; }
+main { max-width: 760px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
+.glass { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 1rem 1.1rem;
+         backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+header { display: flex; align-items: center; gap: .8rem; }
+header h1 { font-size: 1.3rem; margin: 0; flex: 1; }
+header a { border: 1px solid var(--line); background: var(--glass); border-radius: 999px; padding: .35rem .8rem; text-decoration: none; }
+h2 { font-size: 1rem; margin: 0 0 .4rem; }
+.mute { color: var(--mute); font-size: .88rem; }
+textarea { width: 100%; min-height: 4.5rem; font: inherit; color: var(--ink); background: var(--glass-strong); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .75rem; resize: vertical; }
+button { font: inherit; color: #f4f7fb; background: var(--acc); border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.star { border-left: 4px solid var(--c); padding-left: .7rem; margin: .4rem 0; }
+.star b { color: var(--c); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; display: block; }
+.toggle { display: flex; gap: .6rem; align-items: center; font-weight: 700; }
+.toggle input { width: 1.2rem; height: 1.2rem; }
+ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+pre { background: var(--glass-strong); border-radius: 12px; padding: .7rem; overflow: auto; max-height: 18rem; font-size: .78rem; }
+#saved { color: var(--mute); font-size: .85rem; margin-left: .6rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>☆ My guiding star</h1>
+    <a href="/team">Team view</a>
+    <a href="/">← Coach</a>
+  </header>
+
+  <section class="glass">
+    <h2>Who do you want to become?</h2>
+    <div class="mute">Your own long-term direction, in your words. {{ persona.name }} steers by it in every conversation.
+      It is yours: it is not the team's star and it does not have to match it.</div>
+    <form id="starForm" style="margin-top:.6rem">
+      <textarea id="star" maxlength="300" placeholder="e.g. Become the person who can take any messy problem to a shipped, tested fix.">{{ me.guiding_star }}</textarea>
+      <div style="margin-top:.5rem"><button>Save my star</button><span id="saved"></span></div>
+    </form>
+    {% if me.team_star or me.company_star %}
+    <div style="margin-top:.8rem">
+      {% if me.team_star %}<div class="star" style="--c:var(--team)"><b>✦ Team guiding star</b>{{ me.team_star }}</div>{% endif %}
+      {% if me.company_star %}<div class="star" style="--c:var(--company)"><b>✶ Company guiding star</b>{{ me.company_star }}</div>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="glass">
+    <h2>Share my progress with my team</h2>
+    {% if me.can_share %}
+    <label class="toggle"><input type="checkbox" id="share" {% if me.share %}checked{% endif %}> Share with the team view</label>
+    {% else %}
+    <div class="mute">Sharing is off because no team folder is set. Your lead gives you the shared folder path; set it as
+      <code>COACH_TEAM_DIR</code> in <code>.env</code>.</div>
+    {% endif %}
+    <div class="mute" style="margin-top:.5rem">What is shared, and updated when you add or finish goals or check in:</div>
+    <ul class="mute">
+      <li>your name ({{ me.person }}) and role</li>
+      <li>your guiding star, if you wrote one</li>
+      <li>goal titles and status, and the date and 1 to 5 rating of each check-in</li>
+    </ul>
+    <div class="mute" style="margin-top:.4rem"><strong>Never shared:</strong> your conversations with the coach, check-in notes, the coach's memory, or your files.
+      Turning sharing off deletes your file from the team folder.</div>
+    <details style="margin-top:.6rem"><summary class="mute">Show exactly what would be shared</summary><pre id="preview"></pre></details>
+  </section>
+</main>
+<script>
+const preview = document.getElementById("preview");
+const show = me => { preview.textContent = JSON.stringify(me.preview, null, 2); };
+show({{ me|tojson }});
+async function save(body) {
+  const res = await fetch("/api/me", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!res.ok) { document.getElementById("saved").textContent = "Could not save."; return; }
+  show(await res.json()); document.getElementById("saved").textContent = "Saved.";
+}
+document.getElementById("starForm").onsubmit = e => { e.preventDefault(); save({guiding_star: document.getElementById("star").value}); };
+const share = document.getElementById("share");
+if (share) share.onchange = () => save({share: share.checked});
+</script>
+</body>
+</html>

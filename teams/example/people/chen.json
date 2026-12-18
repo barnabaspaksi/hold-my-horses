@@ -1,0 +1,42 @@
+{
+  "person": "Chen",
+  "role": "generalist-dev",
+  "guiding_star": "",
+  "goals": [
+    {
+      "title": "Read unfamiliar code in the mobile backend",
+      "status": "active",
+      "created_at": "2026-11-28T09:00:00+00:00",
+      "checkins": [
+        {
+          "at": "2026-11-29T05:00:00+00:00",
+          "rating": 4
+        },
+        {
+          "at": "2026-12-06T07:00:00+00:00",
+          "rating": 3
+        },
+        {
+          "at": "2026-12-10T08:00:00+00:00",
+          "rating": 2
+        }
+      ]
+    },
+    {
+      "title": "Testing strategy basics",
+      "status": "active",
+      "created_at": "2026-12-09T09:00:00+00:00",
+      "checkins": [
+        {
+          "at": "2026-12-13T05:00:00+00:00",
+          "rating": 2
+        },
+        {
+          "at": "2026-12-16T06:00:00+00:00",
+          "rating": 1
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-18T09:00:00+00:00"
+}

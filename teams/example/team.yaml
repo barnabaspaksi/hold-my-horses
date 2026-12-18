@@ -1,0 +1,24 @@
+# Example team. Copy this folder to a shared drive, point COACH_TEAM_DIR at it,
+# and edit the stars and skill trees. People appear when they opt in at /me.
+name: Platform team (example)
+
+# Why the company invests in growing people. Same for every team.
+company_star: Every person can take a vague problem from idea to production with AI, safely.
+
+# What this team needs to get better at this year. Different from anyone's personal star.
+team_star: Own our services end to end, so nobody waits on a specialist to ship or debug.
+
+# Skill trees per role (job pack id). A skill counts as done when a finished goal
+# names it, and as in progress when an open goal does. "requires" draws the tree.
+skill_trees:
+  - id: generalist-dev
+    title: Generalist developer
+    roles: [generalist-dev]
+    nodes:
+      - {id: read-code, title: Reading unfamiliar code}
+      - {id: testing, title: Testing strategy, requires: [read-code]}
+      - {id: debugging, title: Debugging and observability, requires: [read-code]}
+      - {id: data-modeling, title: Data modeling, requires: [read-code]}
+      - {id: ai-agents, title: Working with AI coding agents, requires: [testing]}
+      - {id: system-design, title: System design trade-offs, requires: [data-modeling, debugging]}
+      - {id: ownership, title: Owning a service in production, requires: [system-design, ai-agents]}

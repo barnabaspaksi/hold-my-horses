@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ view.name }} · Team · Hold my horses</title>
+<script>
+(() => { try { document.documentElement.dataset.theme = localStorage.getItem("hmh-theme") === "light" ? "light" : "dark"; }
+         catch (e) { document.documentElement.dataset.theme = "dark"; } })();
+</script>
+<style>
+:root, :root[data-theme="dark"] {
+  --bg: #0a0a0f; --ink: #f4f7fb; --mute: #9aa6b8; --acc: #0E79B2;
+  --glass: color-mix(in srgb, #f4f7fb 6%, transparent); --glass-strong: color-mix(in srgb, #f4f7fb 11%, transparent);
+  --line: color-mix(in srgb, #f4f7fb 14%, transparent); --shadow: 0 18px 44px rgba(0,0,0,.46);
+  --company: #e7b84d; --team: #5bb4e5; --personal: #c9a6f2;
+  --done: #2fb37a; --doing: #0E79B2; --next: #f08a24; --locked: color-mix(in srgb, #f4f7fb 22%, transparent);
+  --warn: #f06a4a; color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #eef3f8; --ink: #12141c; --mute: #5a6574;
+  --glass: color-mix(in srgb, #fff 62%, transparent); --glass-strong: color-mix(in srgb, #fff 80%, transparent);
+  --line: color-mix(in srgb, #12141c 12%, transparent); --shadow: 0 14px 32px rgba(10,10,15,.08);
+  --company: #b7861b; --team: #0E79B2; --personal: #7f4fc4; --locked: color-mix(in srgb, #12141c 20%, transparent);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Lato", system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: inherit; }
+main { max-width: 1280px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; }
+.glass { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+         backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+header { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
+header h1 { font-size: 1.35rem; margin: 0; flex: 1; }
+header a, header button { border: 1px solid var(--line); background: var(--glass); color: var(--ink); border-radius: 999px;
+                          padding: .35rem .8rem; text-decoration: none; font: inherit; cursor: pointer; }
+.banner { padding: .6rem 1rem; margin-bottom: 1rem; color: var(--mute); }
+.banner code { color: var(--ink); }
+.stars { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-bottom: 1rem; }
+.star { padding: .9rem 1rem; position: relative; overflow: hidden; }
+.star b { display: block; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .25rem; }
+.star p { margin: 0; font-size: 1.02rem; }
+.star::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); }
+.star b { color: var(--c); }
+.star.company { --c: var(--company); } .star.team { --c: var(--team); } .star.personal { --c: var(--personal); }
+.star.personal p { color: var(--mute); font-size: .92rem; }
+.totals { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.totals div { padding: .5rem .9rem; } .totals strong { font-size: 1.25rem; margin-right: .3rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: .9rem; }
+.person { padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .7rem; }
+.person h2 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+.badge { font-size: .72rem; padding: .12rem .55rem; border-radius: 999px; border: 1px solid currentColor; font-weight: 700; }
+.badge.thriving { color: var(--done); } .badge.steady { color: var(--team); }
+.badge.needs-support { color: var(--warn); } .badge.not-started { color: var(--mute); }
+.why, .mute { color: var(--mute); font-size: .85rem; }
+.pstar { font-size: .9rem; color: var(--personal); }
+.pstar.none { color: var(--mute); font-style: italic; }
+.row { display: flex; gap: 1rem; align-items: end; }
+.kpi { font-size: .82rem; color: var(--mute); } .kpi strong { color: var(--ink); font-size: 1.05rem; display: block; }
+.spark { display: flex; gap: 3px; align-items: end; height: 38px; margin-left: auto; }
+.spark i { width: 10px; border-radius: 3px 3px 0 0; background: var(--locked); }
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.road h3 { margin: 0 0 .3rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.road ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.road li { font-size: .82rem; padding: .3rem .5rem; border-radius: 10px; background: var(--glass-strong); border-left: 3px solid var(--c); }
+.road .done { --c: var(--done); } .road .now { --c: var(--doing); } .road .next { --c: var(--next); }
+.road li.empty { --c: transparent; color: var(--mute); background: none; padding-left: 0; }
+.treewrap { overflow-x: auto; padding-bottom: .2rem; }
+svg.tree { display: block; max-width: none; }
+svg.tree text { fill: var(--ink); font-size: 12px; }
+svg.tree text.count { fill: var(--mute); font-size: 10.5px; }
+.person svg.tree text { font-size: 10.5px; }
+svg.tree .edge { stroke: var(--line); stroke-width: 1.5; fill: none; }
+svg.tree .edge.lit { stroke: var(--done); }
+svg.tree circle { stroke-width: 2; }
+svg.tree .done circle { fill: var(--done); stroke: var(--done); }
+svg.tree .doing circle { fill: color-mix(in srgb, var(--doing) 35%, transparent); stroke: var(--doing); }
+svg.tree .next circle { fill: none; stroke: var(--next); stroke-dasharray: 3 2; }
+svg.tree .locked circle { fill: none; stroke: var(--locked); }
+svg.tree .locked text { fill: var(--mute); }
+.legend { display: flex; gap: .9rem; flex-wrap: wrap; font-size: .78rem; color: var(--mute); }
+.legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -1px; }
+section.teamtree { padding: 1rem 1.1rem; margin-bottom: 1rem; }
+section.teamtree h2, .privacy h2 { margin: 0 0 .4rem; font-size: 1rem; }
+.privacy { padding: .8rem 1rem; margin-top: 1rem; font-size: .85rem; color: var(--mute); }
+.empty-state { padding: 2rem; text-align: center; color: var(--mute); }
+@media (max-width: 800px) { .stars { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+{% macro tree_svg(nodes, show_counts=False, col=190, rowh=40, chars=24) -%}
+{% set ns = namespace(maxx=0, miny=0, maxy=0) %}
+{% for n in nodes %}{% set ns.maxx = [ns.maxx, n.x]|max %}{% set ns.miny = [ns.miny, n.y]|min %}{% set ns.maxy = [ns.maxy, n.y]|max %}{% endfor %}
+{% set h = (ns.maxy - ns.miny) * rowh + 56 %}
+{% set byid = {} %}{% for n in nodes %}{% set _ = byid.update({n.id: n}) %}{% endfor %}
+{% set w = ns.maxx * col + col + 30 %}
+<div class="treewrap"><svg class="tree" width="{{ w }}" height="{{ h }}" viewBox="-14 {{ ns.miny * rowh - 26 }} {{ w }} {{ h }}" role="img" aria-label="Skill tree">
+  {% for n in nodes %}{% for r in n.requires %}{% if r in byid %}{% set p = byid[r] %}
+  <path class="edge{% if p.state == 'done' and n.state in ('done', 'doing') %} lit{% endif %}"
+        d="M{{ p.x * col }} {{ p.y * rowh }} C{{ p.x * col + col / 2 }} {{ p.y * rowh }} {{ n.x * col - col / 2 }} {{ n.y * rowh }} {{ n.x * col }} {{ n.y * rowh }}"/>
+  {% endif %}{% endfor %}{% endfor %}
+  {% for n in nodes %}
+  <g class="{{ n.state }}"><title>{{ n.title }}: {{ n.state }}{% if show_counts %} ({{ n.people_done }} done, {{ n.people_doing }} working on it){% endif %}</title>
+    <circle cx="{{ n.x * col }}" cy="{{ n.y * rowh }}" r="7"/>
+    <text x="{{ n.x * col + 11 }}" y="{{ n.y * rowh + 3.5 }}">{{ n.title|truncate(chars, True, "…", 0) }}</text>
+    {% if show_counts and (n.people_done or n.people_doing) %}<text class="count" x="{{ n.x * col + 11 }}" y="{{ n.y * rowh + 16 }}">{{ n.people_done }} done · {{ n.people_doing }} on it</text>{% endif %}
+  </g>
+  {% endfor %}
+</svg></div>
+{%- endmacro %}
+<main>
+  <header>
+    <h1>{{ view.name }}</h1>
+    <a href="/me" title="Your guiding star and what you share">☆ My star and sharing</a>
+    <a href="/" title="Back to your coach">← Coach</a>
+    <button type="button" id="theme" title="Toggle theme">☀</button>
+  </header>
+
+  {% if view.example %}
+  <div class="banner glass">This is the <strong>example team</strong>, with made-up people. To use your own, put a shared folder in
+    <code>COACH_TEAM_DIR</code> (copy <code>teams/example/team.yaml</code> into it). People then opt in at <a href="/me">/me</a>.</div>
+  {% endif %}
+
+  <div class="stars">
+    <div class="star company glass"><b>✶ Company guiding star</b><p>{{ view.company_star or "Not set in team.yaml yet." }}</p></div>
+    <div class="star team glass"><b>✦ Team guiding star</b><p>{{ view.team_star or "Not set in team.yaml yet." }}</p></div>
+    <div class="star personal glass"><b>☆ Personal guiding stars</b><p>Each person keeps their own, in their own words, on their card below. The coach steers by it; the team stars are context, not orders.</p></div>
+  </div>
+
+  {% if view.people %}
+  <div class="totals">
+    <div class="glass"><strong>{{ view.totals.people }}</strong>sharing</div>
+    <div class="glass"><strong>{{ view.totals.active_goals }}</strong>open goals</div>
+    <div class="glass"><strong>{{ view.totals.done_goals }}</strong>goals done</div>
+    <div class="glass"><strong>{{ view.totals.checkins_recent }}</strong>check-ins, last 14 days</div>
+    <div class="glass"><strong style="color:var(--done)">{{ view.totals.thriving }}</strong>thriving</div>
+    <div class="glass"><strong style="color:var(--warn)">{{ view.totals.need_support }}</strong>may need support</div>
+  </div>
+
+  {% if view.team_tree %}
+  <section class="teamtree glass">
+    <h2>Team skill tree · {{ view.team_tree_title }}</h2>
+    <div class="mute">Where the team stands: green = someone finished it, blue = someone is on it. Hover a skill for counts.</div>
+    {{ tree_svg(view.team_tree, True) }}
+  </section>
+  {% endif %}
+
+  <div class="grid">
+    {% for p in view.people %}
+    <article class="person glass">
+      <h2>{{ p.person }} <span class="badge {{ p.signal|replace(' ', '-') }}">{{ p.signal }}</span></h2>
+      {% if p.guiding_star %}<div class="pstar">☆ {{ p.guiding_star }}</div>{% else %}<div class="pstar none">☆ No personal guiding star shared yet.</div>{% endif %}
+      <div class="why">{{ p.signal_why }}</div>
+      <div class="row">
+        <div class="kpi"><strong>{{ p.active }}</strong>open</div>
+        <div class="kpi"><strong>{{ p.done }}</strong>done</div>
+        <div class="kpi"><strong>{{ p.checkins_recent }}</strong>check-ins 14d</div>
+        <div class="kpi"><strong>{% if p.trend is none %}–{% elif p.trend > 0 %}▲ {{ "%.1f"|format(p.trend) }}{% elif p.trend < 0 %}▼ {{ "%.1f"|format(-p.trend) }}{% else %}= 0{% endif %}</strong>rating trend</div>
+        <div class="spark" title="Check-ins per week, last 8 weeks. Colour = average self-rating.">
+          {% for w in p.weeks %}
+          {% set hue = 'var(--locked)' if w.avg_rating is none else ('var(--warn)' if w.avg_rating < 2.5 else ('var(--next)' if w.avg_rating < 3.5 else 'var(--done)')) %}
+          <i style="height:{{ [4, w.checkins * 12]|max if w.checkins else 3 }}px;background:{{ hue }}" title="Week of {{ w.start.strftime('%d %b') }}: {{ w.checkins }} check-in(s){% if w.avg_rating %}, avg {{ w.avg_rating }}{% endif %}"></i>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="road">
+        <div><h3>Done</h3><ul>{% for t in p.done_titles %}<li class="done">{{ t }}</li>{% else %}<li class="empty">Nothing yet</li>{% endfor %}</ul></div>
+        <div><h3>Now</h3><ul>{% for t in p.now_titles %}<li class="now">{{ t }}</li>{% else %}<li class="empty">No open goal</li>{% endfor %}</ul></div>
+        <div><h3>Next</h3><ul>{% for t in p.next_titles %}<li class="next">{{ t }}</li>{% else %}<li class="empty">{{ "Pick from the tree" if p.tree else "Set in coaching" }}</li>{% endfor %}</ul></div>
+      </div>
+      {% if p.tree %}
+      <details open>
+        <summary class="mute">Skill tree · {{ p.tree_title }}</summary>
+        {{ tree_svg(p.tree, False, 104, 30, 15) }}
+      </details>
+      {% endif %}
+      <div class="mute">Shared {{ p.updated_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="legend" style="margin-top:.8rem">
+    <span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--doing)"></i>In progress</span>
+    <span><i style="border:2px dashed var(--next)"></i>Next (prerequisites done)</span><span><i style="border:2px solid var(--locked)"></i>Later</span>
+  </div>
+  {% else %}
+  <div class="empty-state glass">Nobody shares progress yet. Each person opts in from <a href="/me">/me</a> in their own coach.</div>
+  {% endif %}
+
+  <div class="privacy glass">
+    <h2>What this page shows, and what it never shows</h2>
+    Shown, only for people who opted in: goal titles and status, check-in dates and 1 to 5 self-ratings, the person's role and,
+    if they wrote one, their personal guiding star. Never shown: coaching conversations, check-in notes, the coach's memory,
+    or any of their files. Signals are a prompt for a conversation, not a rating of the person.
+  </div>
+</main>
+<script>
+document.getElementById("theme").onclick = () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next; try { localStorage.setItem("hmh-theme", next); } catch (e) {}
+};
+</script>
+</body>
+</html>

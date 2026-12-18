@@ -1,0 +1,53 @@
+{
+  "person": "Ben",
+  "role": "generalist-dev",
+  "guiding_star": "Lead a small product area within two years.",
+  "goals": [
+    {
+      "title": "Reading unfamiliar code faster",
+      "status": "done",
+      "created_at": "2026-10-24T09:00:00+00:00",
+      "checkins": [
+        {
+          "at": "2026-10-29T05:00:00+00:00",
+          "rating": 3
+        },
+        {
+          "at": "2026-11-05T09:00:00+00:00",
+          "rating": 4
+        }
+      ]
+    },
+    {
+      "title": "Data modeling for the new reporting tables",
+      "status": "active",
+      "created_at": "2026-11-08T09:00:00+00:00",
+      "checkins": [
+        {
+          "at": "2026-11-10T06:00:00+00:00",
+          "rating": 4
+        },
+        {
+          "at": "2026-11-15T01:00:00+00:00",
+          "rating": 3
+        },
+        {
+          "at": "2026-11-19T01:00:00+00:00",
+          "rating": 3
+        }
+      ]
+    },
+    {
+      "title": "Debugging production incidents with observability",
+      "status": "active",
+      "created_at": "2026-11-23T09:00:00+00:00",
+      "checkins": [
+        {
+          "at": "2026-11-25T04:00:00+00:00",
+          "rating": 2
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-18T09:00:00+00:00"
+}
