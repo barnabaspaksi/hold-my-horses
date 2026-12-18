@@ -80,7 +80,7 @@ def _note_text(path: Path) -> str:
 class Node(BaseModel):
     id: str
     label: str
-    kind: str  # goal | focus | area | file | star | roadmap | unit
+    kind: str  # goal | focus | area | file | star | roadmap | step | unit
     heat: float = 0.0
     potential: float = 0.0
     top_potential: bool = False
@@ -89,10 +89,31 @@ class Node(BaseModel):
     why: str = ""
 
 
+class MiniStep(BaseModel):
+    id: str
+    label: str
+    kind: str  # roadmap | step | unit
+    status: str
+    why: str = ""
+    group: str = ""
+
+
 class Edge(BaseModel):
     source: str
     target: str
     kind: str  # contains | relates | links
+
+
+class MapFocus(BaseModel):
+    """What a click on a goal or task circle should reveal."""
+
+    id: str
+    title: str
+    anchor: str = ""
+    note: str = ""
+    steps: list[MiniStep] = []
+    nodes: list[Node] = []
+    edges: list[Edge] = []
 
 
 class GoalMap(BaseModel):
@@ -420,6 +441,62 @@ def _why(activity: float, tail: str) -> str:
     else:
         head = "quiet lately"
     return f"{head}; {tail}."
+
+
+def map_id_for(node: CurriculumNode) -> str:
+    if node.kind == "atomic":
+        return f"unit:{node.id}"
+    return f"{node.kind}:{node.id}"
+
+
+def focus_payload(
+    map_id: str,
+    title: str,
+    steps: Sequence[CurriculumNode],
+    note: str = "",
+    anchor: str = "",
+    groups: dict[int, str] | None = None,
+) -> MapFocus:
+    """Turn curriculum mini steps into extra map circles around the clicked goal."""
+    nodes: list[Node] = []
+    edges: list[Edge] = []
+    mini: list[MiniStep] = []
+    hub = anchor or map_id
+    known = {hub}
+    groups = groups or {}
+    for step in steps:
+        if step.id is None:
+            continue
+        nid = map_id_for(step)
+        kind = "unit" if step.kind == "atomic" else step.kind
+        group = groups.get(step.id, "")
+        label = f"{group}: {step.title}" if group else step.title
+        mini.append(
+            MiniStep(
+                id=nid,
+                label=label,
+                kind=kind,
+                status=step.status.value,
+                why=step.why,
+                group=group,
+            )
+        )
+        if nid in known:
+            continue
+        nodes.append(
+            Node(
+                id=nid,
+                label=label,
+                kind=kind,
+                status=step.status.value,
+                why=step.why or "A mini step toward this goal.",
+            )
+        )
+        known.add(nid)
+        edges.append(Edge(source=hub, target=nid, kind="contains"))
+    if not mini and not note:
+        note = "No mini steps are on the path for this circle yet."
+    return MapFocus(id=map_id, title=title, anchor=hub, note=note, steps=mini, nodes=nodes, edges=edges)
 
 
 def folder_roots(sources: Iterable[object]) -> list[Path]:

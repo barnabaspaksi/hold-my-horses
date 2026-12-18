@@ -10,6 +10,20 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Done: E2-15. A stated decision and each check-in become a markdown note at the root of the passed folder. Notes stay inside that folder (ADR 0008).
 - Next: E4-04 progress charts, if the streak and the basic numbers are not enough.
 
+## 2026-12-18 — Read notes from the map (E4-17)
+- Done: E4-17. A file node has a Read button. The panel shows the file with
+  highlighting and does not edit it. Ctrl-click on the node or the button opens
+  it across the map. Minimize collapses the coach list; the choice is remembered.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
+## 2026-12-18 — Map click zoom and mini steps (E4-16)
+- Done: E4-16. Clicking a goal or task circle on the chat goal map zooms onto
+  that circle and lists the unfinished mini steps still needed to reach the goal.
+  Those steps also appear as extra circles around the goal. Fit, +, −, pan,
+  lit completed items, Done, and chat stay as they were.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
+
 ## 2026-12-18 — Personalized roadmap, done from the chat (E2-13, E2-14, E4-15)
 - Done: E2-13. With a real model, the star's stretches and each stretch's steps and units
   are written for the person (one call per stretch, units come with their steps). The
@@ -21,6 +35,7 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Done: E4-15. "Start here" and "I know this" on stretches and steps; done cascades down.
   Roadmap hover links and goal map pulses/rotations removed (they were laggy).
 - Next: let the person reword a generated step; regenerate a stretch on request.
+
 ## 2026-12-18 — Goal map zoom (E4-15)
 - Done: E4-15. The chat goal map zooms in and out with +, −, the mouse wheel,
   pinch, and the + / − keys. The toolbar shows the current percent. Dragging the

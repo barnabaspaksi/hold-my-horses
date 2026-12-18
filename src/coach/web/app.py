@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from coach.coach import Coach
 from coach.config import Settings, get_settings
 from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Persona
-from coach.goalmap import GoalMap, build_goal_map, folder_roots
+from coach.files import read_text, readable_file
+from coach.goalmap import GoalMap, MapFocus, build_goal_map, focus_payload, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
 from coach.team import (
@@ -304,6 +305,14 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         current = coach.planner.current()
         return build_graph(coach.store, current, coach.store.goals())
 
+    @app.get("/api/read")
+    def read_note(path: str) -> dict[str, str | bool]:
+        found = readable_file(folder_roots(coach.sources), path)
+        if found is None:
+            raise HTTPException(404, "not a readable file")
+        text, truncated = read_text(found)
+        return {"path": path, "name": found.name, "text": text, "truncated": truncated}
+
     map_cache: dict[tuple, tuple[float, GoalMap]] = {}
 
     @app.get("/api/map")
@@ -329,6 +338,37 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         map_cache.clear()  # keep only the latest map
         map_cache[key] = (time.monotonic(), result)
         return result
+
+    @app.get("/api/map/focus")
+    def map_focus(id: str) -> MapFocus:
+        """Mini steps for a clicked goal or task, and the extra circles to draw."""
+        goals = coach.store.goals()
+        node = coach.curriculum.node_for_map_id(id, goals)
+        kind = id.split(":", 1)[0]
+        if node is None:
+            titles = {f"goal:{g.id}": g.title for g in goals if g.id is not None}
+            if id not in titles and kind not in ("goal", "star", "roadmap", "step", "unit"):
+                raise HTTPException(404)
+            title = titles.get(id, id)
+            note = (
+                "Set a guiding star to see the mini steps for this goal."
+                if coach.curriculum.star() is None
+                else "This circle is not on the guiding-star path, so it has no mini steps yet."
+            )
+            if kind not in ("goal", "star", "roadmap", "step", "unit"):
+                note = ""
+            return focus_payload(id, title, [], note, anchor=id)
+        steps = coach.curriculum.mini_steps(node)
+        map_cache.clear()  # opening a goal can create its steps and units
+        note = "This goal is done." if not steps and node.status == CurriculumStatus.done else ""
+        return focus_payload(
+            id,
+            node.title,
+            steps,
+            note,
+            anchor=coach.curriculum.map_anchor(id, node, goals),
+            groups=coach.curriculum.step_groups(steps),
+        )
 
     # ---- team view and personal sharing (ADR 0005) ----
     def me() -> dict:

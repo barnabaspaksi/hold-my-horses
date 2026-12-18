@@ -3,9 +3,11 @@ import shutil
 import subprocess
 
 import pytest
+from fastapi.testclient import TestClient
 
 from coach.domain import CheckIn, Goal, GoalStatus
 from coach.goalmap import build_goal_map, recent_activity, terms
+from coach.web.app import create_app
 
 
 def git(root, *args, env=None):
@@ -112,3 +114,50 @@ def test_map_lights_finished_goals_and_curriculum_tasks(coach, tmp_path):
     )
     star_node = next(n for n in finished.nodes if n.id == f"star:{star.id}")
     assert star_node.status == "done"
+
+
+def test_click_focus_lists_mini_steps_for_a_roadmap_goal(coach):
+    curriculum = coach.curriculum
+    star = curriculum.set_star("FIRE")
+    road = next(n for n in curriculum.tree() if n.kind == "roadmap")
+    assert road.id is not None
+    before = {n.id for n in curriculum.tree()}
+    steps = curriculum.mini_steps(road)
+    assert steps and all(step.kind == "atomic" for step in steps)
+    assert all(step.status.value != "done" for step in steps)
+    assert {n.id for n in curriculum.tree()} > before  # opening the goal creates its units
+
+    client = TestClient(create_app(coach.settings, coach))
+    mapped = client.get("/api/map").json()
+    assert any(n["id"] == f"star:{star.id}" for n in mapped["nodes"])
+    assert any(n["id"] == f"roadmap:{road.id}" for n in mapped["nodes"])
+    # The general map stays general: unfinished units wait for a click.
+    assert not any(n["kind"] == "unit" and n["status"] != "done" for n in mapped["nodes"])
+
+    focus = client.get(f"/api/map/focus?id=roadmap:{road.id}").json()
+    assert focus["id"] == f"roadmap:{road.id}"
+    assert focus["anchor"] == f"roadmap:{road.id}"
+    assert focus["title"] == road.title
+    assert len(focus["steps"]) == len(steps)
+    assert len({step["label"] for step in focus["steps"]}) == len(focus["steps"])
+    assert focus["nodes"] and all(n["kind"] == "unit" for n in focus["nodes"])
+    assert all(e["source"] == f"roadmap:{road.id}" and e["kind"] == "contains" for e in focus["edges"])
+
+    unit = steps[0]
+    unit_focus = client.get(f"/api/map/focus?id=unit:{unit.id}").json()
+    assert unit_focus["steps"][0]["id"] == f"unit:{unit.id}"
+    assert unit_focus["anchor"] == f"roadmap:{road.id}"
+    assert any(node["id"] == f"unit:{unit.id}" for node in unit_focus["nodes"])
+
+    star_focus = client.get(f"/api/map/focus?id=star:{star.id}").json()
+    assert any(step["kind"] == "roadmap" for step in star_focus["steps"])
+    assert any(step["kind"] == "unit" for step in star_focus["steps"])
+
+
+def test_click_focus_on_a_plain_goal_asks_for_a_star(settings, coach):
+    client = TestClient(create_app(settings, coach))
+    goal = client.post("/api/goals", json={"title": "Learn SQL"}).json()
+    focus = client.get(f"/api/map/focus?id=goal:{goal['id']}").json()
+    assert focus["steps"] == []
+    assert "guiding star" in focus["note"].lower()
+    assert client.get("/api/map/focus?id=file:missing.py").status_code == 404

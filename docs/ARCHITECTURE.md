@@ -32,7 +32,8 @@ src/coach/
   team.py          opt-in progress snapshots, team/company stars, skill trees, team view (ADR 0005)
   coach.py         the coaching loop: persona + goals + memory + plan + study + star + context -> LLM
   next_step.py     if a reply has no closing next step, append one concrete action
-  goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential
+  goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential;
+                   click focus lists the mini steps for a goal or task
   concepts.py      ranked next concepts with reasons, feedback history (ADR 0006)
   goal_capture.py  goals said in the chat: save explicit ones, propose implied ones (ADR 0006)
   evolve.py        roadmap follows goals: mark, add and close steps, change log (ADR 0006)
