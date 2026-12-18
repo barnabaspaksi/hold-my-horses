@@ -22,6 +22,10 @@ def test_system_prompt_includes_goals_and_context(coach):
     assert "Coach Ren" in prompt and "Mira" in prompt
     assert "Learn observability" in prompt
     assert 'location="app.py:1"' in prompt
+    assert "Keep the conversation in this chat" in prompt
+    assert "Do not ask them to open a file" in prompt
+    assert "Name a location only when it is the example" in prompt
+    assert "Refer to them by location" not in prompt
 
 
 def test_system_prompt_includes_compact_plan(coach):

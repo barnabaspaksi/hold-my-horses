@@ -11,5 +11,7 @@ def test_every_pack_loads_and_has_its_assets():
     for pack_id in packs:
         persona = load_pack(ROOT / "packs", pack_id)
         assert persona.name and persona.style
+        assert "name the file" not in persona.style.lower()
+        assert "this chat" in persona.style.lower()
         assets = load_asset_pack(ROOT / "assets", persona.asset_pack or "default")
         assert assets.path("avatar").is_file()

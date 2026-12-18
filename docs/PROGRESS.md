@@ -4,6 +4,13 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coaching stays in the chat (E1-08)
+- Done: E1-08. Coaches ask for a decision in the chat. They use local work to
+  shape the advice, and they name a file only when it is an example of a
+  concept. The closing next step asks for an answer here, instead of sending
+  the person to open or edit a file.
+- Next: E1-05, a local Ollama adapter.
+
 ## 2026-12-18 — Next up advances after Done
 - Done: E4-13. After Done, Next up moves to the next unfinished task of the
   current goal, then the next goal, until the guiding star. The last Done shows

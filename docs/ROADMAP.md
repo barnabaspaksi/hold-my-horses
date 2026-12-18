@@ -26,7 +26,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
 - [x] E1-07 DeepSeek adapter (OpenAI-compatible, httpx, key from `.env`); default provider — personas: U4 — asked by Barni
-- [~] E1-08 Keep coaching in the chat: collect decisions, and use files only as examples — personas: U1,U2 — asked by Barni; do not send the person to open or edit files
+- [x] E1-08 Keep coaching in the chat: collect decisions, and use files only as examples — personas: U1,U2 — asked by Barni; do not send the person to open or edit files
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2

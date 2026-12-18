@@ -92,7 +92,8 @@ The next concept is a topic. A study pick is a file or note:
 - a quiet note that other notes point at
 
 Each pick says why, and what to look for. The coach reads those picks on the
-next turn. `coach study` prints them.
+next turn and uses them to shape the conversation. A file is named only as an
+example of a concept. `coach study` prints them.
 
 ## Memory between sessions
 
