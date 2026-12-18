@@ -4,6 +4,18 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Personalized roadmap, done from the chat (E2-13, E2-14, E4-15)
+- Done: E2-13. With a real model, the star's stretches and each stretch's steps and units
+  are written for the person (one call per stretch, units come with their steps). The
+  prompt carries their goals, recent work, study picks, learned concepts and memory, and
+  forbids the old glued titles. Bad answers fall back to fixed titles that read on their own.
+- Done: E2-14. After each turn, rules catch "I already know/did X", and with a real model
+  one strict check reads the last messages against the open items. Matches are marked done,
+  logged with the evidence, and show in the coaching strip.
+- Done: E4-15. "Start here" and "I know this" on stretches and steps; done cascades down.
+  Roadmap hover links and goal map pulses/rotations removed (they were laggy).
+- Next: let the person reword a generated step; regenerate a stretch on request.
+
 ## 2026-12-18 — Coaching stays in the chat (E1-08)
 - Done: E1-08. Coaches ask for a decision in the chat. They use local work to
   shape the advice, and they name a file only when it is an example of a

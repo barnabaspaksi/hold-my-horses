@@ -42,6 +42,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-10 Concept recommender v2: rank 10+ distinct concepts from chat questions, goals, guiding star, recent work and each pack's concept list; feedback (learning, got it, later) and rotation so the same few do not repeat — personas: U1,U2,U3 — asked by Barni; `concepts.py`, ADR 0006
 - [x] E2-11 Goals from the chat: "my goal is to…" saves a goal, "I want to learn…" becomes a proposal the person accepts or dismisses — personas: U1,U2 — asked by Barni; `goal_capture.py`
 - [x] E2-12 Evolving roadmap: goals mark steps doing or done, new goals become steps, finished stretches close; the model may add or close up to 2 steps every 6 hours; changes logged — personas: U1,U2 — asked by Barni; `evolve.py`
+- [x] E2-13 Personalized roadmap: the model writes the stretches, steps and units from the star, the person's goals, recent work and memory; readable fallback titles without a model — personas: U1,U2,U3 — asked by Barni; `personalize.py`, ADR 0007
+- [x] E2-14 Done from the chat: plain "I already know/did X" or understanding shown in the chat marks the matching roadmap item done, with the evidence logged — personas: U1,U2 — asked by Barni; `understanding.py`
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
@@ -66,6 +68,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E4-12 Cycling chat status while a reply is generating — personas: U1,U2 — status phrases every 1.4s; hide when the reply starts
 - [x] E4-13 Next up advances after Done, celebrates the star, and lights completed work on the map — personas: U1,U2 — asked by Denys
 - [x] E4-14 Coach-switch loading screen — personas: U1,U2 — asked by Barni; wait overlay until the new plan, topics, and goal map are ready
+- [x] E4-15 Start higher on the roadmap: "Start here" and "I know this" on stretches and steps; finishing one finishes its parts, and Next up moves past them. Hover links and graph pulses removed for speed — personas: U1,U2 — asked by Barni
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

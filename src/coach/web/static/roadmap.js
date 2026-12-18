@@ -323,6 +323,13 @@ async function renderFocus(id, markId) {
     el("span", { className: "kind", textContent: `${KIND_LABEL[n.kind] || n.kind} · ${STATUS_LABEL[n.status] || n.status}` }),
     el("h1", { textContent: n.title }),
     n.why ? el("p", { className: "why", textContent: n.why }) : null);
+  if (n.kind !== "star" && !n.atomic) {
+    const acts = el("div", { className: "actions" });
+    if (n.status === "open") acts.append(statusButton(n.id, "doing", "Start here"));
+    if (n.status !== "done") acts.append(statusButton(n.id, "done", "I know all of this"));
+    else acts.append(statusButton(n.id, "open", "Reopen"));
+    head.append(acts);
+  }
   head.style.viewTransitionName = "focus";
 
   const list = el("ul", { className: "children enter" });
@@ -335,6 +342,10 @@ async function renderFocus(id, markId) {
       else foot.append(statusButton(c.id, "open", "Reopen"));
       if (c.recent_links?.length) foot.append(el("span", { className: "mute", textContent: `· ${fileName(c.recent_links[0])}` }));
     } else {
+      // Start higher up: take on a whole step, or skip what you already know.
+      if (c.status === "open") foot.append(statusButton(c.id, "doing", "Start here"));
+      if (c.status !== "done") foot.append(statusButton(c.id, "done", "I know this"));
+      else foot.append(statusButton(c.id, "open", "Reopen"));
       foot.append(el("span", { className: "mute", textContent: kids.total ? `${kids.done}/${kids.total} done · open →` : "Open →" }));
     }
     const li = el("li", { className: `child glass ${c.status}${c.atomic ? "" : " zoomable"}` },

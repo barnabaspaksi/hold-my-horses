@@ -147,6 +147,7 @@ button, input { font: inherit; color: inherit; }
 .next .t { font-size: 17px; font-weight: 700; }
 .next .why, .next .where { grid-column: 1; color: var(--mute); font-size: 13px; }
 .next .actions { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 8px; }
+.focus-head .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .next.celebrate { border-color: color-mix(in srgb, var(--done) 70%, var(--line)); }
 .next.celebrate .check {
   grid-row: 1 / span 3; width: 52px; height: 52px; border-radius: 50%;

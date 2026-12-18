@@ -75,6 +75,10 @@ class RoadmapEvolver:
         except (ValueError, TypeError):
             return []
 
+    def record(self, changes: list[RoadmapChange]) -> None:
+        """Log changes made elsewhere, such as items the chat showed are known."""
+        self._record(changes)
+
     def _record(self, changes: list[RoadmapChange]) -> None:
         if changes:
             items = changes[::-1] + self.log()

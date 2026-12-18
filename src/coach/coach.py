@@ -1,6 +1,7 @@
 """The coaching loop. Depends only on interfaces, never on concrete providers."""
 
 from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
 
 from coach.concepts import ConceptHistory, ConceptPick, recommend
 from coach.concepts import prompt_text as concept_prompt
@@ -9,6 +10,7 @@ from coach.context.base import ContextSource
 from coach.curriculum import Curriculum
 from coach.domain import (
     CoachMemory,
+    CurriculumNode,
     CurriculumStatus,
     Goal,
     GoalStatus,
@@ -17,15 +19,17 @@ from coach.domain import (
     Snippet,
     WorkPlan,
 )
-from coach.evolve import RoadmapEvolver
+from coach.evolve import RoadmapChange, RoadmapEvolver
 from coach.goal_capture import Captured, GoalCapture
 from coach.memory import prompt_history, refresh_memory
 from coach.next_step import closing_suffix
 from coach.packs import list_packs, load_pack
+from coach.personalize import RoadmapWriter
 from coach.plugins import REGISTRY
 from coach.providers.llm.base import LLMProvider
 from coach.store import Store
 from coach.team import load_team
+from coach.understanding import by_model, by_rules, worth_checking
 from coach.work.discover import discover_notes, discover_projects
 from coach.work.plan import Planner
 
@@ -170,7 +174,7 @@ class Coach:
         self.persona = load_pack(settings.packs_dir, self._starting_pack())
         self.sources = sources if sources is not None else default_context_sources(settings)
         self.planner = Planner(settings, self.store, self.persona, self.llm)
-        self.curriculum = Curriculum(self.store)
+        self.curriculum = Curriculum(self.store, RoadmapWriter(self.llm, self.roadmap_context))
         self.concept_history = ConceptHistory(self.store)
         self.goal_capture = GoalCapture(self.store, self.llm)
         self.evolver = RoadmapEvolver(self.store, self.llm)
@@ -203,6 +207,83 @@ class Coach:
             self.evolver.prompt_text(),
         ]
         return "\n\n".join(p for p in parts if p)
+
+    def roadmap_context(self) -> str:
+        """What the roadmap writer knows about the person: role, goals, work, memory."""
+        plan = self.planner.current()
+        goals = self.store.goals()
+        memory = self.store.memory()
+        learned = [h["name"] for h in self.concept_history.load().values() if h.get("status") == "learned"]
+        lines = [f"Role: {self.persona.job}."]
+        active = [g.title for g in goals if g.status == GoalStatus.active]
+        finished = [g.title for g in goals if g.status == GoalStatus.done]
+        if active:
+            lines.append("Current goals: " + "; ".join(active[:6]) + ".")
+        if finished:
+            lines.append("Goals already reached: " + "; ".join(finished[:6]) + ".")
+        if plan.working_on:
+            lines.append(f"Working on now: {plan.working_on}.")
+        files = [f.title or f.relpath for f in plan.recent_files[:8]]
+        if files:
+            lines.append("Recently changed: " + "; ".join(files) + ".")
+        if plan.study:
+            lines.append("Worth studying: " + "; ".join(s.title for s in plan.study[:4]) + ".")
+        if learned:
+            lines.append("Already knows: " + "; ".join(learned[:8]) + ".")
+        if memory.summary:
+            lines.append("From earlier conversations: " + memory.summary[:700])
+        if memory.facts:
+            lines.append("Facts: " + "; ".join(memory.facts[:8]) + ".")
+        return "\n".join(lines)
+
+    def open_roadmap_items(self) -> list[CurriculumNode]:
+        """Unfinished stretches, steps and units of the current and next part of the roadmap."""
+        star = self.curriculum.star()
+        if star is None or star.id is None:
+            return []
+        items: list[CurriculumNode] = []
+        open_stretches = [
+            n for n in self.store.curriculum_children(star.id) if n.status != CurriculumStatus.done
+        ]
+        for stretch in open_stretches[:2]:
+            items.append(stretch)
+            for step in self.store.curriculum_children(stretch.id or 0):
+                if step.status == CurriculumStatus.done:
+                    continue
+                items.append(step)
+                items += [
+                    u
+                    for u in self.store.curriculum_children(step.id or 0)
+                    if u.status != CurriculumStatus.done
+                ]
+        return items
+
+    def check_understanding(self, text: str) -> list[RoadmapChange]:
+        """Mark roadmap items done when the chat shows the person already has them (E2-14)."""
+        nodes = self.open_roadmap_items()
+        if not nodes:
+            return []
+        found = by_rules(text, nodes)
+        if not found and self.llm.name != "echo" and worth_checking(text):
+            recent = self.store.recent_messages(6)
+            if not any(m.role == "user" and m.content == text for m in recent):
+                recent = [*recent, Message(role="user", content=text)]
+            found = by_model(self.llm, recent, nodes)
+        changes = []
+        for node, evidence, by in found:
+            if node.id is None:
+                continue
+            self.curriculum.set_status(node.id, CurriculumStatus.done)
+            changes.append(
+                RoadmapChange(
+                    at=datetime.now(UTC), kind="done", title=node.title, by=by,
+                    why=f"You showed it in our chat: \u201c{evidence}\u201d",
+                )
+            )  # fmt: skip
+        if changes:
+            self.evolver.record(changes)
+            self.sync_goals_from_curriculum()
+        return changes
 
     def after_goal_change(self) -> None:
         """Goals moved: let the roadmap follow, and allow a model revision next turn."""
@@ -313,6 +394,7 @@ class Coach:
         self.store.record_usage("turn")
         refresh_memory(self.store, self.llm)
         try:  # the roadmap follows the conversation; a failure here must not break the chat
+            self.check_understanding(text)
             self.evolver.evolve(self.store.goals(), self.planner.current(), use_model=True)
         except Exception:
             pass

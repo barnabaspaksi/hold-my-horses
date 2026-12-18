@@ -15,6 +15,7 @@ from coach.domain import (
     PathEdge,
     WorkPlan,
 )
+from coach.personalize import RoadmapWriter
 from coach.store import Store
 from coach.work.compact import tokens
 
@@ -66,8 +67,9 @@ GENERIC_ROADMAP = [
 
 
 class Curriculum:
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, writer: RoadmapWriter | None = None) -> None:
         self.store = store
+        self.writer = writer
 
     def star(self) -> CurriculumNode | None:
         return self.store.curriculum_star()
@@ -81,7 +83,8 @@ class Curriculum:
         star = self.store.add_curriculum_node(
             CurriculumNode(title=title, why=why.strip(), kind="star", atomic=False, position=0)
         )
-        for index, (goal, reason) in enumerate(roadmap_for(title)):
+        written = self.writer.roadmap(title, why.strip()) if self.writer else None
+        for index, (goal, reason) in enumerate(written or roadmap_for(title)):
             self.store.add_curriculum_node(
                 CurriculumNode(
                     parent_id=star.id,
@@ -112,10 +115,20 @@ class Curriculum:
         if node is None:
             raise KeyError(node_id)
         self.store.set_curriculum_status(node_id, status)
+        if status == CurriculumStatus.done and not node.atomic:
+            self._finish_below(node_id)  # "I know this" on a stretch or step covers its parts
         self._sync_ancestors(node_id)
         updated = self.store.curriculum_node(node_id)
         assert updated is not None
         return updated
+
+    def _finish_below(self, node_id: int) -> None:
+        for child in self.store.curriculum_children(node_id):
+            if child.id is None:
+                continue
+            if child.status != CurriculumStatus.done:
+                self.store.set_curriculum_status(child.id, CurriculumStatus.done)
+            self._finish_below(child.id)
 
     def _sync_ancestors(self, node_id: int) -> None:
         """Keep each parent in step with its children, up to the roadmap goal.
@@ -212,6 +225,8 @@ class Curriculum:
             if roadmap.status == CurriculumStatus.done:
                 continue
             touches = bool(idea_tokens & tokens(f"{roadmap.title} {roadmap.why}"))
+            if self.writer is not None and self.writer.live:
+                touches = False  # with a model, open later stretches only when the person does
             if roadmap.id == (current.id if current else None) or touches:
                 self._expand(roadmap)
                 for step in self.store.curriculum_children(roadmap.id or 0):
@@ -243,13 +258,57 @@ class Curriculum:
             return
         if self.store.curriculum_children(node.id):
             return
-        children = _children_for(node)
+        written = self._written_children(node)
+        if written is not None:
+            for index, (child, units) in enumerate(written):
+                child.parent_id, child.position = node.id, index
+                saved = self.store.add_curriculum_node(child)
+                for u_index, unit in enumerate(units):
+                    unit.parent_id, unit.position = saved.id, u_index
+                    self.store.add_curriculum_node(unit)
+            return
+        children = _children_for(node, self._parent_title(node))
         for index, child in enumerate(children):
             child.parent_id = node.id
             child.position = index
             self.store.add_curriculum_node(child)
         if children:
             self.store.set_curriculum_atomic(node.id, False)
+
+    def _parent_title(self, node: CurriculumNode) -> str:
+        parent = self.store.curriculum_node(node.parent_id) if node.parent_id else None
+        return parent.title if parent else ""
+
+    def _written_children(
+        self, node: CurriculumNode
+    ) -> list[tuple[CurriculumNode, list[CurriculumNode]]] | None:
+        """Ask the model for this node's children (steps come with their units)."""
+        if self.writer is None or not self.writer.live:
+            return None
+        star = self.star()
+        if star is None:
+            return None
+        if node.kind == "roadmap":
+            stretches = self.store.curriculum_children(star.id or 0)
+            done = [n.title for n in self.store.curriculum_nodes() if n.status == CurriculumStatus.done]
+            steps = self.writer.steps(
+                star.title, node.title, node.why, [s.title for s in stretches if s.id != node.id], done
+            )
+            if not steps:
+                return None
+            return [
+                (
+                    CurriculumNode(title=t, why=w, kind="step", atomic=False),
+                    [CurriculumNode(title=ut, why=uw, kind="atomic", atomic=True) for ut, uw in units],
+                )
+                for t, w, units in steps
+            ]
+        if node.kind == "step":
+            units = self.writer.units(star.title, self._parent_title(node), node.title, node.why)
+            if not units:
+                return None
+            return [(CurriculumNode(title=t, why=w, kind="atomic", atomic=True), []) for t, w in units]
+        return None
 
     def _current_roadmap(self, star_id: int) -> CurriculumNode | None:
         for node in self.store.curriculum_children(star_id):
@@ -341,50 +400,26 @@ def idea_anchors(plan: WorkPlan | None, goals: list[Goal]) -> list[IdeaAnchor]:
     return ideas
 
 
-def _children_for(node: CurriculumNode) -> list[CurriculumNode]:
+def _children_for(node: CurriculumNode, parent: str = "") -> list[CurriculumNode]:
+    """Offline fallback. Titles stand on their own; the parent is named only in the why."""
+    q = f"\u201c{node.title}\u201d"
     if node.kind == "roadmap":
-        return [
-            CurriculumNode(
-                title=f"Name the gap in {node.title.lower()}",
-                why="A roadmap goal is still larger than one sitting of work.",
-                kind="step",
-                atomic=False,
-            ),
-            CurriculumNode(
-                title=f"Practice {node.title.lower()} in current work",
-                why="The step should touch something the person is already doing.",
-                kind="step",
-                atomic=False,
-            ),
-            CurriculumNode(
-                title=f"Show evidence for {node.title.lower()}",
-                why="A finished step leaves a visible result.",
-                kind="step",
-                atomic=False,
-            ),
+        rows = [
+            ("Say where you stand", f"Tell the coach what you can already do for {q} and what is missing."),
+            ("Choose one real task to practice on", f"Pick a task from your current work that moves {q}."),
+            ("Agree on what finished looks like", f"Decide which result would show that {q} is done."),
         ]
-    if node.kind == "step":
-        return [
-            CurriculumNode(
-                title=f"Understand the idea behind {node.title.lower()}",
-                why="One concept, small enough to study in one sitting.",
-                kind="atomic",
-                atomic=True,
-            ),
-            CurriculumNode(
-                title=f"Find {node.title.lower()} in recent work",
-                why="Tie the concept to a file, note, or task already in motion.",
-                kind="atomic",
-                atomic=True,
-            ),
-            CurriculumNode(
-                title=f"Apply {node.title.lower()} once",
-                why="A single application is the smallest finished unit.",
-                kind="atomic",
-                atomic=True,
-            ),
+        kind, atomic = "step", False
+    elif node.kind == "step":
+        rows = [
+            ("Learn the one idea it rests on", f"Ask the coach for the key idea behind {q}, say it back."),
+            ("Spot it in your own work", "Name one place where it matters, as the example to learn from."),
+            ("Decide how you will use it", "Pick one change; the coach or an agent can make the edit."),
         ]
-    return []
+        kind, atomic = "atomic", True
+    else:
+        return []
+    return [CurriculumNode(title=t, why=w, kind=kind, atomic=atomic) for t, w in rows]
 
 
 def _matching_ideas(node: CurriculumNode, ideas: list[IdeaAnchor]) -> list[str]:
@@ -406,4 +441,3 @@ def _best_node(idea: IdeaAnchor, nodes: list[CurriculumNode]) -> CurriculumNode 
             best = node
             best_score = score
     return best
-

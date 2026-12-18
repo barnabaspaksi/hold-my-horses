@@ -36,6 +36,8 @@ src/coach/
   concepts.py      ranked next concepts with reasons, feedback history (ADR 0006)
   goal_capture.py  goals said in the chat: save explicit ones, propose implied ones (ADR 0006)
   evolve.py        roadmap follows goals: mark, add and close steps, change log (ADR 0006)
+  personalize.py   model-written roadmap stretches, steps and units for the person (ADR 0007)
+  understanding.py roadmap items the chat shows are already known or done (ADR 0007)
   work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics
   providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)

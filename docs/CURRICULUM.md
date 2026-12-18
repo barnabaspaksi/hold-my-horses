@@ -32,6 +32,15 @@ in path order. After that unit is done, the path names the following unit, then
 the next goal, until the star is reached. Recent work still appears as links on
 matching nodes. `coach star "FIRE"` sets the same tree from the terminal.
 
+## Personalized layers and done from the chat (ADR 0007)
+
+With a real model, `RoadmapWriter` (`personalize.py`) writes the roadmap when the star is
+set, and a stretch's steps with their units the first time it is opened. It sees the star,
+the path above, other stretches, what is done, and `Coach.roadmap_context()`. Without a
+model, or when the answer does not parse, fixed titles are used that read on their own.
+Marking a stretch or step done (for example "I know this") marks everything below it done.
+After each chat turn, `understanding.py` marks items done that the person clearly showed.
+
 ## What this does not do
 
 The page animation, the zoom gesture, and the visual layout are left to the UI.
