@@ -80,6 +80,18 @@ def usage() -> None:
 
 
 @app.command()
+def star(title: str, why: str = "") -> None:
+    """Set the guiding star and print the rough roadmap."""
+    from coach.coach import Coach
+
+    coach = Coach(get_settings())
+    node = coach.curriculum.set_star(title, why)
+    typer.echo(node.title)
+    for child in coach.store.curriculum_children(node.id or 0):
+        typer.echo(f"- {child.title}")
+
+
+@app.command()
 def plugins() -> None:
     """List plug-ins and job packs that are available."""
     from coach.packs import list_packs

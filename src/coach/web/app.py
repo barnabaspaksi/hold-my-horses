@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, Goal, GoalStatus
+from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus
 from coach.goalmap import GoalMap, build_goal_map, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
@@ -32,6 +32,11 @@ class GoalIn(BaseModel):
 class CheckInIn(BaseModel):
     note: str
     self_rating: int | None = None
+
+
+class StarIn(BaseModel):
+    title: str
+    why: str = ""
 
 
 def create_app(settings: Settings | None = None, coach: Coach | None = None) -> FastAPI:
@@ -108,6 +113,36 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.get("/api/usage")
     def usage():
         return coach.store.usage_summary()
+
+    @app.get("/api/curriculum")
+    def curriculum():
+        return {"star": coach.curriculum.star(), "nodes": coach.curriculum.tree()}
+
+    @app.post("/api/curriculum/star")
+    def set_star(body: StarIn):
+        try:
+            return coach.curriculum.set_star(body.title, body.why)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/curriculum/path")
+    def curriculum_path():
+        plan = coach.planner.current()
+        return coach.curriculum.path(plan, coach.store.goals(GoalStatus.active))
+
+    @app.get("/api/curriculum/nodes/{node_id}")
+    def curriculum_zoom(node_id: int):
+        try:
+            return coach.curriculum.zoom(node_id)
+        except KeyError:
+            raise HTTPException(404) from None
+
+    @app.post("/api/curriculum/nodes/{node_id}/status/{status}")
+    def curriculum_status(node_id: int, status: CurriculumStatus):
+        try:
+            return coach.curriculum.set_status(node_id, status)
+        except KeyError:
+            raise HTTPException(404) from None
 
     @app.post("/api/plan/refresh")
     def refresh_plan():

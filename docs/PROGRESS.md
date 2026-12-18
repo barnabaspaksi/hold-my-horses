@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Guiding star curriculum
+- Done: E2-09. A star goal gets a rough roadmap. Roadmap goals and steps are
+  composed; leaves are atomic. The path API returns current ideas, the steps
+  ahead, the next unit, and the edges. The next unit balances the star with
+  recent work. The coach prompt keeps the star in the background.
+- Decisions: ADR 0004. Structure in `docs/CURRICULUM.md`.
+- Next: E4-09 animation and zoom in the UI, E3-07 chosen folders, E2-03
+  scheduled check-ins.
+
 ## 2026-12-18 — SpaceX liquid-glass chat theme
 - Done: E4-08. The chat page uses a near-black SpaceX base (`#0a0a0f`), frosted glass panels, and accent `#0E79B2`. A header toggle switches light/dark and remembers the choice in localStorage. Topic strips keep the vertical roulette and now use the star `✦`.
 - Unchanged: streaming `/api/chat`, hold-to-talk, the goal map, and the work plan.

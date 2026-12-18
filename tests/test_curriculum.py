@@ -1,0 +1,106 @@
+from datetime import UTC, datetime
+
+from fastapi.testclient import TestClient
+
+from coach.coach import build_system_prompt
+from coach.curriculum import Curriculum
+from coach.domain import CurriculumStatus, RecentFile, WorkPlan
+from coach.web.app import create_app
+
+
+def _plan(*titles: str) -> WorkPlan:
+    now = datetime.now(UTC)
+    return WorkPlan(
+        generated_at=now,
+        recent_days=7,
+        weekly_budget=100,
+        files_seen=len(titles),
+        files_read=len(titles),
+        changed_files=len(titles),
+        recent_files=[
+            RecentFile(
+                path=f"/work/{title}.md",
+                project="work",
+                relpath=f"{title}.md",
+                title=title,
+                touched_at=now.timestamp(),
+            )
+            for title in titles
+        ],
+    )
+
+
+def test_star_starts_as_a_rough_composed_roadmap(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE", "Leave paid work when the numbers allow it.")
+    assert star.kind == "star" and star.atomic is False
+    roadmap = coach.store.curriculum_children(star.id)
+    assert len(roadmap) == 4
+    assert all(node.kind == "roadmap" and node.atomic is False for node in roadmap)
+    assert coach.store.curriculum_children(roadmap[0].id) == []
+
+
+def test_zoom_opens_steps_and_then_atomic_units(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("Found a SaaS company")
+    roadmap = coach.store.curriculum_children(star.id)[0]
+    zoomed = curriculum.zoom(roadmap.id)
+    assert zoomed["atomic"] is False
+    assert len(zoomed["children"]) == 3
+    assert all(child.kind == "step" and child.atomic is False for child in zoomed["children"])
+
+    step = zoomed["children"][0]
+    inner = curriculum.zoom(step.id)
+    assert len(inner["children"]) == 3
+    assert all(child.atomic and child.kind == "atomic" for child in inner["children"])
+    leaf = curriculum.zoom(inner["children"][0].id)
+    assert leaf["atomic"] is True
+    assert leaf["children"] == []
+
+
+def test_path_links_ideas_to_the_star_and_balances_recent_work(coach):
+    curriculum = Curriculum(coach.store)
+    curriculum.set_star("Get a staff role at Google")
+    plan = _plan("Interview loop notes", "Unrelated lunch menu")
+    path = curriculum.path(plan, [])
+    assert path.star is not None and path.star.title.startswith("Get a staff role")
+    assert path.steps_ahead[-1].kind == "star"
+    assert any(edge.kind == "idea_to_step" for edge in path.edges)
+    assert any(edge.kind == "toward_star" for edge in path.edges)
+    assert path.next_atomic is not None and path.next_atomic.atomic
+    assert any("Interview" in link or "interview" in link.lower() for link in path.next_atomic.recent_links)
+
+
+def test_done_roadmap_goal_moves_the_path_forward(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE")
+    first = coach.store.curriculum_children(star.id)[0]
+    curriculum.set_status(first.id, CurriculumStatus.done)
+    path = curriculum.path(_plan("Savings rate"), [])
+    titles = [node.title for node in path.steps_ahead]
+    assert first.title not in titles
+    assert titles[-1] == "FIRE"
+
+
+def test_prompt_keeps_the_star_in_the_background(coach):
+    Curriculum(coach.store).set_star("FIRE")
+    horizon = coach.curriculum.prompt_text(_plan("Savings"), [])
+    prompt = build_system_prompt(coach.persona, [], [], "Mira", horizon=horizon)
+    assert "Guiding star" in prompt
+    assert "FIRE" in prompt
+
+
+def test_curriculum_api_sets_star_and_zooms(settings, coach):
+    client = TestClient(create_app(settings, coach))
+    assert client.get("/api/curriculum").json()["star"] is None
+    star = client.post("/api/curriculum/star", json={"title": "FIRE"}).json()
+    tree = client.get("/api/curriculum").json()
+    assert tree["star"]["title"] == "FIRE"
+    assert len(tree["nodes"]) == 5
+    path = client.get("/api/curriculum/path").json()
+    assert path["star"]["id"] == star["id"]
+    assert path["steps_ahead"]
+    roadmap_id = tree["nodes"][1]["id"]
+    zoomed = client.get(f"/api/curriculum/nodes/{roadmap_id}").json()
+    assert zoomed["children"]
+    assert client.get("/api/curriculum/nodes/9999").status_code == 404

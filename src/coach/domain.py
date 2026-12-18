@@ -129,6 +129,55 @@ class StudyItem(BaseModel):
     look_for: str = ""
 
 
+class CurriculumStatus(StrEnum):
+    open = "open"
+    doing = "doing"
+    done = "done"
+
+
+class CurriculumNode(BaseModel):
+    """One node in the guiding-star curriculum.
+
+    ``atomic`` means the node is a single unit, such as understanding one
+    concept. A composed node is larger and can be zoomed into smaller units.
+    """
+
+    id: int | None = None
+    parent_id: int | None = None
+    title: str
+    why: str = ""
+    kind: Literal["star", "roadmap", "step", "atomic"] = "step"
+    atomic: bool = False
+    status: CurriculumStatus = CurriculumStatus.open
+    position: int = 0
+    recent_links: list[str] = []
+
+
+class IdeaAnchor(BaseModel):
+    """A point in the ideas the person already has."""
+
+    id: str
+    title: str
+    kind: str
+    location: str = ""
+
+
+class PathEdge(BaseModel):
+    source: str
+    target: str
+    kind: str
+
+
+class CurriculumPath(BaseModel):
+    """Backend payload for a later animation from current ideas to the star."""
+
+    star: CurriculumNode | None = None
+    ideas: list[IdeaAnchor] = []
+    steps_ahead: list[CurriculumNode] = []
+    next_atomic: CurriculumNode | None = None
+    edges: list[PathEdge] = []
+
+
 class WorkPlan(BaseModel):
     """Compact picture of current work, rebuilt from the local index."""
 
