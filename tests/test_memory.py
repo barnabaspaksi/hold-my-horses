@@ -45,7 +45,8 @@ def test_reply_sends_memory_and_only_recent_turns(settings, coach):
     capture = Capture()
     coach.llm = capture
     reply = "".join(coach.reply("What should I study?"))
-    assert reply == "Remembered."
+    assert reply.startswith("Remembered.")
+    assert reply.strip().splitlines()[-1].startswith("Next step:")
     assert "I prefer short explanations of backoff." in capture.system
     sent = [message.content for message in capture.messages]
     assert "I prefer short explanations of backoff." not in sent

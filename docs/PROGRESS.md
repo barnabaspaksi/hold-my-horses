@@ -4,6 +4,16 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — One next step (E1-04)
+- Done: E1-04. The coaching prompt asks every reply to end with one line that
+  starts with `Next step:`. If the model stops without that line, the coach
+  appends one action from this coach’s plan, then a concept, a goal, or a focus
+  area. The stored reply matches what the person sees.
+- Fixed: with real recent files, the first cards in “What should we work on?”
+  stayed on shared work after a coach switch. The list now keeps a few of that
+  coach’s own focus areas and concepts in view. Chat questions still rank first.
+- Next: E1-05, a local Ollama adapter.
+
 ## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
 - Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
   topics, guiding-star steps, goals, study picks, work areas, focus areas and a new
