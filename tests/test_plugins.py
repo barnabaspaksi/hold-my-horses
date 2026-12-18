@@ -11,6 +11,8 @@ def test_builtins_satisfy_interfaces(tmp_path):
     assert isinstance(REGISTRY.create("stt", "browser"), STTProvider)
     assert isinstance(REGISTRY.create("tts", "browser"), TTSProvider)
     assert isinstance(REGISTRY.create("context", "folder", tmp_path), ContextSource)
+    assert isinstance(REGISTRY.create("context", "git", tmp_path), ContextSource)
+    assert isinstance(REGISTRY.create("context", "vault", tmp_path), ContextSource)
 
 
 def test_register_custom_provider():

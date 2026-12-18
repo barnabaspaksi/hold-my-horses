@@ -1,9 +1,10 @@
-"""FastAPI app: one chat page plus a small JSON API."""
+"""FastAPI app: coaching page, goals, compact plan, and the work graph."""
 
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -12,8 +13,10 @@ from coach.config import Settings, get_settings
 from coach.domain import CheckIn, Goal, GoalStatus
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
+from coach.work.graph import build_graph
 
-TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+WEB_DIR = Path(__file__).parent
+TEMPLATES = Jinja2Templates(directory=WEB_DIR / "templates")
 
 
 class ChatIn(BaseModel):
@@ -37,6 +40,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 
     @app.get("/health")
     def health() -> dict:
@@ -70,15 +74,35 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
 
     @app.post("/api/goals")
     def add_goal(body: GoalIn) -> Goal:
-        return coach.store.add_goal(Goal(title=body.title, why=body.why))
+        goal = coach.store.add_goal(Goal(title=body.title, why=body.why))
+        coach.planner.refresh()
+        return goal
 
     @app.post("/api/goals/{goal_id}/status/{status}")
     def set_status(goal_id: int, status: GoalStatus) -> dict:
         coach.store.set_goal_status(goal_id, status)
+        coach.planner.refresh()
         return {"ok": True}
+
+    @app.get("/api/goals/{goal_id}/checkins")
+    def list_checkins(goal_id: int) -> list[CheckIn]:
+        return coach.store.checkins(goal_id)
 
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
         return coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
+
+    @app.get("/api/plan")
+    def plan():
+        return coach.planner.current()
+
+    @app.post("/api/plan/refresh")
+    def refresh_plan():
+        return coach.planner.refresh()
+
+    @app.get("/api/graph")
+    def graph():
+        current = coach.planner.current()
+        return build_graph(coach.store, current, coach.store.goals())
 
     return app

@@ -25,6 +25,13 @@ class Settings(BaseSettings):
 
     user_name: str = Field(default="the user", description="How the coach addresses the user")
 
+    # Goal planning: local projects and Obsidian vaults. Empty notes = discover vaults.
+    workspace: Path = Path(".")
+    notes: str = ""
+    recent_days: int = 7
+    weekly_file_budget: int = 100
+    plan_max_age_minutes: int = 15
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "coach.sqlite3"
