@@ -56,6 +56,13 @@ class Planner:
         self.store.save_plan(plan)
         return plan
 
+    def saved(self) -> WorkPlan | None:
+        """The last plan for this coach, with no disk walk. Documents are static until an explicit refresh."""
+        latest = self.store.latest_plan()
+        if latest and latest.pack == self.persona.id:
+            return latest
+        return None
+
     def current(self) -> WorkPlan:
         latest = self.store.latest_plan()
         projects, notes = self.roots()

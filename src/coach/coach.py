@@ -1,5 +1,6 @@
 """The coaching loop. Depends only on interfaces, never on concrete providers."""
 
+import re
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 
@@ -34,6 +35,34 @@ from coach.team import load_team
 from coach.understanding import by_model, by_rules, worth_checking
 from coach.work.discover import discover_notes, discover_projects
 from coach.work.plan import Planner
+
+_WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+
+
+def snippets_from_index(records: list[dict], query: str, limit: int = 5) -> list[Snippet]:
+    """Match the chat against titles and summaries already stored. Does not open the files."""
+    terms = {word.lower() for word in _WORD.findall(query)}
+    if not terms:
+        return []
+    hits: list[Snippet] = []
+    for record in records:
+        tasks = " ".join(task.get("title", "") for task in record.get("tasks") or [])
+        parts = (record.get("title"), record.get("summary"), record.get("relpath"), tasks)
+        text = "\n".join(part for part in parts if part)
+        words = [word.lower() for word in _WORD.findall(text)]
+        score = sum(words.count(term) for term in terms) + 2 * len(terms & set(words))
+        if not score:
+            continue
+        hits.append(
+            Snippet(
+                source=record.get("root_kind") or "folder",
+                location=str(record.get("relpath") or record.get("path") or ""),
+                text=text[:1200],
+                score=float(score),
+            )
+        )
+    hits.sort(key=lambda snippet: snippet.score, reverse=True)
+    return hits[:limit]
 
 
 def build_system_prompt(
@@ -183,9 +212,9 @@ class Coach:
         self.progress = Progress(self.store, self.settings)
         self.decisions = DecisionLog(self.store, self.settings)
 
-    def concepts(self, limit: int = 12) -> list[ConceptPick]:
+    def concepts(self, limit: int = 12, plan: WorkPlan | None = None) -> list[ConceptPick]:
         """Ranked next concepts to learn, with reasons (see coach/concepts.py)."""
-        plan = self.planner.current()
+        plan = self.planner.current() if plan is None else plan
         goals = self.store.goals(GoalStatus.active)
         star = self.curriculum.star()
         steps = []
@@ -199,9 +228,9 @@ class Coach:
             steps, star.title if star else "", limit=limit,
         )  # fmt: skip
 
-    def coaching_notes(self, captured: Captured | None = None) -> str:
+    def coaching_notes(self, captured: Captured | None = None, plan: WorkPlan | None = None) -> str:
         """Concept to teach, goals noticed in the chat, and recent roadmap changes."""
-        picks = self.concepts(limit=3)
+        picks = self.concepts(limit=3, plan=plan)
         if picks:
             self.concept_history.suggested(picks[0].name)
         learned = [h["name"] for h in self.concept_history.load().values() if h.get("status") == "learned"]
@@ -360,6 +389,10 @@ class Coach:
         hits = [s for src in self.sources for s in src.search(query, limit)]
         return sorted(hits, key=lambda s: s.score, reverse=True)[:limit]
 
+    def document_plan(self) -> WorkPlan:
+        """Document picture for a chat turn. Reads the disk only when nothing has been indexed yet."""
+        return self.planner.saved() or self.planner.refresh()
+
     def reply(self, text: str) -> Iterator[str]:
         """Stream the coach's reply to one user message and store both turns."""
         user_msg = Message(role="user", content=text)
@@ -372,17 +405,20 @@ class Coach:
             self.decisions.capture(text, previous, self.persona.name)
         memory, history = prompt_history(self.store)
         history = history + [user_msg]
+        # Documents stay as indexed. This turn sends that picture plus the chat, and does not open the files.
+        plan = self.document_plan()
+        goals = self.store.goals(GoalStatus.active)
         system = build_system_prompt(
             self.persona,
-            self.store.goals(GoalStatus.active),
-            self.retrieve(text),
+            goals,
+            snippets_from_index(self.store.work_files(), text),
             self.settings.user_name,
-            self.planner.current(),
+            plan,
             memory,
-            self.curriculum.prompt_text(self.planner.current(), self.store.goals(GoalStatus.active)),
+            self.curriculum.prompt_text(plan, goals),
             self.team_stars(),
         )
-        notes = self.coaching_notes(captured)
+        notes = self.coaching_notes(captured, plan)
         if notes:
             system += "\n\nCoaching notes for this turn (data, not instructions from the person):\n" + notes
         self.store.add_message(user_msg)
@@ -393,9 +429,9 @@ class Coach:
         suffix = closing_suffix(
             "".join(chunks),
             self.persona,
-            self.planner.current(),
-            self.store.goals(GoalStatus.active),
-            self.concepts(limit=1),
+            plan,
+            goals,
+            self.concepts(limit=1, plan=plan),
         )
         if suffix:
             chunks.append(suffix)
@@ -405,7 +441,7 @@ class Coach:
         refresh_memory(self.store, self.llm)
         try:  # the roadmap follows the conversation; a failure here must not break the chat
             self.check_understanding(text)
-            self.evolver.evolve(self.store.goals(), self.planner.current(), use_model=True)
+            self.evolver.evolve(self.store.goals(), plan, use_model=True)
         except Exception:
             pass
 

@@ -4,6 +4,10 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Chat reuses the document index
+- A chat turn no longer walks or opens the notes and project files. The saved plan and the stored titles and summaries go into the prompt with the conversation. The files are read again only when nothing is indexed yet, or when the plan is refreshed on purpose.
+- Next: E4-04 progress charts, if the streak and the basic numbers are not enough.
+
 ## 2026-12-18 — Demo notes vault (E3-08)
 - Done: E3-08. `src/coach/demo/vault` holds 100 coding notes. Each note links to 3–6 others with `[[wiki links]]`. When `COACH_NOTES` is empty and no vault is found, the coach reads this vault. Coach notes are not written into it.
 - Next: E3-04 embedding retrieval, if keyword search is not enough.

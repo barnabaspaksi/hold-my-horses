@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 
 from coach.coach import Coach, build_system_prompt
 from coach.context.folder import FolderSource
@@ -59,6 +60,29 @@ def test_deepseek_without_key_falls_back_to_echo(settings, monkeypatch, tmp_path
     settings.llm_provider = "deepseek"
     coach = Coach(settings)
     assert coach.llm.name == "echo"
+
+
+def test_chat_uses_the_index_and_does_not_reread_documents(settings, coach, monkeypatch):
+    (Path(settings.notes) / "design.md").write_text("We cache sessions in Redis.\n")
+    coach.planner.refresh()
+
+    def fail(*_args, **_kwargs):
+        raise AssertionError("documents were read again")
+
+    monkeypatch.setattr("coach.work.plan.newest_mtime", fail)
+    monkeypatch.setattr("coach.work.scan.iter_files", fail)
+    monkeypatch.setattr("coach.context.folder.FolderSource.search", fail)
+    monkeypatch.setattr("coach.context.git.GitSource.search", fail)
+    seen: dict[str, str] = {}
+
+    def stream(_system, _messages):
+        seen["system"] = _system
+        yield "Next step: Tell me what you already know."
+
+    monkeypatch.setattr(coach.llm, "stream", stream)
+    "".join(coach.reply("How does the redis cache work?"))
+    assert "design.md" in seen["system"]
+    assert "Redis" in seen["system"]
 
 
 def test_coach_uses_context_sources(settings, tmp_path):
