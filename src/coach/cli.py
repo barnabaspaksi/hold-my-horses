@@ -27,6 +27,21 @@ def chat(text: str) -> None:
 
 
 @app.command()
+def plan() -> None:
+    """Refresh the local work index and print the compact plan."""
+    from coach.coach import Coach
+
+    current = Coach(get_settings()).planner.refresh()
+    typer.echo(current.compact_text)
+
+
+@app.command()
+def refresh() -> None:
+    """Rebuild the work index from projects and notes."""
+    plan()
+
+
+@app.command()
 def plugins() -> None:
     """List plug-ins and job packs that are available."""
     from coach.packs import list_packs

@@ -63,3 +63,74 @@ class Snippet(BaseModel):
     location: str
     text: str
     score: float = 0.0
+
+
+class PlanAction(BaseModel):
+    title: str
+    why: str
+    location: str = ""
+    kind: Literal["task", "goal", "concept"] = "task"
+
+
+class AreaRollup(BaseModel):
+    project: str
+    name: str
+    recent_files: int = 0
+    open_tasks: int = 0
+    last_touched: float | None = None
+    potential: float = 0
+    recent: bool = False
+    high_potential: bool = False
+
+
+class ProjectRollup(BaseModel):
+    name: str
+    root: str
+    kind: str
+    recent_files: int = 0
+    open_tasks: int = 0
+    last_touched: float | None = None
+
+
+class RecentFile(BaseModel):
+    path: str
+    project: str
+    relpath: str
+    title: str
+    summary: str = ""
+    touched_at: float
+
+
+class OpenTask(BaseModel):
+    id: str
+    title: str
+    status: str
+    path: str
+    project: str
+    line: int
+    touched_at: float
+
+
+class WorkPlan(BaseModel):
+    """Compact picture of current work, rebuilt from the local index."""
+
+    generated_at: datetime
+    recent_days: int
+    weekly_budget: int
+    files_seen: int
+    files_read: int
+    changed_files: int
+    workspace_roots: list[str] = []
+    notes_roots: list[str] = []
+    projects: list[ProjectRollup] = []
+    areas: list[AreaRollup] = []
+    recent_files: list[RecentFile] = []
+    open_tasks: list[OpenTask] = []
+    next_actions: list[PlanAction] = []
+    proposed_goals: list[GoalTemplate] = []
+    next_concept: str = ""
+    next_concept_why: str = ""
+    working_on: str = ""
+    next_topics: list[str] = []
+    model_reading: str = ""
+    compact_text: str = ""

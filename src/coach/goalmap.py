@@ -307,8 +307,12 @@ def _why(activity: float, tail: str) -> str:
 def folder_roots(sources: Iterable[object]) -> list[Path]:
     """Folders behind the configured context sources (any source with a ``root`` path)."""
     roots = []
+    seen: set[Path] = set()
     for s in sources:
         root = getattr(s, "root", None)
         if isinstance(root, Path) and root.is_dir():
-            roots.append(root)
+            resolved = root.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                roots.append(resolved)
     return roots

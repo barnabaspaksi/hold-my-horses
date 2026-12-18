@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Goal planning with DeepSeek
+- Done: E2-02, E2-05, E2-06, E3-02, E3-03, E4-02. The coach scans the local
+  workspace and Obsidian notes, checks dates, and keeps a compact digest.
+  DeepSeek is the coach for discussions, and it reads that digest to say what
+  is being worked on and which topics to discover next. The goal map from main
+  stays the visual guide.
+- Decisions: ADR 0002 (local files and an incremental index, no MCP required).
+- Next: E1-03 conversation memory, E2-03 scheduled check-ins, E4-07.
+
 ## 2026-12-18 — Goal map and DeepSeek
 - Done: E4-06 goal map (`coach/goalmap.py`, `GET /api/map`, canvas graph in `index.html`, no build step);
   E1-07 DeepSeek provider, now the default `COACH_LLM_PROVIDER`.

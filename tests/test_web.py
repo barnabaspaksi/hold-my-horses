@@ -6,8 +6,13 @@ from coach.web.app import create_app
 def test_web_flow(settings, coach):
     client = TestClient(create_app(settings, coach))
     assert client.get("/health").json()["llm"] == "echo"
-    assert "Coach Ren" in client.get("/").text
+    page = client.get("/").text
+    assert "Coach Ren" in page and 'id="graph"' in page and 'id="plan"' in page
     assert client.get("/assets/avatar").status_code == 200
+    plan = client.get("/api/plan").json()
+    assert "compact_text" in plan and "next_actions" in plan
+    graph = client.get("/api/graph").json()
+    assert "nodes" in graph and "edges" in graph
 
     goal = client.post("/api/goals", json={"title": "Learn SQL window functions"}).json()
     checkin = {"note": "did 3 exercises", "self_rating": 3}
@@ -20,4 +25,3 @@ def test_web_flow(settings, coach):
     graph = client.get("/api/map?days=7").json()
     kinds = {n["kind"] for n in graph["nodes"]}
     assert {"goal", "focus"} <= kinds and graph["recent_days"] == 7
-    assert 'id="graph"' in client.get("/").text

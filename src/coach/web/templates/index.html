@@ -15,6 +15,8 @@
   body { font: 16px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: minmax(20rem, 34rem) 1fr; }
   #chat { display: flex; flex-direction: column; height: 100vh; padding: 1rem; border-right: 1px solid var(--line); }
   header { display: flex; gap: .75rem; align-items: center; }
+  #plan { margin: .6rem 0 0; font-size: .9rem; opacity: .9; }
+  #plan strong { display: block; }
   header img { width: 48px; height: 48px; border-radius: 50%; }
   #log { flex: 1; overflow-y: auto; }
   .msg { margin: .75rem 0; white-space: pre-wrap; }
@@ -62,6 +64,7 @@
     <img src="/assets/avatar" alt="">
     <div><strong>{{ persona.name }}</strong><br><small>Coach for a {{ persona.job }}</small></div>
   </header>
+  <div id="plan">Reading the local work…</div>
   <div id="log"></div>
   <form id="f">
     <input type="text" id="t" autocomplete="off" placeholder="What are you working on?" autofocus>
@@ -116,8 +119,22 @@ async function send(text) {
   }
   speakSentences(buf, true);
   Graph.discuss(text + " " + out.textContent);
+  loadPlan();
+}
+async function loadPlan() {
+  const plan = await (await fetch("/api/plan")).json();
+  const step = (plan.next_actions || [])[0];
+  const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
+  const working = plan.working_on || (step ? step.title : "No next step yet.");
+  $("plan").innerHTML = "";
+  const title = document.createElement("strong");
+  title.textContent = working;
+  const detail = document.createElement("span");
+  detail.textContent = [step && step.why, topics && ("Next topics: " + topics), plan.changed_files + " files changed in " + plan.recent_days + " days"].filter(Boolean).join(" · ");
+  $("plan").append(title, detail);
 }
 f.onsubmit = e => { e.preventDefault(); const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
+loadPlan();
 
 // Browser voice provider (Web Speech API): speak each finished sentence as it streams in.
 const speakBox = $("speak");
