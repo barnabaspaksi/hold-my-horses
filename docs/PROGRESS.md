@@ -4,6 +4,16 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach selector on the current chat page
+- Done: merged the coach selector UI into the existing chat, work plan, topic
+  roulette, and goal map. The left rail lists Ren, Vik, and Juno. The current
+  coach card updates on select. Vik and Juno stay planned and lock the composer.
+- Learned: the selector snapshot was based on the bootstrap chat page, so it
+  had to be folded into `main` rather than replacing `index.html`. The later
+  SpaceX glass theme and theme toggle stay on the same page.
+- Next: E4-03 still needs real job-pack switching and the pack avatar. Then
+  E6-02 and E6-03 for the Vik and Juno packs.
+
 ## 2026-12-18 — Guiding star curriculum
 - Done: E2-09. A star goal gets a rough roadmap. Roadmap goals and steps are
   composed; leaves are atomic. The path API returns current ideas, the steps
