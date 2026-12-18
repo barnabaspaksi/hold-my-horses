@@ -19,6 +19,11 @@ def test_web_flow(settings, coach):
     assert "Coach Vik" in page and "Coach Juno" in page
     assert 'data-id="sparring"' in page and 'data-id="onboarding"' in page
     assert "CURRENT COACH" in page
+    assert "#0a0a0f" in page
+    assert 'id="theme"' in page
+    assert "localStorage" in page and "hmh-theme" in page
+    assert "✦" in page
+    assert "backdrop-filter" in page
     assert client.get("/assets/avatar").status_code == 200
     assert client.get("/favicon.ico").status_code == 200
     plan = client.get("/api/plan").json()
