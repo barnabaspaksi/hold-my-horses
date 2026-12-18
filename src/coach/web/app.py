@@ -23,7 +23,6 @@ from coach.team import (
     team_view,
     write_snapshot,
 )
-from coach.team import build_snapshot, load_team, remove_snapshot, team_view, write_snapshot
 from coach.work.graph import build_graph
 
 WEB_DIR = Path(__file__).parent
@@ -52,11 +51,6 @@ class MeIn(BaseModel):
 class StarIn(BaseModel):
     title: str
     why: str = ""
-
-
-class MeIn(BaseModel):
-    guiding_star: str | None = None
-    share: bool | None = None
 
 
 def _persona_view(persona: Persona) -> dict:
@@ -101,7 +95,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
 
     def sync_share() -> None:
         """Keep the shared snapshot current while the person opts in (goals and ratings only)."""
-        if settings.team_dir and coach.store.profile("share") == "on":
+        if settings.team_dir and coach.store.get_profile("share") == "on":
             write_snapshot(settings.team_dir, snapshot())
 
     @app.get("/health")
@@ -154,70 +148,6 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.get("/api/goals")
     def goals() -> list[Goal]:
         return coach.store.goals()
-
-    def current_snapshot():
-        goals = coach.store.goals()
-        checkins = {goal.id: coach.store.checkins(goal.id) for goal in goals if goal.id is not None}
-        return build_snapshot(
-            settings.user_name,
-            coach.persona.id,
-            coach.store.get_profile("guiding_star"),
-            goals,
-            checkins,
-        )
-
-    def sync_share() -> None:
-        if coach.store.get_profile("share") != "1" or not settings.team_dir:
-            return
-        write_snapshot(settings.team_dir, current_snapshot())
-
-    def me_payload() -> dict:
-        team = load_team(settings.team_dir) if settings.team_dir and settings.team_dir.is_dir() else None
-        return {
-            "person": settings.user_name,
-            "guiding_star": coach.store.get_profile("guiding_star"),
-            "team_star": team.team_star if team else "",
-            "company_star": team.company_star if team else "",
-            "share": coach.store.get_profile("share") == "1",
-            "can_share": bool(settings.team_dir),
-            "preview": current_snapshot().model_dump(mode="json"),
-        }
-
-    @app.get("/me", response_class=HTMLResponse)
-    def me_page(request: Request):
-        return TEMPLATES.TemplateResponse(
-            request,
-            "me.html",
-            {"persona": coach.persona, "me": me_payload()},
-        )
-
-    @app.get("/team", response_class=HTMLResponse)
-    def team_page(request: Request):
-        return TEMPLATES.TemplateResponse(request, "team.html", {"view": team_view(settings.team_dir)})
-
-    @app.get("/api/team")
-    def team_api():
-        return team_view(settings.team_dir)
-
-    @app.get("/api/me")
-    def me_api():
-        return me_payload()
-
-    @app.post("/api/me")
-    def save_me(body: MeIn):
-        if body.share and not settings.team_dir:
-            raise HTTPException(400, "Set COACH_TEAM_DIR before sharing.")
-        if body.guiding_star is not None:
-            coach.store.set_profile("guiding_star", body.guiding_star.strip()[:300])
-        if body.share is not None:
-            coach.store.set_profile("share", "1" if body.share else "0")
-            if body.share and settings.team_dir:
-                write_snapshot(settings.team_dir, current_snapshot())
-            elif settings.team_dir:
-                remove_snapshot(settings.team_dir, settings.user_name)
-        else:
-            sync_share()
-        return me_payload()
 
     @app.post("/api/goals")
     def add_goal(body: GoalIn) -> Goal:
@@ -317,7 +247,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         return {
             "person": person_name(),
             "guiding_star": star.title if star else "",
-            "share": coach.store.profile("share") == "on",
+            "share": coach.store.get_profile("share") == "on",
             "can_share": settings.team_dir is not None,
             "team_star": team.team_star if team else "",
             "company_star": team.company_star if team else "",

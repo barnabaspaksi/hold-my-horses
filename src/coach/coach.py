@@ -142,8 +142,6 @@ class Coach:
         """Company and team guiding stars from the shared team folder (ADR 0005)."""
         if not self.settings.team_dir:
             return []
-        from coach.team import load_team
-
         team = load_team(self.settings.team_dir)
         return [
             f"{label}: {star}"
@@ -176,20 +174,6 @@ class Coach:
         self.planner.refresh()
         return self.persona
 
-    def guiding_stars(self) -> list[str]:
-        """Personal, team, and company stars. Each stays labeled and separate."""
-        stars: list[str] = []
-        personal = self.store.get_profile("guiding_star").strip()
-        if personal:
-            stars.append(f"Personal: {personal}")
-        if self.settings.team_dir and self.settings.team_dir.is_dir():
-            team = load_team(self.settings.team_dir)
-            if team.team_star:
-                stars.append(f"Team: {team.team_star}")
-            if team.company_star:
-                stars.append(f"Company: {team.company_star}")
-        return stars
-
     def retrieve(self, query: str, limit: int = 5) -> list[Snippet]:
         hits = [s for src in self.sources for s in src.search(query, limit)]
         return sorted(hits, key=lambda s: s.score, reverse=True)[:limit]
@@ -207,6 +191,7 @@ class Coach:
             self.planner.current(),
             memory,
             self.curriculum.prompt_text(self.planner.current(), self.store.goals(GoalStatus.active)),
+            self.team_stars(),
         )
         self.store.add_message(user_msg)
         chunks: list[str] = []
