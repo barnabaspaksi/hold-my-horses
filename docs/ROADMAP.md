@@ -15,8 +15,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E0-01 Goal, personas, architecture, roadmap docs — personas: U4
 - [x] E0-02 uv project, ruff, pytest, CLI skeleton — personas: U4
 - [x] E0-03 Plugin registry with entry-point discovery — personas: U4
-- [ ] E0-04 GitHub repo + CI (ruff + pytest on push) — personas: U4 — needs a repo from Barni
-- [ ] E0-05 `.env.example` and `coach doctor` command that checks config and providers — personas: U4
+- [x] E0-04 GitHub repo + CI (ruff + pytest on push) — personas: U4 — repo is barnabaspaksi/hold-my-horses
+- [x] E0-05 `.env.example` and `coach doctor` command that checks config and providers — personas: U4
 
 ## E1 Coach core — M1
 - [x] E1-01 LLMProvider interface; `echo` and `anthropic` adapters — personas: U4
@@ -76,6 +76,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2
 - [ ] E6-04 Pack authoring guide + validation test for every pack — personas: U4
 - [x] E6-05 Business coach, philosopher, and software coach — personas: U1,U2,U3 — same work, each lens guides in its own direction
+- [x] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the concept list follow that coach’s lens
 
 ## E7 Visual assets — M2
 - [x] E7-01 Asset pack manifest format + `default` pack — personas: U4

@@ -26,6 +26,22 @@ short: what changed, what was learned, what is next. Task ids refer to
   and the latest roadmap change.
 - Next: let the person rename a proposed goal before adding it; show the change log on `/roadmap`.
 
+## 2026-12-18 — CI and coach doctor
+- Done: E0-04 and E0-05. Pushes and pull requests run ruff and pytest.
+  `uv run coach doctor` checks the env example, job packs, asset pack, LLM and
+  voice providers, context sources, and that the data folder is writable. It
+  does not call a model. `.env.example` was already in the repo.
+- Next: E1-04, every reply ends with one concrete next step.
+
+## 2026-12-18 — Coach recommendations
+- Done: E6-06. The work plan, the line above the chat, and “What should we
+  work on?” now follow the selected coach. Each coach reads the same files and
+  tasks, then offers a starting goal and focus areas from that pack. Switching
+  Coach Ren, Software coach, Business coach, or Philosopher rebuilds the list.
+  A saved plan from another coach is rebuilt. The old sample topics about the
+  event loop are gone.
+- Next: E0-04 CI, then E0-05 `coach doctor`.
+
 ## 2026-12-18 — Roadmap page (E4-09)
 - Done: E4-09. `/roadmap` shows "Now" (ideas from the plan), the roadmap goals as a
   track that draws itself to the guiding star, and the next atomic unit with Start/Done.

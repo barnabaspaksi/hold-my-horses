@@ -4,6 +4,18 @@ from coach.concepts import ConceptHistory, recommend, struggles
 from coach.domain import Goal, Message
 
 
+def test_concepts_change_when_the_coach_changes(coach):
+    before = [pick.name for pick in coach.concepts(limit=12)]
+    coach.use_pack("philosopher")
+    after = [pick.name for pick in coach.concepts(limit=12)]
+    assert before != after
+    assert any(name in after for name in ("first principles thinking", "steelmanning", "assumptions"))
+    coach.use_pack("business-coach")
+    business = [pick.name for pick in coach.concepts(limit=12)]
+    assert business != after
+    assert any(name in business for name in ("unit economics", "jobs to be done", "customer value"))
+
+
 def test_top_ten_distinct_concepts_even_on_a_fresh_start(coach):
     picks = coach.concepts(limit=12)
     names = [p.name.lower() for p in picks]
