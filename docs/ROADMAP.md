@@ -54,7 +54,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
 - [x] E4-06 Goal map: Obsidian-style network of goals, focus areas, folders and notes beside the chat; recent git changes glow, top-potential areas get a dashed ring; nodes the conversation is about are ringed and zoomed to — personas: U1,U2 — asked by Barni; covers the basics of E4-02 (add goal, check in, done/drop from the map). Reads `git log` directly, not yet through an E3-02 source
 - [ ] E4-07 Goal map potential v2: let the LLM rank potential from goals, check-ins and recent diffs, and explain it in the card — personas: U1,U2,U3
-- [~] E4-08 SpaceX liquid-glass chat: dark base `#0a0a0f`, header theme toggle saved in localStorage, star topic icons — personas: U1,U2 — asked by Denys; keep streaming chat, hold-to-talk, goal map, and work plan
+- [x] E4-08 SpaceX liquid-glass chat: dark base `#0a0a0f`, header theme toggle saved in localStorage, star topic icons — personas: U1,U2 — asked by Denys; keep streaming chat, hold-to-talk, goal map, and work plan
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

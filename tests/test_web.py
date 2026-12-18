@@ -14,6 +14,11 @@ def test_web_flow(settings, coach):
     assert "What should we work on?" in page
     assert "carousel" in page
     assert 'id="graph"' in page and 'id="plan"' in page
+    assert "#0a0a0f" in page
+    assert 'id="theme"' in page
+    assert "localStorage" in page and "hmh-theme" in page
+    assert "✦" in page
+    assert "backdrop-filter" in page
     assert client.get("/assets/avatar").status_code == 200
     plan = client.get("/api/plan").json()
     assert "compact_text" in plan and "next_actions" in plan and "study" in plan
