@@ -28,6 +28,15 @@ def test_web_flow(settings, coach):
     assert "#0a0a0f" in page
     assert 'id="theme"' in page
     assert "localStorage" in page and "hmh-theme" in page
+    assert "Looking at your notes…" in page
+    assert "Checking recent work…" in page
+    assert "Thinking…" in page
+    assert "Connecting the dots…" in page
+    assert "1400" in page
+    stream = page.split("async function streamReply", 1)[1].split("function send", 1)[0]
+    assert "revealReply" in stream
+    assert "stopTyping(typing)" in stream
+    assert "typing.remove()" not in stream
     assert "✦" in page
     assert "backdrop-filter" in page
     assert client.get("/assets/avatar").status_code == 200
