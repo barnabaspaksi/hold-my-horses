@@ -13,6 +13,11 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Next: E4-09 animation and zoom in the UI, E3-07 chosen folders, E2-03
   scheduled check-ins.
 
+## 2026-12-18 — SpaceX liquid-glass chat theme
+- Done: E4-08. The chat page uses a near-black SpaceX base (`#0a0a0f`), frosted glass panels, and accent `#0E79B2`. A header toggle switches light/dark and remembers the choice in localStorage. Topic strips keep the vertical roulette and now use the star `✦`.
+- Unchanged: streaming `/api/chat`, hold-to-talk, the goal map, and the work plan.
+- Next: E4-07 goal-map potential v2, E3-07 chosen folders.
+
 ## 2026-12-18 — Memory, study picks, and the reason to return
 - Done: E1-03, E2-07, E2-08. Older turns fold into a local summary and facts.
   The plan names up to three files or notes worth studying. Usage counts
