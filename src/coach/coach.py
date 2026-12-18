@@ -39,6 +39,10 @@ def build_system_prompt(
         if plan.next_actions:
             step = plan.next_actions[0]
             parts.append(f"Recommended next step from the plan: {step.title}. {step.why}")
+        if plan.working_on:
+            parts.append("What they are working on: " + plan.working_on)
+        if plan.next_topics:
+            parts.append("Topics worth discovering next: " + ", ".join(plan.next_topics) + ".")
     if snippets:
         rendered = "\n\n".join(f'<snippet location="{s.location}">\n{s.text}\n</snippet>' for s in snippets)
         parts.append(
@@ -83,7 +87,7 @@ class Coach:
         self.llm: LLMProvider = llm or REGISTRY.create("llm", settings.llm_provider)
         self.store = store or Store(settings.db_path)
         self.sources = sources if sources is not None else default_context_sources(settings)
-        self.planner = Planner(settings, self.store, self.persona)
+        self.planner = Planner(settings, self.store, self.persona, self.llm)
 
     def retrieve(self, query: str, limit: int = 5) -> list[Snippet]:
         hits = [s for src in self.sources for s in src.search(query, limit)]

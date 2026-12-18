@@ -14,22 +14,23 @@ plus AI can extend it.
 
 ```bash
 uv sync
-uv run coach serve            # http://127.0.0.1:8000, offline "echo" coach
+cp .env.example .env          # then put your DEEPSEEK_API_KEY in .env (the default coach model)
+uv run coach serve            # http://127.0.0.1:8000
 uv run coach plan             # check local tasks and print the next step
 ```
 
-The page shows the conversation, the goals, and a work map. Amber marks files
-touched in the last week. A teal ring marks areas with unfinished work or a
-matching goal. Point the coach at your projects and notes:
+The page shows the chat on the left and a **goal map** on the right: your goals,
+the coach's focus areas, and the folders and notes of your work.
+Files changed recently glow orange, the areas with the most potential get a
+dashed green ring, and whatever the conversation is about is ringed in blue.
+DeepSeek is the coach for every discussion. It also reads the compact local
+digest and names what you are working on and which topics to discover next.
+Point it at projects and notes with `COACH_WORKSPACE` and `COACH_NOTES`.
+Details: [docs/GOAL_PLANNING.md](docs/GOAL_PLANNING.md).
 
-```bash
-COACH_WORKSPACE=~/code COACH_NOTES=~/Documents/Obsidian uv run coach serve
-```
+Offline, no key: `COACH_LLM_PROVIDER=echo uv run coach serve`.
 
-With those unset, the coach reads the current folder and looks for an Obsidian
-vault under Documents. Details: [docs/GOAL_PLANNING.md](docs/GOAL_PLANNING.md).
-
-Real coaching with Claude:
+Coaching with Claude instead:
 
 ```bash
 uv sync --extra anthropic

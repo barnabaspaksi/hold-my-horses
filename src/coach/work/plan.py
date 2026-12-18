@@ -5,17 +5,26 @@ from pathlib import Path
 
 from coach.config import Settings
 from coach.domain import Persona, WorkPlan
+from coach.providers.llm.base import LLMProvider
 from coach.store import Store
+from coach.work.brief import enrich_plan
 from coach.work.compact import build_plan
 from coach.work.discover import discover_notes, discover_projects
 from coach.work.scan import newest_mtime, scan_roots
 
 
 class Planner:
-    def __init__(self, settings: Settings, store: Store, persona: Persona) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        store: Store,
+        persona: Persona,
+        llm: LLMProvider | None = None,
+    ) -> None:
         self.settings = settings
         self.store = store
         self.persona = persona
+        self.llm = llm
 
     def roots(self) -> tuple[list[Path], list[Path]]:
         projects = discover_projects(self.settings.workspace)
@@ -39,6 +48,8 @@ class Planner:
             workspace_roots=[str(path) for path in projects],
             notes_roots=[str(path) for path in notes],
         )
+        if self.llm is not None:
+            plan = enrich_plan(self.llm, plan)
         self.store.save_plan(plan)
         return plan
 
@@ -47,6 +58,9 @@ class Planner:
         projects, notes = self.roots()
         watched = projects + notes
         if latest and self._fresh(latest, watched):
+            if self.llm is not None and self.llm.name != "echo" and not latest.model_reading:
+                latest = enrich_plan(self.llm, latest)
+                self.store.save_plan(latest)
             return latest
         return self.refresh()
 

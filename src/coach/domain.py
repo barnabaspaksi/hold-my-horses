@@ -130,4 +130,7 @@ class WorkPlan(BaseModel):
     proposed_goals: list[GoalTemplate] = []
     next_concept: str = ""
     next_concept_why: str = ""
+    working_on: str = ""
+    next_topics: list[str] = []
+    model_reading: str = ""
     compact_text: str = ""

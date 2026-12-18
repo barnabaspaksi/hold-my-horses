@@ -149,6 +149,23 @@ def test_coach_reply_refreshes_the_plan(settings, coach):
     assert "Finish the retry test" in plan.compact_text
 
 
+def test_model_reading_updates_next_topics(settings, coach):
+    class Brief:
+        name = "brief"
+
+        def stream(self, system, messages):
+            yield "WORKING ON: tightening the retry path\n"
+            yield "NEXT TOPICS: backoff, observability\n"
+            yield "WHY: the retry note is open and quiet."
+
+    _write(settings.workspace / "todo.md", "# Todo\n\n- [ ] Add a retry test\n")
+    plan = Planner(settings, coach.store, coach.persona, Brief()).refresh()
+    assert plan.working_on.startswith("tightening")
+    assert plan.next_topics == ["backoff", "observability"]
+    assert plan.next_concept == "backoff"
+    assert "Working on:" in plan.compact_text
+
+
 def test_default_coach_reads_workspace_folder(settings):
     _write(settings.workspace / "design.md", "We cache sessions in Redis.\n")
     coach = Coach(settings)

@@ -7,9 +7,8 @@ def test_web_flow(settings, coach):
     client = TestClient(create_app(settings, coach))
     assert client.get("/health").json()["llm"] == "echo"
     page = client.get("/").text
-    assert "Coach Ren" in page and "Work map" in page
+    assert "Coach Ren" in page and 'id="graph"' in page and 'id="plan"' in page
     assert client.get("/assets/avatar").status_code == 200
-    assert client.get("/static/graph.js").status_code == 200
     plan = client.get("/api/plan").json()
     assert "compact_text" in plan and "next_actions" in plan
     graph = client.get("/api/graph").json()
@@ -22,3 +21,7 @@ def test_web_flow(settings, coach):
     assert client.get("/api/goals").json()[0]["status"] == "done"
 
     assert "window" in client.post("/api/chat", json={"text": "window functions?"}).text
+
+    graph = client.get("/api/map?days=7").json()
+    kinds = {n["kind"] for n in graph["nodes"]}
+    assert {"goal", "focus"} <= kinds and graph["recent_days"] == 7

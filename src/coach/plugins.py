@@ -16,6 +16,7 @@ BUILTINS: dict[str, dict[str, str]] = {
     "llm": {
         "echo": "coach.providers.llm.echo:EchoProvider",
         "anthropic": "coach.providers.llm.anthropic:AnthropicProvider",
+        "deepseek": "coach.providers.llm.deepseek:DeepSeekProvider",
     },
     "stt": {"browser": "coach.providers.voice.browser:BrowserSTT"},
     "tts": {"browser": "coach.providers.voice.browser:BrowserTTS"},

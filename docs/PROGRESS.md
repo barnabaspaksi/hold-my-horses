@@ -4,15 +4,23 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
-## 2026-12-18 — Goal planning and work map
-- Done: E2-02, E2-05, E2-06, E3-02, E3-03, E4-02, E4-06. The coach scans the
-  local workspace and Obsidian notes, checks dates, keeps a compact digest for
-  about 100 changed files a week, and recommends the next step. The page shows
-  goals beside the chat and an Obsidian-style graph: amber for recent changes,
-  teal for high-potential areas.
+## 2026-12-18 — Goal planning with DeepSeek
+- Done: E2-02, E2-05, E2-06, E3-02, E3-03, E4-02. The coach scans the local
+  workspace and Obsidian notes, checks dates, and keeps a compact digest.
+  DeepSeek is the coach for discussions, and it reads that digest to say what
+  is being worked on and which topics to discover next. The goal map from main
+  stays the visual guide.
 - Decisions: ADR 0002 (local files and an incremental index, no MCP required).
-- Next: E1-03 conversation memory, E2-03 scheduled check-ins, E4-04 progress
-  over time. E0-04 still needs the GitHub CI setup.
+- Next: E1-03 conversation memory, E2-03 scheduled check-ins, E4-07.
+
+## 2026-12-18 — Goal map and DeepSeek
+- Done: E4-06 goal map (`coach/goalmap.py`, `GET /api/map`, canvas graph in `index.html`, no build step);
+  E1-07 DeepSeek provider, now the default `COACH_LLM_PROVIDER`.
+- Learned: potential is a plain heuristic for now (recent activity nearby x relevance to goals/focus areas x
+  how much is left); every node carries a one-line `why` so the coach and the user can see the reason.
+  Right after a fresh clone everything counts as "recent", so the glow only becomes informative after a
+  few days of normal commits.
+- Next: E4-07 (LLM-ranked potential), E3-02 git source so the coach also *talks* about recent diffs.
 
 ## 2026-12-18 — Project bootstrap
 - Done: E0-01, E0-02, E0-03, E1-01, E1-02, E2-01, E3-01, E4-01, E5-01, E6-01, E7-01

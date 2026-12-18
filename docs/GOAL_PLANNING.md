@@ -74,6 +74,15 @@ files, open tasks, goals, and the areas those belong to.
 
 A node can be both: work is moving, and something important is still open.
 
+## Model reading
+
+DeepSeek is the coach for every discussion. After the local digest is built,
+the same model reads that digest and writes three lines: what the person is
+working on, up to three topics worth discovering next, and why. Those lines go
+back into the coaching prompt and onto the page. The offline `echo` provider
+skips this step, so tests stay local. If the model call fails, the local plan
+is still shown.
+
 ## What the person sees
 
 One page: the graph, the coaching conversation, and the goals panel. The panel

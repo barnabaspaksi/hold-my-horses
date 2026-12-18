@@ -13,7 +13,7 @@ be swapped later without touching the core.
 | UI | Server-rendered **Jinja2 + HTMX-style vanilla JS** | No build step; one maintainer can own it | Svelte/React only if the UI outgrows it |
 | Storage | **SQLite** (stdlib `sqlite3`) in `./data` | Zero ops, one file to back up | Postgres when more than one host is needed |
 | Retrieval | Keyword scoring over local files, plus a compact work index | Works offline, no extra service | `sqlite-vec` embeddings, then a vector DB if needed |
-| LLM | Plug-in; default **Anthropic Claude** (`claude-opus-5-5`), dev default `echo` | Best coaching quality; echo for offline tests | Local models (Ollama/vLLM) via plug-in for full in-house |
+| LLM | Plug-in; default **DeepSeek** (`deepseek-v4-pro`, key `DEEPSEEK_API_KEY` in `.env`); also Anthropic Claude; `echo` for tests | Chosen by the owner; echo for offline tests | Local models (Ollama/vLLM) via plug-in for full in-house |
 | Voice (MVP) | **Browser Web Speech API** for STT and TTS | Zero install, near-zero delay | Server plug-ins: faster-whisper (STT), Piper/Kokoro (TTS), cloud voices |
 | Config | `pydantic-settings`, env vars `COACH_*` or `.env` | One place, typed | |
 | Packaging/deploy | `uv run` locally | Small first | Dockerfile + compose (E9) |
@@ -28,10 +28,11 @@ src/coach/
   packs.py         loads job packs (coach personas) from packs/
   store.py         SQLite persistence (goals, check-ins, conversation, work index)
   coach.py         the coaching loop: persona + goals + plan + context -> LLM
-  providers/llm/   LLMProvider interface + adapters (echo, anthropic)
+  goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential
+  work/            scan projects and notes, compact a plan, ask the model for next topics
+  providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)
   context/         ContextSource interface + adapters (folder, git, vault)
-  work/            scan projects and notes, compact a plan, build the work graph
   web/             FastAPI app, templates, and the coaching page
   cli.py           `coach serve | chat | plan | refresh | plugins`
 packs/<job>/       job packs: pack.yaml (persona, focus areas, goal templates)
@@ -47,7 +48,7 @@ small interface (a `typing.Protocol`) and is selected by name in config.
 
 | Kind | Interface | Selected by | Built-ins | Entry-point group |
 |---|---|---|---|---|
-| `llm` | `LLMProvider.stream(system, messages) -> Iterator[str]` | `COACH_LLM_PROVIDER` | `echo`, `anthropic` | `coach.llm` |
+| `llm` | `LLMProvider.stream(system, messages) -> Iterator[str]` | `COACH_LLM_PROVIDER` | `echo`, `anthropic`, `deepseek` | `coach.llm` |
 | `stt` | `STTProvider.transcribe(audio: bytes, mime) -> str` | `COACH_STT_PROVIDER` | `browser` | `coach.stt` |
 | `tts` | `TTSProvider.synthesize(text) -> bytes \| None` | `COACH_TTS_PROVIDER` | `browser` | `coach.tts` |
 | `context` | `ContextSource.search(query, limit) -> list[Snippet]` | `COACH_CONTEXT_SOURCES` | `folder`, `git`, `vault` | `coach.context` |
