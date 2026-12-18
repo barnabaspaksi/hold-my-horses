@@ -8,6 +8,7 @@ from coach.concepts import prompt_text as concept_prompt
 from coach.config import Settings
 from coach.context.base import ContextSource
 from coach.curriculum import Curriculum
+from coach.decisions import DecisionLog
 from coach.domain import (
     CoachMemory,
     CurriculumNode,
@@ -26,6 +27,7 @@ from coach.next_step import closing_suffix
 from coach.packs import list_packs, load_pack
 from coach.personalize import RoadmapWriter
 from coach.plugins import REGISTRY
+from coach.progress import Progress
 from coach.providers.llm.base import LLMProvider
 from coach.store import Store
 from coach.team import load_team
@@ -178,6 +180,8 @@ class Coach:
         self.concept_history = ConceptHistory(self.store)
         self.goal_capture = GoalCapture(self.store, self.llm)
         self.evolver = RoadmapEvolver(self.store, self.llm)
+        self.progress = Progress(self.store, self.settings)
+        self.decisions = DecisionLog(self.store, self.settings)
 
     def concepts(self, limit: int = 12) -> list[ConceptPick]:
         """Ranked next concepts to learn, with reasons (see coach/concepts.py)."""
@@ -205,6 +209,8 @@ class Coach:
             concept_prompt(picks, learned),
             self.goal_capture.prompt_text(captured),
             self.evolver.prompt_text(),
+            self.progress.prompt_text(),
+            self.decisions.prompt_text(),
         ]
         return "\n\n".join(p for p in parts if p)
 
@@ -357,9 +363,13 @@ class Coach:
     def reply(self, text: str) -> Iterator[str]:
         """Stream the coach's reply to one user message and store both turns."""
         user_msg = Message(role="user", content=text)
+        previous = _last_assistant(self.store)
         captured = self.goal_capture.capture(text)
         if captured.created:
             self.after_goal_change()
+        checkin = self.progress.capture_from_chat(text, previous)
+        if checkin is None or text.lower().lstrip().startswith("decision:"):
+            self.decisions.capture(text, previous, self.persona.name)
         memory, history = prompt_history(self.store)
         history = history + [user_msg]
         system = build_system_prompt(
@@ -398,3 +408,10 @@ class Coach:
             self.evolver.evolve(self.store.goals(), self.planner.current(), use_model=True)
         except Exception:
             pass
+
+
+def _last_assistant(store: Store) -> str:
+    for message in reversed(store.recent_messages(8)):
+        if message.role == "assistant":
+            return message.content
+    return ""

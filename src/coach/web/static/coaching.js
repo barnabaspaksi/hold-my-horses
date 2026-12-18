@@ -29,7 +29,51 @@
     return r;
   };
 
+  async function refreshProgress() {
+    const box = document.getElementById("progress");
+    if (!box) return;
+    try {
+      const view = await fetch("/api/progress").then(r => r.json());
+      const rating = view.average_rating == null ? "no rating yet" : "rating " + view.average_rating;
+      const trend = view.trend && view.trend !== "none" ? ", " + view.trend : "";
+      box.hidden = false;
+      box.replaceChildren();
+      const streak = node("div", "streak", "Streak " + view.coaching_streak + " day" + (view.coaching_streak === 1 ? "" : "s"));
+      const checkins = view.checkins + (view.checkins === 1 ? " check-in" : " check-ins");
+      const metrics = node("div", "metrics",
+        view.checkin_streak + " day check-in streak · " + view.goals_done + " done · " +
+        checkins + " · " + rating + trend);
+      box.append(streak, metrics);
+      if (view.due && view.due.length) {
+        const due = view.due[0];
+        const form = node("form", "cs-act");
+        const note = node("input");
+        note.name = "note";
+        note.placeholder = "Check in on " + due.title;
+        note.required = true;
+        const ratingPick = node("select");
+        ratingPick.name = "rating";
+        ratingPick.append(new Option("Rating", ""));
+        for (const n of [1, 2, 3, 4, 5]) ratingPick.append(new Option(String(n), String(n)));
+        const save = button("Save check-in", () => {}, "yes");
+        save.type = "submit";
+        form.append(note, ratingPick, save);
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          await post("/api/goals/" + due.goal_id + "/checkins", {
+            note: note.value, self_rating: ratingPick.value ? Number(ratingPick.value) : null
+          });
+          refresh();
+        });
+        box.append(form);
+      }
+    } catch (e) {
+      box.hidden = true;
+    }
+  }
+
   async function refresh() {
+    refreshProgress();
     try {
       const [proposals, concepts, changes] = await Promise.all([
         fetch("/api/goals/proposals").then(r => r.json()),

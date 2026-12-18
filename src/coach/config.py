@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     workspace: Path = Path(".")
     notes: str = ""
     recent_days: int = 7
+    checkin_days: int = 7  # ask about a goal again after this many days
     weekly_file_budget: int = 100
     plan_max_age_minutes: int = 15
 

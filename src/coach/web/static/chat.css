@@ -532,6 +532,13 @@ body.coaches-min .rail-bottom { justify-content: center; padding: 8px; }
 .coach-switch-card strong { display: block; font: 500 18px/24px var(--sans); }
 .coach-switch-card p { margin: 8px 0 0; color: var(--secondary); font-size: 14px; line-height: 20px; }
 
+@media (max-height: 46rem) {
+  .coach-card { margin-top: 8px; padding: 10px 12px; }
+  .coach-card .coach-desc, .coach-card .focus-title, .coach-card .tags { display: none; }
+  #plan { margin-top: 8px; padding: 8px 12px; }
+  #plan span { -webkit-line-clamp: 1; }
+  #progress { margin-top: 8px; }
+}
 .reader {
   position: absolute;
   z-index: 4;

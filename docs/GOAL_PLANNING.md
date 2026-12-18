@@ -101,6 +101,20 @@ The last 12 messages stay verbatim. Older turns fold into a local summary and
 a few facts, so a later session still knows the goal and the last decision.
 `coach memory` prints what was kept.
 
+## Check-ins and decisions
+
+Each active goal is due for a check-in after `COACH_CHECKIN_DAYS` (default 7),
+counted from the last check-in or from the day the goal was created. The coach
+asks in the chat, and a check-in can be saved from the progress strip, the goal
+card, or a line that starts with `check-in:`. The chat shows the coaching-day
+streak, the check-in streak, goals done, the check-in count, the average
+self-rating, and whether the last two ratings went up, down, or stayed steady.
+
+A decision said in the chat, and each check-in, is written as a markdown note
+at the root of the passed folder: the first `folder:` or `vault:` in
+`COACH_CONTEXT_SOURCES`, otherwise the `COACH_NOTES` vault. Notes stay inside
+that folder. See [decisions/0008-vault-notes.md](decisions/0008-vault-notes.md).
+
 ## What the person sees
 
 One page: the graph, the coaching conversation, and the goals panel. The panel
