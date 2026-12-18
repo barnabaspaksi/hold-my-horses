@@ -1,0 +1,43 @@
+[project]
+name = "coach"
+version = "0.1.0"
+description = "An in-house personal AI coach for developers and generalists"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.3",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.5",
+    "typer>=0.29.4",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+coach = "coach:main"
+
+[project.optional-dependencies]
+anthropic = [
+    "anthropic>=2.22.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

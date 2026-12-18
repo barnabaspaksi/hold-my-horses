@@ -1,0 +1,94 @@
+# Architecture and stack
+
+Scope today: **one user, one machine**. Everything below is chosen so that the
+MVP runs with `uv run coach serve` and nothing else, and so that each part can
+be swapped later without touching the core.
+
+## Software stack
+
+| Layer | Choice (MVP) | Why | Later / alternatives |
+|---|---|---|---|
+| Language & tooling | Python 3.13, **uv**, ruff, pytest | One toolchain, fast, AI-friendly | |
+| Web/API | **FastAPI** + uvicorn | Async, streaming, WebSockets for voice | |
+| UI | Server-rendered **Jinja2 + HTMX-style vanilla JS** | No build step; one maintainer can own it | Svelte/React only if the UI outgrows it |
+| Storage | **SQLite** (stdlib `sqlite3`) in `./data` | Zero ops, one file to back up | Postgres when more than one host is needed |
+| Retrieval | Keyword scoring over local files | Works offline, no extra service | `sqlite-vec` embeddings, then a vector DB if needed |
+| LLM | Plug-in; default **Anthropic Claude** (`claude-opus-5-5`), dev default `echo` | Best coaching quality; echo for offline tests | Local models (Ollama/vLLM) via plug-in for full in-house |
+| Voice (MVP) | **Browser Web Speech API** for STT and TTS | Zero install, near-zero delay | Server plug-ins: faster-whisper (STT), Piper/Kokoro (TTS), cloud voices |
+| Config | `pydantic-settings`, env vars `COACH_*` or `.env` | One place, typed | |
+| Packaging/deploy | `uv run` locally | Small first | Dockerfile + compose (E9) |
+
+## Module map
+
+```
+src/coach/
+  config.py        typed settings (COACH_* env vars)
+  plugins.py       registry + entry-point discovery for every plug-in kind
+  domain.py        Persona, Goal, CheckIn, Message models
+  packs.py         loads job packs (coach personas) from packs/
+  store.py         SQLite persistence (goals, check-ins, conversation)
+  coach.py         the coaching loop: persona + goals + context -> LLM
+  providers/llm/   LLMProvider interface + adapters (echo, anthropic)
+  providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)
+  context/         ContextSource interface + adapters (local folder)
+  web/             FastAPI app + templates
+  cli.py           `coach serve | chat | plugins`
+packs/<job>/       job packs: pack.yaml (persona, focus areas, goal templates)
+assets/<pack>/     visual asset packs: manifest.yaml + images/css
+```
+
+Rule: `coach.py` depends only on **interfaces**, never on a concrete provider.
+
+## Modularity: everything is a plug-in
+
+Five plug-in kinds, one registry (`coach.plugins.REGISTRY`). Each kind has a
+small interface (a `typing.Protocol`) and is selected by name in config.
+
+| Kind | Interface | Selected by | Built-ins | Entry-point group |
+|---|---|---|---|---|
+| `llm` | `LLMProvider.stream(system, messages) -> Iterator[str]` | `COACH_LLM_PROVIDER` | `echo`, `anthropic` | `coach.llm` |
+| `stt` | `STTProvider.transcribe(audio: bytes, mime) -> str` | `COACH_STT_PROVIDER` | `browser` | `coach.stt` |
+| `tts` | `TTSProvider.synthesize(text) -> bytes \| None` | `COACH_TTS_PROVIDER` | `browser` | `coach.tts` |
+| `context` | `ContextSource.search(query, limit) -> list[Snippet]` | `COACH_CONTEXT_SOURCES` | `folder` | `coach.context` |
+| job pack | YAML folder in `packs/` | `COACH_PACK` | `generalist-dev` | (files, not code) |
+| asset pack | YAML + files in `assets/` | `COACH_ASSET_PACK` | `default` | (files, not code) |
+
+### Adding a provider (code plug-ins)
+
+1. Write a class that satisfies the Protocol (see `providers/llm/base.py`).
+2. Either register it in the built-ins (inside this repo), or ship it as a
+   separate package that declares an entry point, for example:
+
+   ```toml
+   [project.entry-points."coach.llm"]
+   ollama = "coach_ollama:OllamaProvider"
+   ```
+3. Set `COACH_LLM_PROVIDER=ollama`. No core change.
+
+Each provider takes its own settings from env vars (prefix `COACH_<NAME>_`),
+so adding one never edits `config.py`.
+
+### Adding a job (file plug-ins)
+
+A job pack is a folder: `packs/<id>/pack.yaml` with the coach persona (name,
+style prompt), focus areas (concepts this job tends to need), goal templates and
+optional `voice`/`asset_pack` hints. New job = new folder; no code.
+
+### Adding visual assets
+
+`assets/<id>/manifest.yaml` maps logical names (`avatar`, `avatar_speaking`,
+`theme_css`) to files in the same folder. Templates only ever use logical names.
+
+## Data and privacy
+
+- All data lives in `COACH_DATA_DIR` (default `./data`): one SQLite file plus
+  nothing else. Back up = copy the folder.
+- Context sources are read-only and local. Only the snippets used in a reply
+  are sent to the LLM provider; with a local provider nothing leaves the host.
+- Org insights (E8) will read only aggregated goal/progress tables, never raw
+  messages, and only with the person's opt-in.
+
+## Latency budget for voice (target)
+
+Browser STT final result -> first LLM token < 1.5 s -> browser TTS starts on
+the first sentence. Streaming end to end is why the LLM interface is a stream.

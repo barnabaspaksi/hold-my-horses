@@ -1,0 +1,35 @@
+"""Typed settings. Every value can be set with a COACH_* env var or in .env."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="COACH_", env_file=".env", extra="ignore")
+
+    data_dir: Path = Path("data")
+    packs_dir: Path = Path("packs")
+    assets_dir: Path = Path("assets")
+
+    pack: str = "generalist-dev"
+    asset_pack: str = "default"
+
+    llm_provider: str = "echo"
+    stt_provider: str = "browser"
+    tts_provider: str = "browser"
+    # Comma-separated "kind:arg" entries, e.g. "folder:~/notes,folder:~/code/app"
+    context_sources: str = ""
+
+    user_name: str = Field(default="the user", description="How the coach addresses the user")
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "coach.sqlite3"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
