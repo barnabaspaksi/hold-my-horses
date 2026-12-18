@@ -4,6 +4,19 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+
+## 2026-12-18 — Faster, steadier goal map
+- `/api/map` took ~0.8 s per call with a few hundred notes (stemming ~38k words and
+  re-reading every note each time). Now: `stem`/`terms` are memoised, note text is
+  re-read only when size or mtime changes, and the finished map is cached for 30 s.
+  A new goal, check-in, coach, folder or day range changes the cache key, so those show
+  at once. Cached call ~0.02 s, rebuild ~0.2 s.
+- Map page: nodes start next to a placed neighbour (deterministic), settle off screen
+  before the first frame, and the layout is remembered in localStorage, so nothing flies
+  around on load. The 60 s refresh only moves new nodes. The canvas redraws on change
+  (movement, hover, zoom, data) instead of every frame; glow and rings stay but do not
+  pulse while idle.
+
 ## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
 - Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
   topics, guiding-star steps, goals, study picks, work areas, focus areas and a new

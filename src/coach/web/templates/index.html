@@ -1061,6 +1061,19 @@ const Graph = (() => {
   let nodes = [], edges = [], byId = new Map(), nbrs = new Map();
   let view = {x: 0, y: 0, k: 1}, hover = null, selected = null, drag = null, alpha = 1, discussed = new Set();
   let W = 0, H = 0, dpr = 1, autoFit = false;
+  // Draw only when something changed (movement, hover, zoom, new data) instead of 60 times a second.
+  let dirty = true;
+  const redraw = () => { dirty = true; };
+  for (const type of ["pointermove", "pointerdown", "pointerup", "wheel", "click", "keydown"]) {
+    document.addEventListener(type, redraw, {capture: true, passive: true});
+  }
+  // Remember the layout so a reload shows the same map instead of rebuilding it from scratch.
+  const POS_KEY = "hmh-map-pos";
+  const savedPos = (() => { try { return JSON.parse(localStorage.getItem(POS_KEY) || "{}"); } catch (e) { return {}; } })();
+  const savePositions = () => {
+    try { localStorage.setItem(POS_KEY, JSON.stringify(Object.fromEntries(nodes.map(n => [n.id, [Math.round(n.x), Math.round(n.y)]])))); } catch (e) {}
+  };
+  const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 
   // Same idea as terms() in coach/goalmap.py: long words, light stemming.
   const STOP = new Set("the and for with from into your you that this one per new part work working learn build make ship week".split(" "));
@@ -1072,20 +1085,44 @@ const Graph = (() => {
   function resize() {
     const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
     W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
+    redraw();
   }
 
   async function load(keepView = true) {
     const data = await (await fetch("/api/map?days=" + $("days").value)).json();
     const old = byId;
+    let unplaced = [];
     nodes = data.nodes.map(n => {
-      const o = old.get(n.id);
-      const a = Math.random() * 2 * Math.PI, r = n.kind === "goal" ? 40 : n.kind === "focus" ? 120 : 220;
-      return Object.assign(n, {x: o ? o.x : Math.cos(a) * r, y: o ? o.y : Math.sin(a) * r, vx: 0, vy: 0,
+      const o = old.get(n.id), saved = savedPos[n.id];
+      const known = o ? [o.x, o.y] : Array.isArray(saved) ? saved : null;
+      const node = Object.assign(n, {x: known ? known[0] : 0, y: known ? known[1] : 0, vx: 0, vy: 0,
         fixed: o ? o.fixed : false, terms: terms(n.label)});
+      if (!known) unplaced.push(node);
+      return node;
     });
     byId = new Map(nodes.map(n => [n.id, n]));
     edges = data.edges.filter(e => byId.has(e.source) && byId.has(e.target))
       .map(e => ({...e, s: byId.get(e.source), t: byId.get(e.target)}));
+    // New nodes start next to a neighbour that already has a place (a file next to its folder),
+    // otherwise on a fixed ring by kind. Same id -> same start, so nothing jumps around randomly.
+    const placed = new Set(nodes.filter(n => !unplaced.includes(n)).map(n => n.id));
+    const ringOf = {goal: 40, focus: 120, area: 200, file: 260};
+    for (let pass = 0; pass < 3 && unplaced.length; pass++) {
+      unplaced = unplaced.filter(n => {
+        const e = edges.find(e => (e.s === n && placed.has(e.t.id)) || (e.t === n && placed.has(e.s.id)));
+        const a = hash(n.id) * 2 * Math.PI;
+        if (e) {
+          const m = e.s === n ? e.t : e.s;
+          n.x = m.x + Math.cos(a) * 30; n.y = m.y + Math.sin(a) * 30;
+        } else if (pass === 2) {
+          const r = ringOf[n.kind] || 220;
+          n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
+        } else return true;
+        placed.add(n.id);
+        return false;
+      });
+    }
+    const fresh = nodes.length - [...nodes].filter(n => old.has(n.id) || Array.isArray(savedPos[n.id])).length;
     nbrs = new Map(nodes.map(n => [n.id, new Set()]));
     for (const e of edges) { nbrs.get(e.source).add(e.target); nbrs.get(e.target).add(e.source); }
     discussed = new Set([...discussed].filter(id => byId.has(id)));
@@ -1093,12 +1130,32 @@ const Graph = (() => {
     if (selected) selected = byId.get(selected.id) || null;
     if (hover) hover = byId.get(hover.id) || null;
     showCard();
-    alpha = old.size ? 0.3 : 1;
-    if (!keepView) autoFit = true; // fit once the layout has settled
+    // Only move what is new. A first visit settles off screen, so nodes never fly in.
+    alpha = fresh ? Math.min(1, 0.1 + fresh / 40) : 0;
+    if (alpha > 0.01) settle(160);
+    if (!keepView) { fitNow(); autoFit = alpha > 0.02; } // re-fit once if it is still settling
+    redraw();
+  }
+
+  // Run the layout without drawing, for at most `budget` ms.
+  function settle(budget) {
+    const end = performance.now() + budget;
+    while (alpha > 0.02 && performance.now() < end) physics();
+    if (alpha <= 0.02) { alpha = 0; savePositions(); }
   }
 
   function tick() {
     if (alpha > 0.01) {
+      physics();
+      if (alpha <= 0.01) { alpha = 0; savePositions(); }
+      if (autoFit && alpha < 0.08) { autoFit = false; fit(); }
+    }
+    if (alpha > 0.01 || dirty) { dirty = false; draw(performance.now() / 1000); }
+    requestAnimationFrame(tick);
+  }
+
+  function physics() {
+    {
       const rep = 900, spring = 0.04, len = {contains: 45, relates: 110, links: 70};
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
@@ -1121,10 +1178,7 @@ const Graph = (() => {
         n.vx *= 0.6; n.vy *= 0.6;
       }
       alpha *= 0.985;
-      if (autoFit && alpha < 0.08) { autoFit = false; fit(); }
     }
-    draw(performance.now() / 1000);
-    requestAnimationFrame(tick);
   }
 
   const radius = n => SIZE[n.kind] + (n.kind === "area" ? Math.min(6, Math.sqrt(nbrs.get(n.id).size)) : 0);
@@ -1192,11 +1246,20 @@ const Graph = (() => {
     const k = Math.min(2, 0.8 * Math.min(W / (x1 - x0 + 80), (H - 120) / (y1 - y0 + 80)));
     animateTo({k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k});
   }
+  function fitNow() { // fit without the zoom animation (first load)
+    if (!nodes.length) return;
+    const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const k = Math.min(2, 0.8 * Math.min(W / (x1 - x0 + 80), (H - 120) / (y1 - y0 + 80)));
+    view = {k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k};
+    redraw();
+  }
   function animateTo(to) {
     const from = {...view}, t0 = performance.now();
     const step = now => {
       const p = Math.min(1, (now - t0) / 600), e = p * (2 - p);
       for (const key of ["x", "y", "k"]) view[key] = from[key] + (to[key] - from[key]) * e;
+      redraw();
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -1223,9 +1286,10 @@ const Graph = (() => {
   cv.onpointerup = e => {
     cv.classList.remove("dragging");
     if (down && !down.moved) { if (drag) drag.fixed = false; selected = pick(e.offsetX, e.offsetY); showCard(); }
+    if (drag) savePositions();
     drag = null; down = null;
   };
-  cv.onpointerleave = () => { hover = null; };
+  cv.onpointerleave = () => { hover = null; redraw(); };
   cv.onwheel = e => {
     e.preventDefault(); const k = Math.max(0.2, Math.min(4, view.k * Math.exp(-e.deltaY * 0.0015)));
     const mx = e.offsetX - W / 2, my = e.offsetY - H / 2;
@@ -1284,6 +1348,7 @@ const Graph = (() => {
 
   // Ring the nodes the conversation is about and bring them and their neighbours into view.
   function discuss(text) {
+    redraw();
     const said = terms(text), hit = [];
     for (const w of terms(COACH_NAME)) said.delete(w); // the coach's own name is not a topic
     for (const n of nodes) {
