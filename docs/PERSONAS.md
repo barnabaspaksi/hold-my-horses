@@ -58,5 +58,6 @@ Two kinds of persona live here:
 
 A coach persona = name + voice/style prompt + focus areas + goal templates +
 optional avatar and voice choice. Adding one is adding a folder under `packs/`.
-The chat header picks the coach. The choice is stored in the local database and
-used by later replies, the work plan, and the goal map.
+The sidebar picks the coach. The choice is stored in the local database and
+used by later replies, the work plan, and the goal map. Vik and Juno stay
+planned until their packs exist.

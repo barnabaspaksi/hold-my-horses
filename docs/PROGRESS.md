@@ -16,6 +16,31 @@ short: what changed, what was learned, what is next. Task ids refer to
   around on load. The 60 s refresh only moves new nodes. The canvas redraws on change
   (movement, hover, zoom, data) instead of every frame; glow and rings stay but do not
   pulse while idle.
+## 2026-12-18 — Sidebar coach picker (E4-11)
+- Done: the left rail lists Ren, Software, Business, and Philosopher. Clicking
+  one switches the coach, the plan, and the concept list, the same way the
+  header dropdown did. The dropdown is gone. Vik and Juno stay planned; their
+  sidebar buttons locked the chat and did not switch coach.
+- Next: E1-05, a local Ollama adapter.
+
+## 2026-12-18 — One next step (E1-04)
+- Done: E1-04. The coaching prompt asks every reply to end with one line that
+  starts with `Next step:`. If the model stops without that line, the coach
+  appends one action from this coach’s plan, then a concept, a goal, or a focus
+  area. The stored reply matches what the person sees.
+- Fixed: with real recent files, the first cards in “What should we work on?”
+  stayed on shared work after a coach switch. The list now keeps a few of that
+  coach’s own focus areas and concepts in view. Chat questions still rank first.
+- Next: E1-05, a local Ollama adapter.
+
+## 2026-12-18 — CI and goal input checks
+- Done: E0-04. GitHub Actions runs `uv run ruff check .` and `uv run pytest` on every
+  push to main and every pull request (uv from the official setup-uv action, pinned by
+  commit; tests need no secrets).
+- Fixed: goal endpoints accepted empty or huge titles, crashed (500) on a rating outside
+  1-5, and stored check-ins for goals that do not exist. Now: trimmed title 1-200 chars,
+  rating 1-5, a check-in needs a note or a rating, unknown goal -> 404.
+- Next: E0-05 `coach doctor`, E1-03 conversation memory.
 
 ## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
 - Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
@@ -29,6 +54,22 @@ short: what changed, what was learned, what is next. Task ids refer to
   measuring every card each frame. A strip under the plan holds "New goal?", "Learning"
   and the latest roadmap change.
 - Next: let the person rename a proposed goal before adding it; show the change log on `/roadmap`.
+
+## 2026-12-18 — CI and coach doctor
+- Done: E0-04 and E0-05. Pushes and pull requests run ruff and pytest.
+  `uv run coach doctor` checks the env example, job packs, asset pack, LLM and
+  voice providers, context sources, and that the data folder is writable. It
+  does not call a model. `.env.example` was already in the repo.
+- Next: E1-04, every reply ends with one concrete next step.
+
+## 2026-12-18 — Coach recommendations
+- Done: E6-06. The work plan, the line above the chat, and “What should we
+  work on?” now follow the selected coach. Each coach reads the same files and
+  tasks, then offers a starting goal and focus areas from that pack. Switching
+  Coach Ren, Software coach, Business coach, or Philosopher rebuilds the list.
+  A saved plan from another coach is rebuilt. The old sample topics about the
+  event loop are gone.
+- Next: E0-04 CI, then E0-05 `coach doctor`.
 
 ## 2026-12-18 — Roadmap page (E4-09)
 - Done: E4-09. `/roadmap` shows "Now" (ideas from the plan), the roadmap goals as a

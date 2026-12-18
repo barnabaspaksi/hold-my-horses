@@ -4,6 +4,36 @@ from coach.concepts import ConceptHistory, recommend, struggles
 from coach.domain import Goal, Message
 
 
+def test_concepts_change_when_the_coach_changes(coach):
+    before = [pick.name for pick in coach.concepts(limit=12)]
+    coach.use_pack("philosopher")
+    after = [pick.name for pick in coach.concepts(limit=12)]
+    assert before != after
+    assert any(name in after for name in ("first principles thinking", "steelmanning", "assumptions"))
+    coach.use_pack("business-coach")
+    business = [pick.name for pick in coach.concepts(limit=12)]
+    assert business != after
+    assert any(name in business for name in ("unit economics", "jobs to be done", "customer value"))
+
+
+def test_visible_concepts_follow_the_selected_coach(settings, coach):
+    for name in ("roadmap.md", "concepts.md", "evolve.md", "packs.md"):
+        (settings.workspace / name).write_text(f"{name} notes about recent work\n", encoding="utf-8")
+    coach.planner.refresh()
+    ren = [pick.name for pick in coach.concepts(limit=12)]
+    coach.use_pack("philosopher")
+    philosopher = coach.concepts(limit=12)
+    visible = [pick.name for pick in philosopher[:6]]
+    assert visible != ren[:6]
+    assert sum(1 for pick in philosopher[:6] if set(pick.sources) <= {"focus area", "core concept"}) >= 2
+    assert any(name in visible for name in ("first principles thinking", "assumptions", "the real question"))
+    coach.use_pack("business-coach")
+    business = [pick.name for pick in coach.concepts(limit=6)]
+    assert business != visible
+    wanted = ("customer value", "unit economics", "scope", "priorities and trade-offs")
+    assert any(name in business for name in wanted)
+
+
 def test_top_ten_distinct_concepts_even_on_a_fresh_start(coach):
     picks = coach.concepts(limit=12)
     names = [p.name.lower() for p in picks]

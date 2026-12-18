@@ -69,7 +69,9 @@ def build_plan(
     projects = _projects(records, open_tasks, cutoff)
     next_concept, concept_why = _next_concept(persona, recent_records, open_tasks, active_goals)
     proposed = _proposed_goals(persona, recent_records, open_tasks, active_goals)
-    actions = _actions(open_tasks, active_goals, areas, proposed, next_concept, concept_why, cutoff)
+    actions = _actions(
+        open_tasks, active_goals, areas, proposed, next_concept, concept_why, cutoff, persona
+    )
 
     recent_files = [
         RecentFile(
@@ -99,6 +101,7 @@ def build_plan(
         proposed_goals=proposed,
         next_concept=next_concept,
         next_concept_why=concept_why,
+        pack=persona.id,
     )
     plan.compact_text = render_compact(plan, now_ts)
     return plan
@@ -306,6 +309,15 @@ def _proposed_goals(
     return ranked[:2]
 
 
+def _coach_tokens(persona: Persona) -> set[str]:
+    found: set[str] = set()
+    for area in persona.focus_areas:
+        found |= tokens(area)
+    for template in persona.goal_templates:
+        found |= tokens(f"{template.title} {template.why}")
+    return found
+
+
 def _actions(
     open_tasks: list[OpenTask],
     goals: list[Goal],
@@ -314,30 +326,44 @@ def _actions(
     concept: str,
     concept_why: str,
     cutoff: float,
+    persona: Persona,
 ) -> list[PlanAction]:
     actions: list[PlanAction] = []
     goal_tokens = set()
     for goal in goals:
         goal_tokens |= tokens(f"{goal.title} {goal.why}")
     hot_names = [area.name.lower() for area in areas if area.high_potential and area.name != "(root)"]
+    focus = _coach_tokens(persona)
+    ranked = sorted(
+        open_tasks,
+        key=lambda task: (
+            task.status != "doing",
+            -len(tokens(task.title) & focus),
+            -task.touched_at,
+            task.line,
+            task.title,
+        ),
+    )
 
     def add(task: OpenTask, why: str) -> None:
         if any(action.title == task.title for action in actions):
             return
+        if tokens(task.title) & focus:
+            why = f"{why} It matches what {persona.name} is watching for."
         actions.append(
             PlanAction(title=task.title, why=why, location=f"{task.project}:{task.line}", kind="task")
         )
 
-    for task in open_tasks:
+    for task in ranked:
         if task.status == "doing":
             add(task, "This task is already in progress.")
-    for task in open_tasks:
+    for task in ranked:
         if task.touched_at >= cutoff and (not goal_tokens or tokens(task.title) & goal_tokens):
             add(task, "The file moved recently, and the task is still open.")
-    for task in open_tasks:
+    for task in ranked:
         if task.touched_at >= cutoff:
             add(task, "Recent work left this task open.")
-    for task in open_tasks:
+    for task in ranked:
         path = task.path.replace("\\", "/").lower()
         if any(f"/{name}/" in path or path.endswith(f"/{name}") for name in hot_names):
             add(task, "This sits in an area with unfinished work and little recent progress.")

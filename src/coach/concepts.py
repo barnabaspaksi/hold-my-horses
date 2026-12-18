@@ -293,7 +293,54 @@ def recommend(
             )
         )  # fmt: skip
     picks.sort(key=lambda p: -p.score)
-    return picks[:limit]
+    return prefer_coach_lens(picks, limit)
+
+
+_LENS = {"focus area", "core concept"}
+_VISIBLE = 6
+_LENS_IN_VIEW = 3
+
+
+def _coach_lens(pick: ConceptPick) -> bool:
+    sources = set(pick.sources)
+    return bool(sources) and sources <= _LENS
+
+
+def _pinned(pick: ConceptPick) -> bool:
+    return pick.status == "teaching" or "conversation" in pick.sources
+
+
+def prefer_coach_lens(picks: list[ConceptPick], limit: int) -> list[ConceptPick]:
+    """Keep the selected coach's own concepts in the first screen of the list.
+
+    Recent files and shared goals can otherwise fill every visible card, so
+    switching coach would leave “What should we work on?” looking the same.
+    Questions from the chat and a concept the person chose to learn stay put.
+    """
+    ranked = list(picks)
+    view = min(_VISIBLE, limit, len(ranked))
+    lens = [pick for pick in ranked if _coach_lens(pick)]
+    need = min(_LENS_IN_VIEW, len(lens), view)
+    have = sum(1 for pick in ranked[:view] if _coach_lens(pick))
+    if have < need:
+        missing = [pick for pick in lens if pick not in ranked[:view]]
+        for pick in missing:
+            if have >= need:
+                break
+            slot = next(
+                (
+                    index
+                    for index in range(view - 1, -1, -1)
+                    if not _coach_lens(ranked[index]) and not _pinned(ranked[index])
+                ),
+                None,
+            )
+            if slot is None:
+                break
+            ranked.remove(pick)
+            ranked.insert(slot, pick)
+            have += 1
+    return ranked[:limit]
 
 
 def prompt_text(picks: list[ConceptPick], learned: list[str]) -> str:

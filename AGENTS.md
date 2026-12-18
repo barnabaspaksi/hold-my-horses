@@ -36,5 +36,6 @@ uv sync --extra anthropic       # with the Claude provider
 uv run coach serve              # web UI on http://127.0.0.1:8000
 uv run coach chat "hi"          # one-shot from the terminal
 uv run coach plugins            # list available plug-ins
+uv run coach doctor             # check config and providers
 uv run pytest && uv run ruff check .
 ```
