@@ -4,6 +4,13 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach-switch loading screen (E4-13)
+- Done: E4-13. Picking another coach in the sidebar shows a wait overlay:
+  Switching to that coach, with a spinner and a cycling line (getting ready,
+  reading your work, updating the plan and goal map). The overlay stays until
+  the plan, topics, and goal map have refreshed, so the pause is visible.
+- Next: E1-05, a local Ollama adapter.
+
 ## 2026-12-18 — Roadmap Done updates the goal
 - Fixed: pressing Done on a roadmap unit stored that unit as done, but the parent
   step and roadmap goal stayed "Not started", so the track still showed 0/3 steps.
