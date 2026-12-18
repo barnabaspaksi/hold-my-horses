@@ -37,7 +37,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-07 Study picks: name the files and notes worth studying from recent work, gaps, and goals — personas: U1,U2,U3
 - [x] E2-08 Local usage counts: coaching days and turns for the person, with no conversation text — personas: U1,U4,U5
 - [x] E2-09 Guiding star and curriculum: rough roadmap, zoomable steps, atomic units, next task balanced with recent work — personas: U1,U2,U3
-- [ ] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — UI only; backend is E2-09
+- [x] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — `/roadmap` page (roadmap.js/.css); Roadmap link in the chat header
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
