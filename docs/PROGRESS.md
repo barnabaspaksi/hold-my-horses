@@ -4,6 +4,10 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Demo notes vault (E3-08)
+- Done: E3-08. `src/coach/demo/vault` holds 100 coding notes. Each note links to 3–6 others with `[[wiki links]]`. When `COACH_NOTES` is empty and no vault is found, the coach reads this vault. Coach notes are not written into it.
+- Next: E3-04 embedding retrieval, if keyword search is not enough.
+
 ## 2026-12-18 — Check-ins, streak, and decision notes (E2-03, E2-04, E2-15)
 - Done: E2-03. An active goal is due for a check-in after `COACH_CHECKIN_DAYS` (default 7). The coach asks in the chat, and a check-in can be saved from the progress strip, the goal card, or `check-in:` in the chat.
 - Done: E2-04. The chat shows the coaching-day streak, the check-in streak, goals done, the check-in count, the average self-rating, and the trend of the last two ratings.

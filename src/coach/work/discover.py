@@ -29,8 +29,13 @@ def discover_projects(workspace: Path) -> list[Path]:
     return children or [root]
 
 
+def demo_vault() -> Path:
+    """The coding notes shipped with the coach, used when no folder is passed."""
+    return Path(__file__).resolve().parents[1] / "demo" / "vault"
+
+
 def discover_notes(notes: str, home: Path | None = None) -> list[Path]:
-    """Use COACH_NOTES when set; otherwise look for folders that contain `.obsidian`."""
+    """Use COACH_NOTES when set; otherwise a local vault, or the demo notes."""
     if notes.strip():
         found: list[Path] = []
         for item in notes.split(","):
@@ -46,7 +51,10 @@ def discover_notes(notes: str, home: Path | None = None) -> list[Path]:
             if vault not in seen:
                 seen.add(vault)
                 found.append(vault)
-    return found
+    if found:
+        return found
+    demo = demo_vault()
+    return [demo] if demo.is_dir() else []
 
 
 def _vaults_under(start: Path, depth: int) -> list[Path]:

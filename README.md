@@ -30,6 +30,8 @@ dashed green ring, and whatever the conversation is about is ringed in blue.
 DeepSeek is the coach for every discussion. It also reads the compact local
 digest and names what you are working on and which topics to discover next.
 Point it at projects and notes with `COACH_WORKSPACE` and `COACH_NOTES`.
+If `COACH_NOTES` is empty and no vault is found, the coach reads the demo
+notes in `src/coach/demo/vault`: 100 coding notes linked with `[[wiki links]]`.
 The coach remembers earlier sessions, and names a file or note worth studying.
 `uv run coach study`, `uv run coach memory`, and `uv run coach usage` print those.
 A long aim is a guiding star: `uv run coach star "FIRE"`. The curriculum path is

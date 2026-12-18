@@ -42,6 +42,7 @@ src/coach/
   decisions.py     decisions said in the chat, saved as notes (ADR 0008)
   vault_notes.py   markdown notes written at the root of the passed folder (ADR 0008)
   understanding.py roadmap items the chat shows are already known or done (ADR 0007)
+  demo/vault       100 linked coding notes, read when no notes folder is passed
   work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics
   providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)

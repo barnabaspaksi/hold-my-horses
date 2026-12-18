@@ -54,6 +54,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E3-05 Show which snippets were used in each reply (transparency) — personas: U1,U2
 - [ ] E3-06 Conversation import (chat exports, meeting notes) — personas: U3
 - [ ] E3-07 Chosen knowledge folders, with readers for PDF and Office files, an OCR switch, and secret redaction — personas: U1,U4 — asked earlier; setup work, after memory and study picks
+- [x] E3-08 Demo notes vault: 100 linked coding notes, used when no folder is passed — personas: U1,U4 — asked by Barni
 
 ## E4 Web UI — M1
 - [x] E4-01 Single-page chat with streaming replies — personas: U1,U2

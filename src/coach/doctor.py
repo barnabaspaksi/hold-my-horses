@@ -103,7 +103,7 @@ def _data_dir(settings: Settings) -> Check:
 
 def _context(settings: Settings) -> Check:
     if not settings.context_sources.strip():
-        return Check("context", True, "workspace projects and notes")
+        return Check("context", True, "workspace projects and notes, or the demo notes")
     try:
         sources = parse_context_sources(settings.context_sources)
     except (PluginError, OSError, ValueError) as exc:
