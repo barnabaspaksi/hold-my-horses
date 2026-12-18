@@ -34,6 +34,17 @@ def test_web_flow(settings, coach):
     assert "Thinking…" in page
     assert "Connecting the dots…" in page
     assert "1400" in page
+    assert 'id="coachSwitch"' in page
+    assert "SWITCHING COACH" in page
+    assert "Please wait. The new coach is getting ready." in page
+    assert "Reading your work through this coach…" in page
+    assert "Updating the plan, topics, and goal map…" in page
+    assert "showCoachSwitch" in page and "hideCoachSwitch" in page
+    assert ".coach-switch-spin" in page and "display: block" in page.split(".coach-switch-spin", 1)[1][:180]
+    switch = page.split("async function chooseCoach", 1)[1].split("const FALLBACK_TOPICS", 1)[0]
+    assert "showCoachSwitch(name)" in switch
+    assert "hideCoachSwitch()" in switch
+    assert "await Graph.load()" in switch
     stream = page.split("async function streamReply", 1)[1].split("function send", 1)[0]
     assert "revealReply" in stream
     assert "stopTyping(typing)" in stream
