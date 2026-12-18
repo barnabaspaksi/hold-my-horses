@@ -191,6 +191,11 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def usage():
         return coach.store.usage_summary()
 
+    @app.get("/roadmap", response_class=HTMLResponse)
+    def roadmap_page(request: Request):
+        """The curriculum as a path from current work to the guiding star (E4-09)."""
+        return TEMPLATES.TemplateResponse(request, "roadmap.html", {"persona": coach.persona})
+
     @app.get("/api/curriculum")
     def curriculum():
         return {"star": coach.curriculum.star(), "nodes": coach.curriculum.tree()}

@@ -4,6 +4,17 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Roadmap page (E4-09)
+- Done: E4-09. `/roadmap` shows "Now" (ideas from the plan), the roadmap goals as a
+  track that draws itself to the guiding star, and the next atomic unit with Start/Done.
+  Hovering a goal shows which current work feeds it. Clicking a goal or step zooms in
+  (View Transitions: the card morphs into the header, children fan in); Esc, Back and the
+  breadcrumb zoom out. Chat and Roadmap cross-fade. No motion with reduced-motion set.
+  First visit asks for the guiding star. Same theme variables and saved theme as the chat.
+- Fixed: `test_deepseek_without_key_falls_back_to_echo` read the developer's real `.env`.
+- Next: generated step titles repeat the goal text ("name the gap in name the role and
+  the bar"); worth a pass in `curriculum.py`.
+
 ## 2026-12-18 — Coach selector and coach picker
 - Done: the chat page keeps the left rail for Ren, Vik, and Juno, and the
   header can switch among Software coach, Business coach, and Philosopher.
