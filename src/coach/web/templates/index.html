@@ -179,6 +179,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .account-note strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 3px; }
 
 .coach-card {
+  flex-shrink: 0;
   margin: 8px 16px 0;
   padding: 8px 12px;
   border-radius: 16px;
@@ -226,6 +227,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   border-radius: 14px;
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 #plan strong { display: block; color: var(--ink); font-size: 14px; }
 #plan span {
@@ -283,7 +287,7 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
   70%, 100% { box-shadow: 0 0 0 7px transparent; }
 }
 
-#log { flex: 1; overflow-y: auto; padding: 18px 16px 10px; scroll-behavior: smooth; }
+#log { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 16px 10px; scroll-behavior: smooth; }
 .msg { margin-bottom: 18px; }
 .coach { padding-left: 14px; border-left: 2px solid var(--acc); }
 .who { font-size: 12.5px; color: var(--mute); margin-bottom: 4px; font-weight: 500; }
