@@ -1,0 +1,155 @@
+:root {
+  color-scheme: dark;
+  --bg: #101218;
+  --panel: #181c27;
+  --line: #2a3142;
+  --text: #e7e4dc;
+  --muted: #9aa3b5;
+  --amber: #e0a15a;
+  --teal: #3ecfbf;
+  --goal: #d7c27a;
+  --accent: #7aa2d6;
+  --user: #243044;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.15fr) minmax(320px, 1.2fr) minmax(260px, 0.9fr);
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: #141824;
+}
+header img { width: 40px; height: 40px; border-radius: 50%; background: #222; }
+header strong { display: block; }
+header small, .muted { color: var(--muted); }
+header .spacer { flex: 1; }
+
+.panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+.panel:last-child { border-right: 0; }
+.panel h2 {
+  margin: 0;
+  padding: 0.75rem 0.9rem 0.35rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+#graph-wrap { position: relative; flex: 1; min-height: 240px; }
+#graph { width: 100%; height: 100%; display: block; cursor: grab; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  padding: 0.45rem 0.9rem 0.7rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: 0 0 auto; }
+.swatch.recent { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.swatch.potential { background: transparent; border: 2px solid var(--teal); }
+.swatch.goal-mark { background: var(--goal); }
+
+#picked {
+  margin: 0 0.9rem 0.8rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: #121722;
+  min-height: 4.2rem;
+}
+#picked strong { display: block; }
+#picked button, button, .goal button {
+  font: inherit;
+  color: var(--text);
+  background: #243049;
+  border: 1px solid #3a4763;
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+button.primary { background: #2d4d78; border-color: #4d74a8; }
+
+.chat { background: var(--bg); }
+#log { flex: 1; overflow: auto; padding: 0.8rem 1rem; }
+.msg { margin: 0.7rem 0; white-space: pre-wrap; }
+.user { text-align: right; }
+.user span, .coach span {
+  display: inline-block;
+  max-width: 92%;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  text-align: left;
+}
+.user span { background: var(--user); }
+.coach span { background: #1b2130; border: 1px solid var(--line); }
+
+form.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.7rem;
+  border-top: 1px solid var(--line);
+  background: #141824;
+}
+form.composer label { white-space: nowrap; }
+form.composer input { flex: 1 1 7rem; min-width: 0; }
+form.composer input[type="text"], form.composer input:not([type]), #goal-title, #goal-why, .checkin input {
+  flex: 1;
+  font: inherit;
+  color: var(--text);
+  background: #0e1118;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.6rem;
+}
+
+.side { overflow: auto; overflow-x: hidden; }
+.block { padding: 0 0.9rem 0.9rem; overflow-wrap: break-word; }
+.next {
+  border: 1px solid #3d4d38;
+  background: #172016;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.75rem;
+}
+.next strong { color: #d5e7c8; }
+.stats { display: flex; gap: 0.8rem; margin: 0.55rem 0 0.2rem; color: var(--muted); font-size: 0.82rem; }
+.goal, .proposal, .taskline {
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  margin: 0.45rem 0;
+  background: #141925;
+}
+.goal.done { opacity: 0.55; }
+.row { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.taskline { font-size: 0.86rem; }
+#goal-form, .checkin { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(50vh, 1fr) auto; height: auto; min-height: 100%; }
+  .panel { border-right: 0; border-bottom: 1px solid var(--line); min-height: 320px; }
+  #graph-wrap { height: 320px; }
+}

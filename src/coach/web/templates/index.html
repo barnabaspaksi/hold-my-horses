@@ -78,6 +78,18 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#plan {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--mute);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#plan strong { display: block; color: var(--ink); font-size: 14px; }
 
 #chat {
   display: flex;
@@ -328,6 +340,7 @@ footer {
   </div>
   <div class="live"><i></i>Today’s session</div>
 </header>
+<div id="plan">Reading the local work…</div>
 <div id="log"></div>
 <footer>
   {% if browser_voice %}
@@ -510,6 +523,25 @@ function TopicRoulette({ topics, onPick }) {
   return box;
 }
 
+async function loadPlan() {
+  const planEl = $("plan");
+  if (!planEl) return;
+  try {
+    const plan = await (await fetch("/api/plan")).json();
+    const step = (plan.next_actions || [])[0];
+    const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
+    const working = plan.working_on || (step ? step.title : "No next step yet.");
+    planEl.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = working;
+    const detail = document.createElement("span");
+    detail.textContent = [step && step.why, topics && ("Next topics: " + topics), plan.changed_files + " files changed in " + plan.recent_days + " days"].filter(Boolean).join(" · ");
+    planEl.append(title, detail);
+  } catch (e) {
+    planEl.textContent = "Could not read the local work plan.";
+  }
+}
+
 const speakBox = $("speak");
 function speakSentences(buf, flush = false) {
   if (!speakBox || !speakBox.checked || !("speechSynthesis" in window)) return "";
@@ -546,6 +578,7 @@ async function streamReply(text) {
     }
     speakSentences(buf, true);
     if (window.Graph) Graph.discuss(text + " " + out.textContent);
+    loadPlan();
   } catch (e) {
     typing.remove();
     log.append(CoachMessage("Something went wrong talking to the coach."));
@@ -582,6 +615,7 @@ log.append(TopicRoulette({
   onPick: t => startChat(t.title)
 }));
 scroll();
+loadPlan();
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
 if (mic && SR) {

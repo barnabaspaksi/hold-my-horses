@@ -1,6 +1,8 @@
+from datetime import UTC, datetime
+
 from coach.coach import Coach, build_system_prompt
 from coach.context.folder import FolderSource
-from coach.domain import Goal, Snippet
+from coach.domain import Goal, PlanAction, Snippet, WorkPlan
 
 
 def test_reply_streams_and_persists(coach):
@@ -20,6 +22,22 @@ def test_system_prompt_includes_goals_and_context(coach):
     assert "Coach Ren" in prompt and "Mira" in prompt
     assert "Learn observability" in prompt
     assert 'location="app.py:1"' in prompt
+
+
+def test_system_prompt_includes_compact_plan(coach):
+    plan = WorkPlan(
+        generated_at=datetime.now(UTC),
+        recent_days=7,
+        weekly_budget=100,
+        files_seen=2,
+        files_read=2,
+        changed_files=1,
+        next_actions=[PlanAction(title="Finish the retry test", why="It is already in progress.")],
+        compact_text="Recommended next step: Finish the retry test.",
+    )
+    prompt = build_system_prompt(coach.persona, [], [], "Mira", plan)
+    assert "Finish the retry test" in prompt
+    assert "compacted from their local projects" in prompt
 
 
 def test_folder_source_finds_relevant_chunk(tmp_path):

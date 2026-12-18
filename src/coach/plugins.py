@@ -20,7 +20,11 @@ BUILTINS: dict[str, dict[str, str]] = {
     },
     "stt": {"browser": "coach.providers.voice.browser:BrowserSTT"},
     "tts": {"browser": "coach.providers.voice.browser:BrowserTTS"},
-    "context": {"folder": "coach.context.folder:FolderSource"},
+    "context": {
+        "folder": "coach.context.folder:FolderSource",
+        "git": "coach.context.git:GitSource",
+        "vault": "coach.context.vault:VaultSource",
+    },
 }
 
 
