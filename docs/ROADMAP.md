@@ -22,7 +22,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E1-01 LLMProvider interface; `echo` and `anthropic` adapters — personas: U4
 - [x] E1-02 Coaching loop: persona + goals + context snippets -> streamed reply — personas: U1,U2
 - [x] E1-03 Conversation memory: rolling summary per person stored in SQLite — personas: U1,U2,U3
-- [ ] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
+- [~] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
 - [x] E1-07 DeepSeek adapter (OpenAI-compatible, httpx, key from `.env`); default provider — personas: U4 — asked by Barni
