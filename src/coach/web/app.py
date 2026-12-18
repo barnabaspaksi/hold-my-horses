@@ -73,7 +73,12 @@ def create_app(
         return page(
             request,
             "index.html",
-            {"persona": coach.persona, "browser_voice": stt.client_side and tts.client_side},
+            {
+                "persona": coach.persona,
+                "browser_voice": stt.client_side and tts.client_side,
+                # the default "the user" is for prompts, not for a greeting
+                "user_name": "" if settings.user_name == "the user" else settings.user_name,
+            },
         )
 
     @app.get("/graph", response_class=HTMLResponse)

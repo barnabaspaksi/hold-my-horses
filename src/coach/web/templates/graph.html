@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Learning graph · Hold my horses</title>
 <link rel="icon" href="/assets/avatar">
+<script src="/static/theme-init.js"></script>
 <link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/graph.css">
 </head>
 <body>
 <div class="graph-page">
   <header class="topbar">
-    <nav class="pages" aria-label="Pages"><a href="/">Chat</a><a href="/graph" aria-current="page">Graph</a></nav>
-    <form id="add-form" class="add-form" autocomplete="off">
+    <nav class="segmented" aria-label="Pages"><a href="/">Chat</a><a href="/graph" aria-current="page">Graph</a></nav>
+    <form id="add-form" class="pill-field add-form" autocomplete="off">
       <label class="visually-hidden" for="add-input">New topic</label>
       <input id="add-input" maxlength="80" placeholder="Add a topic you want to learn, e.g. SQL joins">
-      <button class="primary" type="submit">Add topic</button>
+      <button class="primary square" type="submit">Add topic</button>
     </form>
     <p id="add-msg" class="error" role="status"></p>
-    <span id="count" class="muted"></span>
+    <span id="count" class="muted count"></span>
     <button id="fit" type="button">Fit to window</button>
+    <button type="button" id="theme-toggle" class="theme-toggle">Light mode</button>
   </header>
 
   <main class="body">
@@ -30,45 +32,59 @@
 
     <aside class="panel">
       <section id="help">
+        <div class="tile">
         <h1>Your learning graph</h1>
         <p class="muted">Each orb is something you want to learn. Lines join related topics.</p>
-        <p class="muted">Bigger, brighter orbs are topics you have studied often and recently. Study counts for less as it ages (half after 14 days), so topics you leave alone dim again.</p>
+        <p class="muted">Bigger, bolder orbs are topics you have studied often and recently. Study counts for less as it ages (half after 14 days), so topics you leave alone dim again.</p>
         <p class="muted">A dashed blue ring marks a topic the coach added that you have not opened yet.</p>
         <p class="muted">Click an orb to see it and log a session. Drag orbs to arrange them, drag the background to move around, scroll to zoom.</p>
+        </div>
         <h2>Suggested next</h2>
         <ul id="suggestions" class="list suggestions"><li class="muted">Add a few topics and log some study to get suggestions.</li></ul>
       </section>
 
       <section id="detail" hidden>
-        <h1 id="d-name"></h1>
-        <p id="d-status"></p>
-        <p id="d-meta" class="muted"></p>
-        <div class="row">
-          <button class="primary" type="button" id="log-1">Log a session</button>
-          <button type="button" id="log-3" title="Counts as three ordinary sessions">Long session</button>
+        <div class="tile topic-head">
+          <div id="d-ring"></div>
+          <div>
+            <h1 id="d-name"></h1>
+            <p id="d-status"></p>
+          </div>
+          <p id="d-meta" class="muted"></p>
+          <div class="row">
+            <button class="primary" type="button" id="log-1">Log a session</button>
+            <button type="button" id="log-3" title="Counts as three ordinary sessions">Long session</button>
+          </div>
         </div>
 
-        <h2>Note</h2>
-        <textarea id="d-note" rows="3" maxlength="2000" placeholder="Why you want to learn this, or what it covers"></textarea>
-        <div class="row"><button type="button" id="save-note">Save note</button><span id="note-msg" class="muted"></span></div>
-
-        <h2>Linked topics</h2>
-        <ul id="d-links" class="list"></ul>
-        <div class="row">
-          <label class="visually-hidden" for="link-select">Topic to link</label>
-          <select id="link-select"></select>
-          <button type="button" id="link-btn">Link</button>
+        <div class="tile">
+          <h2>Note</h2>
+          <textarea id="d-note" rows="3" maxlength="2000" placeholder="Why you want to learn this, or what it covers"></textarea>
+          <div class="row"><button type="button" id="save-note">Save note</button><span id="note-msg" class="muted"></span></div>
         </div>
-        <p id="d-error" class="error" role="status"></p>
 
-        <h2>Recent sessions</h2>
-        <ul id="d-sessions" class="list"></ul>
+        <div class="tile">
+          <h2>Linked topics</h2>
+          <ul id="d-links" class="list chips"></ul>
+          <div class="row">
+            <label class="visually-hidden" for="link-select">Topic to link</label>
+            <select id="link-select"></select>
+            <button type="button" id="link-btn">Link</button>
+          </div>
+          <p id="d-error" class="error" role="status"></p>
+        </div>
+
+        <div class="tile">
+          <h2>Recent sessions</h2>
+          <ul id="d-sessions" class="list sessions"></ul>
+        </div>
 
         <button type="button" id="delete" class="danger">Delete topic</button>
       </section>
     </aside>
   </main>
 </div>
+<script src="/static/ring.js"></script>
 <script src="/static/graph.js"></script>
 </body>
 </html>

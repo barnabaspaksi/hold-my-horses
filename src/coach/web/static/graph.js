@@ -2,7 +2,19 @@
 // Data comes from /api/graph; /api/graph/events tells us when to reload.
 "use strict";
 
+// Orbs blend from the canvas colour (weak) to the text colour (strong); both come from theme.css,
+// so light and dark mode just work.
 const PALETTE = { bg: [0x19, 0x19, 0x23], paper: [0xfb, 0xfe, 0xf9] };
+function readPalette() {
+  const css = getComputedStyle(document.documentElement);
+  const hex = (v) => { const h = v.trim().replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+  const bg = hex(css.getPropertyValue("--bg")), fg = hex(css.getPropertyValue("--fg"));
+  if (bg.some(Number.isNaN) || fg.some(Number.isNaN)) return;
+  PALETTE.bg = bg.map((b, i) => Math.round(b + (fg[i] - b) * 0.06)); // the canvas tile colour
+  PALETTE.paper = fg;
+}
+readPalette();
+document.addEventListener("themechange", () => { readPalette(); draw(); });
 const ORB_MIN_R = 9, ORB_MAX_R = 30;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
@@ -278,8 +290,11 @@ async function loadSuggestions() {
   ul.replaceChildren();
   for (const s of items) {
     const li = document.createElement("li");
+    li.className = "tile";
     li.tabIndex = 0;
-    li.append(Object.assign(document.createElement("span"), { textContent: s.name }),
+    li.append(strengthRing(s.level),
+      Object.assign(document.createElement("span"), { className: "name", textContent: s.name }),
+      Object.assign(document.createElement("span"), { className: "status", textContent: `${s.status} · strength ${Math.round(s.level * 100)}%` }),
       Object.assign(document.createElement("span"), { className: "why", textContent: s.reason }));
     li.addEventListener("click", () => select(s.topic_id, true));
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") select(s.topic_id, true); });
@@ -297,6 +312,7 @@ async function fillPanel() {
   try { d = await api(`/api/graph/topics/${id}`); } catch { return; }
   if (state.selected !== id) return;
   const t = d.topic, n = t.session_count;
+  $("d-ring").replaceChildren(strengthRing(t.level, 46));
   $("d-name").textContent = t.name;
   $("d-status").replaceChildren(Object.assign(document.createElement("b"), { textContent: t.status }),
     ` · strength ${Math.round(t.level * 100)}%`);
@@ -308,9 +324,13 @@ async function fillPanel() {
   links.replaceChildren();
   for (const nb of d.neighbors) {
     const li = document.createElement("li");
-    li.className = "link";
+    li.className = "chip";
     li.tabIndex = 0;
-    li.textContent = `${nb.name} — ${nb.status}`;
+    li.title = `${nb.status} · strength ${Math.round(nb.level * 100)}%`;
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    dot.style.background = mix(0.12 + 0.88 * nb.level);
+    li.append(dot, nb.name, Object.assign(document.createElement("small"), { textContent: nb.status }));
     li.addEventListener("click", () => select(nb.id, true));
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") select(nb.id, true); });
     links.append(li);

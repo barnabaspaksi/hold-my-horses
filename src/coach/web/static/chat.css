@@ -1,52 +1,64 @@
-/* Chat page. Palette and base elements come from theme.css. */
+/* Chat page. Palette, tiles, pills and the top bar come from theme.css. */
 .chat-page { display: flex; flex-direction: column; height: 100vh; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; }
-.who { display: flex; flex-direction: column; line-height: 1.25; }
-.who .muted { font-size: 12px; }
-.body { display: flex; flex: 1; min-height: 0; }
+.body { display: flex; flex: 1; min-height: 0; gap: 16px; padding: 0 20px 20px; }
 .chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.log { flex: 1; overflow-y: auto; padding: 20px 24px; }
-.log > * { max-width: 46rem; margin-left: auto; margin-right: auto; }
-.hint a, .note a { color: var(--paper); }
-.msg { margin: 12px auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg .who-said { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
-.msg.user .text { color: var(--paper); }
-.msg.coach .text { color: color-mix(in srgb, var(--paper) 88%, var(--bg)); }
-.msg.error .text { color: var(--danger); }
-.note { margin: 8px auto; padding-left: 12px; color: var(--muted); font-size: 13px; }
-.note::before { content: "Graph: "; font-weight: 600; }
-.composer {
-  display: flex; gap: 8px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line);
-}
-.composer input#text { flex: 1; }
-.composer .speak { display: flex; gap: 4px; align-items: center; color: var(--muted); white-space: nowrap; }
-.composer .speak input { width: auto; }
-#mic[aria-pressed="true"] { border-color: var(--accent); }
+.log { flex: 1; overflow-y: auto; padding: 8px 4px 16px; }
+.log > * { max-width: 48rem; margin-left: auto; margin-right: auto; }
 
-.panel { width: 320px; flex: none; border-left: 1px solid var(--line); overflow-y: auto; padding: 20px; }
-.goals li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.greeting { display: flex; gap: 14px; align-items: center; margin-top: 12px; margin-bottom: 20px; }
+.greeting h1 { font-size: 28px; margin: 0; }
+.greeting p { margin: 2px 0 0; font-size: 15px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; }
+
+.msg { display: flex; flex-direction: column; margin: 14px auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg .who-said { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.msg.user { align-items: flex-end; }
+.msg.user .text { background: var(--tile); border-radius: var(--r-tile); padding: 10px 14px; max-width: 80%; }
+.msg.coach .text { line-height: 1.55; }
+.msg.pending .text { color: var(--muted); }
+.msg.error .text { color: var(--danger); }
+.note {
+  display: flex; gap: 8px; align-items: center; width: fit-content; margin: 8px auto 8px 0;
+  background: var(--tile); border-radius: var(--r-pill); padding: 5px 14px; font-size: 13px; color: var(--muted);
+}
+.log > .note { margin-left: max(0px, calc((100% - 48rem) / 2)); }
+.note b { color: var(--fg); font-weight: 600; }
+
+.dock { max-width: 48rem; width: 100%; margin: 0 auto; }
+.suggest h2 { margin: 0 0 8px; }
+.suggest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.suggest-tile {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center;
+  text-align: left; border-radius: var(--r-tile); padding: 12px 14px; background: var(--tile);
+}
+.suggest-tile .ring-meter { grid-row: span 2; }
+.suggest-tile .name { font-weight: 600; }
+.suggest-tile .status { font-size: 12px; color: var(--muted); }
+.suggest-tile .why { grid-column: 1 / -1; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.composer input#text { background: var(--tile); }
+.speak { display: inline-flex; gap: 6px; align-items: center; margin: 8px 0 0 16px; font-size: 13px; }
+.speak input { width: auto; }
+#mic[aria-pressed="true"] { outline: 2px solid var(--accent); }
+
+.panel { width: 330px; flex: none; overflow-y: auto; padding-top: 4px; }
+.panel-title { margin-top: 4px; }
+.goals { display: grid; gap: 10px; }
+.goals > li.tile { padding: 14px 16px; }
 .goals .title { font-weight: 600; overflow-wrap: anywhere; }
-.goals .meta { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-.goals .row { margin: 6px 0 0; flex-wrap: wrap; }
-.goals .row button { padding: 3px 9px; font-size: 13px; }
-.checkin { display: grid; gap: 6px; margin-top: 8px; }
+.goals .meta { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.goals .row { margin: 10px 0 0; flex-wrap: wrap; gap: 6px; }
+.goals .row button { padding: 5px 12px; font-size: 13px; background: var(--tile-2); border-radius: var(--r-pill); }
+.goals .row button:hover { background: var(--pressed); }
+.goals > li.muted { padding: 4px 2px; }
+.checkin { display: grid; gap: 8px; margin-top: 10px; }
+.checkin input, .checkin select { background: var(--tile-2); }
 .checkin .row { margin: 0; }
 .checkin select { width: auto; flex: none; }
-.goal-form { display: grid; gap: 8px; margin-top: 4px; }
+.goal-form { display: grid; gap: 8px; margin-top: 10px; }
+.goal-form h2 { margin: 0; }
+.goal-form input { background: var(--tile-2); }
 .goal-form button { justify-self: start; }
-.done-goals { margin-top: 18px; color: var(--muted); }
-.done-goals summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.done-goals { margin-top: 16px; color: var(--muted); }
+.done-goals summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px 2px; }
+.done-goals .goals { margin-top: 8px; }
 .done-goals .title { font-weight: 400; color: var(--muted); }
-
-.msg.pending .text { color: var(--muted); }
-.suggest { padding: 10px 24px 0; border-top: 1px solid var(--line); }
-.suggest h2 { margin: 0 0 6px; }
-.suggest-list { display: flex; gap: 8px; flex-wrap: wrap; }
-.suggest-list button {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  max-width: 280px; text-align: left; padding: 6px 10px;
-}
-.suggest-list .name { font-weight: 600; }
-.suggest-list .why { color: var(--muted); font-size: 12px; line-height: 1.35; }
-.composer { border-top: none; }
-.suggest[hidden] + .composer { border-top: 1px solid var(--line); }

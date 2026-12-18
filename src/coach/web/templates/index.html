@@ -5,47 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ persona.name }} · Hold my horses</title>
 <link rel="icon" href="/assets/avatar">
+<script src="/static/theme-init.js"></script>
 <link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/chat.css">
 </head>
 <body>
 <div class="chat-page">
   <header class="topbar">
-    <nav class="pages" aria-label="Pages"><a href="/" aria-current="page">Chat</a><a href="/graph">Graph</a></nav>
-    <img class="avatar" src="/assets/avatar" alt="">
-    <div class="who"><strong>{{ persona.name }}</strong><span class="muted">Coach for a {{ persona.job }}</span></div>
+    <nav class="segmented" aria-label="Pages"><a href="/" aria-current="page">Chat</a><a href="/graph">Graph</a></nav>
+    <button type="button" id="theme-toggle" class="theme-toggle">Light mode</button>
   </header>
 
   <main class="body">
     <section class="chat" aria-label="Conversation">
       <div id="log" class="log" aria-live="polite">
-        <p id="empty" class="muted hint">Tell {{ persona.name }} what you are working on, or what you want to learn. Topics you want to learn appear on the <a href="/graph">graph</a>.</p>
+        <div class="greeting">
+          <img class="avatar" src="/assets/avatar" alt="">
+          <div>
+            <h1>Hello{% if user_name %}, {{ user_name }}{% endif %}</h1>
+            <p class="muted">{{ persona.name }} here. What do you want to learn today?</p>
+          </div>
+        </div>
       </div>
-      <section id="suggest" class="suggest" aria-label="Suggested next" hidden>
-        <h2>Suggested next, from your graph</h2>
-        <div id="suggest-list" class="suggest-list"></div>
-      </section>
-      <form id="chat-form" class="composer" autocomplete="off">
-        <label class="visually-hidden" for="text">Message</label>
-        <input id="text" placeholder="What are you working on?" autofocus>
+
+      <div class="dock">
+        <section id="suggest" class="suggest" aria-label="Suggested next" hidden>
+          <h2>Suggested next, from your graph</h2>
+          <div id="suggest-list" class="suggest-list"></div>
+        </section>
+        <form id="chat-form" class="pill-field composer" autocomplete="off">
+          <label class="visually-hidden" for="text">Message</label>
+          <input id="text" placeholder="Ask {{ persona.name }}, or say what you want to learn" autofocus>
+          {% if browser_voice %}
+          <button type="button" id="mic" class="square" title="Hold to talk">Hold to talk</button>
+          {% endif %}
+          <button class="primary square" type="submit" id="send">Send</button>
+        </form>
         {% if browser_voice %}
-        <button type="button" id="mic" title="Hold to talk">Hold to talk</button>
-        <label class="speak"><input type="checkbox" id="speak"> Read aloud</label>
+        <label class="speak muted"><input type="checkbox" id="speak"> Read replies aloud</label>
         {% endif %}
-        <button class="primary" type="submit" id="send">Send</button>
-      </form>
+      </div>
     </section>
 
     <aside class="panel" aria-label="Goals">
-      <h1>Goals</h1>
+      <h2 class="panel-title">Goals</h2>
       <ul id="goals" class="list goals"></ul>
-      <form id="goal-form" class="goal-form" autocomplete="off">
+      <form id="goal-form" class="tile goal-form" autocomplete="off">
         <h2>New goal</h2>
         <label class="visually-hidden" for="goal-title">Goal</label>
         <input id="goal-title" maxlength="200" placeholder="e.g. Learn SQL window functions">
         <label class="visually-hidden" for="goal-why">Why</label>
         <input id="goal-why" maxlength="500" placeholder="Why it matters (optional)">
-        <button type="submit">Add goal</button>
+        <button type="submit" class="primary">Add goal</button>
         <p id="goal-msg" class="error" role="status"></p>
       </form>
       <details class="done-goals">
@@ -55,6 +66,7 @@
     </aside>
   </main>
 </div>
+<script src="/static/ring.js"></script>
 <script src="/static/chat.js"></script>
 </body>
 </html>

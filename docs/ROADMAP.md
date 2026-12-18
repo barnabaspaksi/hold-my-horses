@@ -52,6 +52,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
 - [x] E4-06 Learning graph page (/graph): topics as orbs, links, live updates when the coach adds a topic — personas: U1,U2,U3
 - [x] E4-08 Chat and graph pages linked, one shared look (theme.css), no inline script so both run under a strict CSP; chat shows earlier turns after reload — personas: U1,U2
+- [x] E4-09 Visual refresh: rounded tiles, pill fields, segmented Chat/Graph switch, strength rings, light/dark switch (the two palette colours swapped) — personas: U1,U2,U3
 - [ ] E4-07 Desktop app window (pywebview) around the web UI instead of a browser tab — personas: U1,U2 — wish from the graph side, not decided
 
 ## E5 Voice — M2

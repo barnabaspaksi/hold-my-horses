@@ -20,6 +20,7 @@ class Suggestion(BaseModel):
     topic_id: int
     name: str
     status: TopicStatus
+    level: float  # 0..1, for the strength ring
     reason: str  # one short sentence, shown in the chat
     score: float
 
@@ -67,7 +68,14 @@ def suggest(graph: LearningGraph, limit: int = 3, current: datetime | None = Non
             when = "today" if days == 0 else "yesterday" if days == 1 else f"{days} days ago"
             reason = f"You are building this up; last session {when}."
         out.append(
-            Suggestion(topic_id=t.id, name=t.name, status=t.status, reason=reason, score=round(score, 3))
+            Suggestion(
+                topic_id=t.id,
+                name=t.name,
+                status=t.status,
+                level=t.level,
+                reason=reason,
+                score=round(score, 3),
+            )
         )
 
     out.sort(key=lambda s: (-s.score, s.name.lower()))

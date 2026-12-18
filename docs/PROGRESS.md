@@ -4,6 +4,12 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Visual refresh (E4-09)
+- Both pages: soft rounded tiles (no shadows), pill inputs with a square action button,
+  a segmented Chat/Graph switch, strength rings next to status words, and a light/dark
+  switch saved in the browser. Light mode swaps #191923 and #FBFEF9; #0E79B2 stays the
+  accent. The chat greets the user (COACH_USER_NAME) and shows suggestions as tiles.
+
 ## 2026-12-18 — Coach uses the graph; chat page refresh
 - Done: E1-07 (ADR 0003), E2-07, E4-02, E4-08. Saying "I want to learn X" in the chat adds X
   to the graph (echo fakes it offline; anthropic runs a real tool loop). The chat shows a

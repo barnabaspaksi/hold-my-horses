@@ -28,7 +28,6 @@ function el(tag, props = {}, ...children) {
 function scrollDown() { log.scrollTop = log.scrollHeight; }
 
 function addMessage(kind, label, text = "") {
-  $("empty")?.remove();
   const body = el("span", { className: "text", textContent: text });
   log.append(el("div", { className: `msg ${kind}` }, el("span", { className: "who-said", textContent: label }), body));
   scrollDown();
@@ -37,7 +36,7 @@ function addMessage(kind, label, text = "") {
 
 // ---- chat -----------------------------------------------------------------
 
-const COACH = document.querySelector(".who strong")?.textContent || "Coach";
+const COACH = (document.title.split(" · ")[0] || "Coach").trim();
 let sending = false;
 
 async function send(text) {
@@ -81,6 +80,7 @@ async function send(text) {
 async function loadHistory() {
   const msgs = await api("/api/messages?limit=30");
   for (const m of msgs) addMessage(m.role === "user" ? "user" : "coach", m.role === "user" ? "You" : COACH, m.content);
+  requestAnimationFrame(scrollDown); // after layout, so the latest message is in view
 }
 
 // ---- suggested next topics (worked out from the learning graph) ------------
@@ -91,8 +91,10 @@ async function loadSuggestions() {
   const list = $("suggest-list");
   list.replaceChildren();
   for (const s of items) {
-    const b = el("button", { type: "button", title: `Ask ${COACH} about ${s.name}` },
+    const b = el("button", { type: "button", className: "suggest-tile", title: `Ask ${COACH} about ${s.name}` },
+      strengthRing(s.level),
       el("span", { className: "name", textContent: s.name }),
+      el("span", { className: "status", textContent: `${s.status} · strength ${Math.round(s.level * 100)}%` }),
       el("span", { className: "why", textContent: s.reason }));
     b.addEventListener("click", () => send(`Let's work on ${s.name}. Where should I start?`));
     list.append(b);
@@ -153,7 +155,7 @@ async function loadGoals() {
 }
 
 async function goalItem(g) {
-  const li = el("li", {}, el("div", { className: "title", textContent: g.title }));
+  const li = el("li", { className: "tile" }, el("div", { className: "title", textContent: g.title }));
   if (g.why) li.append(el("span", { className: "meta", textContent: g.why }));
   const checkins = await api(`/api/goals/${g.id}/checkins`).catch(() => []);
   const last = checkins.at(-1);
@@ -225,9 +227,8 @@ events.onmessage = async (e) => {
   if (ev.source !== "chat" || !["topic_added", "session_logged"].includes(ev.kind)) return;
   let name = "a topic";
   try { name = `"${(await api(`/api/graph/topics/${ev.topic_id}`)).topic.name}"`; } catch { /* deleted already */ }
-  const text = ev.kind === "topic_added" ? `added ${name} to your learning graph. ` : `logged a study session for ${name}. `;
-  $("empty")?.remove();
-  log.append(el("p", { className: "note" }, text, el("a", { href: "/graph", textContent: "Open graph" })));
+  const text = ev.kind === "topic_added" ? `Added ${name} to your graph.` : `Logged a session for ${name}.`;
+  log.append(el("p", { className: "note" }, el("b", { textContent: "Graph" }), text, el("a", { href: "/graph", textContent: "Open" })));
   scrollDown();
   loadSuggestions();
 };
