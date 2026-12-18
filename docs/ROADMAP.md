@@ -61,6 +61,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E4-07 Goal map potential v2: let the LLM rank potential from goals, check-ins and recent diffs, and explain it in the card — personas: U1,U2,U3
 - [x] E4-08 SpaceX liquid-glass chat: dark base `#0a0a0f`, header theme toggle saved in localStorage, star topic icons — personas: U1,U2 — asked by Denys; keep streaming chat, hold-to-talk, goal map, and work plan
 - [x] E4-10 Smoother "What should we work on?" selector: real top 12 concepts, about six in view, no per-frame layout reads, coaching strip for goal proposals, the concept being learned and roadmap changes — personas: U1,U2 — asked by Barni
+- [x] E4-11 Sidebar picks the live coaches and replaces the header dropdown — personas: U1,U2 — asked by Barni; Vik and Juno stay planned until their packs exist
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

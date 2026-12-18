@@ -4,6 +4,13 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Sidebar coach picker (E4-11)
+- Done: the left rail lists Ren, Software, Business, and Philosopher. Clicking
+  one switches the coach, the plan, and the concept list, the same way the
+  header dropdown did. The dropdown is gone. Vik and Juno stay planned; their
+  sidebar buttons locked the chat and did not switch coach.
+- Next: E1-05, a local Ollama adapter.
+
 ## 2026-12-18 — One next step (E1-04)
 - Done: E1-04. The coaching prompt asks every reply to end with one line that
   starts with `Next step:`. If the model stops without that line, the coach
