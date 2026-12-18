@@ -24,6 +24,9 @@ def test_web_flow(settings, coach):
     assert 'id="zoomIn"' in page and 'id="zoomOut"' in page and 'id="zoomLevel"' in page
     assert 'aria-label="Map zoom"' in page
     assert "zoomAt(" in page and "startPinch" in page and "ZOOM_MAX" in page
+    assert "revealFocus(" in page and "/api/map/focus" in page
+    assert "Mini steps to reach this goal" in page
+    assert "zoomCluster(" in page
     assert 'id="coachList"' in page
     assert "Coaches" in page
     assert "Coach Vik" not in page and "Coach Juno" not in page

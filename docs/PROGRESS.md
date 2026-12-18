@@ -4,6 +4,13 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Map click zoom and mini steps (E4-16)
+- Done: E4-16. Clicking a goal or task circle on the chat goal map zooms onto
+  that circle and lists the unfinished mini steps still needed to reach the goal.
+  Those steps also appear as extra circles around the goal. Fit, +, −, pan,
+  lit completed items, Done, and chat stay as they were.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
 ## 2026-12-18 — Personalized roadmap, done from the chat (E2-13, E2-14, E4-15)
 - Done: E2-13. With a real model, the star's stretches and each stretch's steps and units
   are written for the person (one call per stretch, units come with their steps). The

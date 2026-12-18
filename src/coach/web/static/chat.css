@@ -481,11 +481,15 @@ a { color: inherit; }
   color: var(--secondary);
 }
 #legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
-#card { right: 16px; bottom: 16px; width: min(22rem, calc(100% - 32px)); display: none; }
+#card { right: 16px; bottom: 16px; width: min(22rem, calc(100% - 32px)); display: none; max-height: min(70dvh, 32rem); overflow: auto; }
 #card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
 #card .meta { color: var(--secondary); font-size: 12px; }
 #card .bar { height: 4px; border-radius: 4px; background: var(--raised); margin: 4px 0 8px; overflow: hidden; }
 #card .bar b { display: block; height: 100%; }
+#card .steps { margin: 8px 0 0; }
+#card .steps ol { margin: 4px 0 0; padding-left: 1.2rem; }
+#card .steps li { margin: 2px 0; }
+#card .steps li.next { font-weight: 600; }
 #card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 #card form { margin-top: 8px; display: flex; gap: 8px; }
 #card form input { flex: 1; min-width: 0; }
