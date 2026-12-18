@@ -8,7 +8,9 @@ def test_web_flow(settings, coach):
     assert client.get("/health").json()["llm"] == "echo"
     page = client.get("/").text
     assert "Coach Ren" in page
-    assert 'id="persona"' in page
+    assert 'id="persona"' not in page
+    assert 'data-id="software-coach"' in page and 'data-id="business-coach"' in page
+    assert 'data-id="philosopher"' in page and 'data-id="generalist-dev"' in page
     assert "Software coach" in page and "Business coach" in page and "Philosopher" in page
     assert "/assets/avatar" in page
     assert 'id="mic"' in page
@@ -20,8 +22,8 @@ def test_web_flow(settings, coach):
     assert 'id="graph"' in page and 'id="plan"' in page
     assert 'id="coachList"' in page
     assert "YOUR COACHES" in page
-    assert "Coach Vik" in page and "Coach Juno" in page
-    assert 'data-id="sparring"' in page and 'data-id="onboarding"' in page
+    assert "Coach Vik" not in page and "Coach Juno" not in page
+    assert 'data-id="sparring"' not in page and 'data-id="onboarding"' not in page
     assert "CURRENT COACH" in page
     assert "#0a0a0f" in page
     assert 'id="theme"' in page
