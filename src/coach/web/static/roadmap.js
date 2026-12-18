@@ -294,7 +294,7 @@ function drawRail(wrap, currentIndex) {
   }
 }
 
-// hovering a goal shows which current work feeds it
+// hovering a goal marks which current work feeds it (no drawn links: they made hovering laggy)
 function showLinks(goalId) {
   const journey = stage.querySelector(".journey");
   if (!journey) return;
@@ -303,29 +303,12 @@ function showLinks(goalId) {
     .map((e) => e.source));
   if (!sources.size) return;
   journey.classList.add("linking");
-  const target = journey.querySelector(`[data-node="${goalId}"] .num`).getBoundingClientRect();
-  const box = journey.getBoundingClientRect();
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", "links");
-  for (const card of journey.querySelectorAll(".idea")) {
-    if (!sources.has(card.dataset.idea)) continue;
-    card.classList.add("lit");
-    const r = card.getBoundingClientRect();
-    const x1 = r.right - box.left, y1 = r.top - box.top + r.height / 2;
-    const x2 = target.left - box.left, y2 = target.top - box.top + target.height / 2;
-    const p = document.createElementNS(SVG, "path");
-    const mid = (x1 + x2) / 2;
-    p.setAttribute("d", `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`);
-    svg.append(p);
-  }
-  journey.style.position = "relative";
-  journey.append(svg);
+  for (const card of journey.querySelectorAll(".idea")) card.classList.toggle("lit", sources.has(card.dataset.idea));
 }
 function hideLinks() {
   const journey = stage.querySelector(".journey");
   if (!journey) return;
   journey.classList.remove("linking");
-  journey.querySelector(".links")?.remove();
   journey.querySelectorAll(".idea.lit").forEach((c) => c.classList.remove("lit"));
 }
 

@@ -1411,15 +1411,15 @@ const Graph = (() => {
 
     for (const n of nodes) {
       const r = radius(n), base = dim(n) ? 0.15 : 1;
-      if (n.heat > 0.05) { // changed recently: warm glow, pulsing when very recent
-        const R = r + 6 + 14 * n.heat, pulse = n.heat > 0.6 ? 0.15 * Math.sin(time * 3) : 0;
+      if (n.heat > 0.05) { // changed recently: warm glow, stronger when very recent
+        const R = r + 6 + 14 * n.heat, pulse = 0; // static: animation here made the map feel laggy
         const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
         g.addColorStop(0, HEAT); g.addColorStop(1, "transparent");
         ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
       }
       if (n.status === "done") { // finished work lights up and stays lit after reload
-        const R = r + 10, pulse = 0.12 * Math.sin(time * 2.2);
+        const R = r + 10, pulse = 0;
         const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
         g.addColorStop(0, DONE); g.addColorStop(1, "transparent");
         ctx.globalAlpha = base * (0.45 + pulse);
@@ -1430,15 +1430,15 @@ const Graph = (() => {
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
       if (n.status === "done") { ctx.strokeStyle = DONE; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
       if (n.heat > 0.05) { ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
-      if (n.top_potential || n.potential > 0.7) { // potential: rotating dashed green ring
+      if (n.top_potential || n.potential > 0.7) { // potential: static dashed green ring
         ctx.strokeStyle = POT; ctx.lineWidth = (n.top_potential ? 2.5 : 1.2) / view.k;
-        ctx.setLineDash([5 / view.k, 4 / view.k]); ctx.lineDashOffset = -time * 12 / view.k;
+        ctx.setLineDash([5 / view.k, 4 / view.k]); ctx.lineDashOffset = 0;
         ctx.beginPath(); ctx.arc(n.x, n.y, r + (n.top_potential ? 7 : 4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
         if (n.top_potential) { ctx.fillStyle = POT; ctx.font = `${12 / view.k}px system-ui`; ctx.fillText("✦", n.x + r + 5, n.y - r - 3); }
       }
       if (discussed.has(n.id) || n === selected) { // what the conversation is about right now
         ctx.strokeStyle = ACCENT; ctx.lineWidth = 3 / view.k;
-        ctx.beginPath(); ctx.arc(n.x, n.y, r + 11 + Math.sin(time * 2.5) * 1.5, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(n.x, n.y, r + 11, 0, 7); ctx.stroke();
       }
     }
 
