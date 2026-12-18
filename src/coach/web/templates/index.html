@@ -4,71 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ persona.name }} · Hold my horses</title>
-<style>
-  :root { color-scheme: light dark; --accent: #3b6ea5; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; }
-  header { display: flex; gap: .75rem; align-items: center; }
-  header img { width: 48px; height: 48px; border-radius: 50%; }
-  #log { min-height: 50vh; }
-  .msg { margin: .75rem 0; white-space: pre-wrap; }
-  .user { text-align: right; }
-  .user span { background: color-mix(in srgb, var(--accent) 15%, transparent); padding: .4rem .7rem; border-radius: .6rem; display: inline-block; }
-  form { display: flex; gap: .5rem; position: sticky; bottom: 0; padding: .5rem 0; background: Canvas; }
-  input { flex: 1; padding: .6rem; font: inherit; }
-  button { padding: .6rem .9rem; font: inherit; }
-</style>
+<link rel="icon" href="/assets/avatar">
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/chat.css">
 </head>
 <body>
-<header>
-  <img src="/assets/avatar" alt="">
-  <div><strong>{{ persona.name }}</strong><br><small>Coach for a {{ persona.job }}</small></div>
-</header>
-<div id="log"></div>
-<form id="f">
-  <input id="t" autocomplete="off" placeholder="What are you working on?" autofocus>
-  {% if browser_voice %}<button type="button" id="mic" title="Hold to talk">🎤</button>
-  <label><input type="checkbox" id="speak"> Read aloud</label>{% endif %}
-  <button>Send</button>
-</form>
-<script>
-const log = document.getElementById("log"), f = document.getElementById("f"), t = document.getElementById("t");
-function add(cls, text) {
-  const d = document.createElement("div"); d.className = "msg " + cls;
-  const s = document.createElement("span"); s.textContent = text; d.append(s); log.append(d);
-  window.scrollTo(0, document.body.scrollHeight); return s;
-}
-async function send(text) {
-  add("user", text);
-  const out = add("coach", "");
-  const res = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
-  const reader = res.body.getReader(), dec = new TextDecoder();
-  let buf = "";
-  for (;;) {
-    const {done, value} = await reader.read(); if (done) break;
-    const chunk = dec.decode(value, {stream: true}); out.textContent += chunk; buf += chunk;
-    buf = speakSentences(buf);
-  }
-  speakSentences(buf, true);
-}
-f.onsubmit = e => { e.preventDefault(); const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
+<div class="chat-page">
+  <header class="topbar">
+    <nav class="pages" aria-label="Pages"><a href="/" aria-current="page">Chat</a><a href="/graph">Graph</a></nav>
+    <img class="avatar" src="/assets/avatar" alt="">
+    <div class="who"><strong>{{ persona.name }}</strong><span class="muted">Coach for a {{ persona.job }}</span></div>
+  </header>
 
-// Browser voice provider (Web Speech API): speak each finished sentence as it streams in.
-const speakBox = document.getElementById("speak");
-function speakSentences(buf, flush = false) {
-  if (!speakBox || !speakBox.checked || !("speechSynthesis" in window)) return "";
-  const parts = buf.split(/(?<=[.!?])\s+/);
-  const rest = flush ? "" : parts.pop();
-  for (const p of parts) if (p.trim()) speechSynthesis.speak(new SpeechSynthesisUtterance(p));
-  return rest;
-}
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById("mic");
-if (mic && SR) {
-  const rec = new SR(); rec.interimResults = true; rec.lang = navigator.language;
-  rec.onresult = e => { t.value = Array.from(e.results).map(r => r[0].transcript).join(""); };
-  rec.onend = () => { const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
-  mic.onpointerdown = () => { speechSynthesis.cancel(); rec.start(); };
-  mic.onpointerup = () => rec.stop();
-} else if (mic) { mic.disabled = true; mic.title = "Speech recognition is not available in this browser"; }
-</script>
+  <main class="body">
+    <section class="chat" aria-label="Conversation">
+      <div id="log" class="log" aria-live="polite">
+        <p id="empty" class="muted hint">Tell {{ persona.name }} what you are working on, or what you want to learn. Topics you want to learn appear on the <a href="/graph">graph</a>.</p>
+      </div>
+      <section id="suggest" class="suggest" aria-label="Suggested next" hidden>
+        <h2>Suggested next, from your graph</h2>
+        <div id="suggest-list" class="suggest-list"></div>
+      </section>
+      <form id="chat-form" class="composer" autocomplete="off">
+        <label class="visually-hidden" for="text">Message</label>
+        <input id="text" placeholder="What are you working on?" autofocus>
+        {% if browser_voice %}
+        <button type="button" id="mic" title="Hold to talk">Hold to talk</button>
+        <label class="speak"><input type="checkbox" id="speak"> Read aloud</label>
+        {% endif %}
+        <button class="primary" type="submit" id="send">Send</button>
+      </form>
+    </section>
+
+    <aside class="panel" aria-label="Goals">
+      <h1>Goals</h1>
+      <ul id="goals" class="list goals"></ul>
+      <form id="goal-form" class="goal-form" autocomplete="off">
+        <h2>New goal</h2>
+        <label class="visually-hidden" for="goal-title">Goal</label>
+        <input id="goal-title" maxlength="200" placeholder="e.g. Learn SQL window functions">
+        <label class="visually-hidden" for="goal-why">Why</label>
+        <input id="goal-why" maxlength="500" placeholder="Why it matters (optional)">
+        <button type="submit">Add goal</button>
+        <p id="goal-msg" class="error" role="status"></p>
+      </form>
+      <details class="done-goals">
+        <summary>Done and dropped</summary>
+        <ul id="old-goals" class="list goals"></ul>
+      </details>
+    </aside>
+  </main>
+</div>
+<script src="/static/chat.js"></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 from coach.domain import Topic, now
+from coach.graph.suggest import suggest
 from coach.store import GraphError, GraphStore
 
 SOURCE = "chat"
@@ -77,8 +78,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "get_learning_graph",
         "description": (
             "Read the person's learning graph: every topic with its status (Not started, "
-            "Building, Strong, Fading), session count, days since last study, and links. Use it "
-            "to suggest what to learn or revisit next."
+            "Building, Strong, Fading), session count, days since last study, links, and "
+            "suggested_next (ranked from the graph). Use it to suggest what to learn or revisit next."
         ),
         "input_schema": {"type": "object", "properties": {}},
     },
@@ -157,6 +158,7 @@ def handle(store: GraphStore, name: str, arguments: dict[str, Any] | None) -> di
                 "ok": True,
                 "topics": [_topic_json(t, current) for t in g.topics],
                 "links": [[names[a], names[b]] for a, b in g.links],
+                "suggested_next": [{"topic": x.name, "why": x.reason} for x in suggest(g, current=current)],
             }
 
         return {"ok": False, "error": f"Unknown tool: {name}"}

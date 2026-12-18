@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from coach.domain import LearningGraph, StudySession, Topic, TopicDetail
+from coach.graph.suggest import Suggestion, suggest
 from coach.store import GraphError, GraphStore
 
 router = APIRouter(prefix="/api/graph")
@@ -62,6 +63,12 @@ Store = Annotated[GraphStore, Depends(get_store)]
 @router.get("")
 def read_graph(store: Store) -> LearningGraph:
     return store.graph()
+
+
+@router.get("/suggestions")
+def suggestions(store: Store, limit: int = 3) -> list[Suggestion]:
+    """What to learn next, worked out from the graph (Fading near Strong, next steps, streaks)."""
+    return suggest(store.graph(), limit=max(1, min(limit, 10)))
 
 
 @router.get("/topics/{topic_id}")

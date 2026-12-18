@@ -4,6 +4,16 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach uses the graph; chat page refresh
+- Done: E1-07 (ADR 0003), E2-07, E4-02, E4-08. Saying "I want to learn X" in the chat adds X
+  to the graph (echo fakes it offline; anthropic runs a real tool loop). The chat shows a
+  note when the coach changes the graph, suggests next topics from the graph, lists goals
+  with check-ins, and shows earlier turns after a reload. Both pages share theme.css.
+- Goal and chat endpoints now validate input (empty/too long text, rating 1-5, unknown
+  goal -> 404); new `GET /api/goals/{id}/checkins`, `GET /api/messages`,
+  `GET /api/graph/suggestions`.
+- Next: E2-05 (blend context + goals into suggestions), E4-07 if the team wants a window.
+
 ## 2026-12-18 — Learning graph page
 - Done: E2-06, E4-06. `/graph` shows what the user wants to learn as orbs; related
   topics are linked; topics studied often and recently grow bigger and brighter, old

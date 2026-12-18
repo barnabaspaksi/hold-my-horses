@@ -18,7 +18,7 @@ def test_graph_page(client):
     assert "script-src 'self'" in r.headers["content-security-policy"]
     assert client.get("/static/graph.js").status_code == 200
     assert client.get("/static/graph.css").status_code == 200
-    assert "content-security-policy" not in client.get("/").headers  # chat page keeps its inline script
+    assert client.get("/static/theme.css").status_code == 200
 
 
 def test_graph_api_flow(client):

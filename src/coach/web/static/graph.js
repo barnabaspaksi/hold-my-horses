@@ -172,7 +172,8 @@ function draw() {
     ring.classList.toggle("new", isNew && !isSel);
     text.textContent = t.name.length > 28 ? t.name.slice(0, 27) + "…" : t.name;
     text.setAttribute("y", r + 6);
-    text.style.fontSize = `${12 + 3 * t.level}px`;
+    drawPositions.lastScale = null; // re-apply label size on the next draw
+    text.dataset.size = 12 + 3 * t.level;
     const n = t.session_count;
     title.textContent = `${t.name}\n${t.status} · ${n} session${n === 1 ? "" : "s"}`;
     g.setAttribute("aria-label", `${t.name}, ${t.status}`);
@@ -204,6 +205,15 @@ function drawPositions() {
   }
   const v = state.view;
   world.setAttribute("transform", `translate(${v.x},${v.y}) scale(${v.k})`);
+  // labels never shrink below their normal on-screen size when zoomed out
+  const textScale = 1 / Math.min(1, v.k);
+  if (textScale !== drawPositions.lastScale) {
+    drawPositions.lastScale = textScale;
+    for (const g of orbEls.values()) {
+      const text = g.children[2];
+      text.style.fontSize = `${Number(text.dataset.size) * textScale}px`;
+    }
+  }
 }
 
 function fit() {
@@ -261,11 +271,28 @@ function ago(iso) {
 
 let noteLoadedFor = null;
 
+async function loadSuggestions() {
+  let items = [];
+  try { items = await api("/api/graph/suggestions?limit=3"); } catch { return; }
+  const ul = $("suggestions");
+  ul.replaceChildren();
+  for (const s of items) {
+    const li = document.createElement("li");
+    li.tabIndex = 0;
+    li.append(Object.assign(document.createElement("span"), { textContent: s.name }),
+      Object.assign(document.createElement("span"), { className: "why", textContent: s.reason }));
+    li.addEventListener("click", () => select(s.topic_id, true));
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter") select(s.topic_id, true); });
+    ul.append(li);
+  }
+  if (!items.length) ul.append(Object.assign(document.createElement("li"), { className: "muted", textContent: "Add a few topics and log some study to get suggestions." }));
+}
+
 async function fillPanel() {
   const id = state.selected;
   $("help").hidden = id !== null;
   $("detail").hidden = id === null;
-  if (id === null) return;
+  if (id === null) { loadSuggestions(); return; }
   let d;
   try { d = await api(`/api/graph/topics/${id}`); } catch { return; }
   if (state.selected !== id) return;

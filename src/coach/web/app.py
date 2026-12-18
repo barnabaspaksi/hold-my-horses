@@ -1,16 +1,17 @@
 """FastAPI app: the chat page, the learning graph page, and a small JSON API."""
 
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, Goal, GoalStatus
+from coach.domain import CheckIn, Goal, GoalStatus, Message
 from coach.graph.api import router as graph_router
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
@@ -19,25 +20,35 @@ from coach.store import GraphStore
 WEB = Path(__file__).parent
 TEMPLATES = Jinja2Templates(directory=WEB / "templates")
 
-# The graph page has no inline script or style, so it can run under a strict policy.
-GRAPH_PAGE_CSP = (
+# The pages have no inline script or style, so they run under a strict policy.
+PAGE_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 
 
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
 class ChatIn(BaseModel):
-    text: str
+    text: Annotated[Text, StringConstraints(max_length=8000)]
 
 
 class GoalIn(BaseModel):
-    title: str
-    why: str = ""
+    title: Annotated[Text, StringConstraints(max_length=200)]
+    why: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
 
 
 class CheckInIn(BaseModel):
-    note: str
-    self_rating: int | None = None
+    note: Annotated[Text, StringConstraints(max_length=1000)]
+    self_rating: int | None = Field(default=None, ge=1, le=5)
+
+
+def page(request: Request, template: str, context: dict) -> HTMLResponse:
+    response = TEMPLATES.TemplateResponse(request, template, context)
+    response.headers["Content-Security-Policy"] = PAGE_CSP
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def create_app(
@@ -59,21 +70,15 @@ def create_app(
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
-        return TEMPLATES.TemplateResponse(
+        return page(
             request,
             "index.html",
-            {
-                "persona": coach.persona,
-                "browser_voice": stt.client_side and tts.client_side,
-            },
+            {"persona": coach.persona, "browser_voice": stt.client_side and tts.client_side},
         )
 
     @app.get("/graph", response_class=HTMLResponse)
     def graph_page(request: Request):
-        response = TEMPLATES.TemplateResponse(request, "graph.html", {})
-        response.headers["Content-Security-Policy"] = GRAPH_PAGE_CSP
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        return response
+        return page(request, "graph.html", {})
 
     @app.get("/assets/{name}")
     def asset(name: str):
@@ -86,6 +91,11 @@ def create_app(
     def chat(body: ChatIn):
         return StreamingResponse(coach.reply(body.text), media_type="text/plain; charset=utf-8")
 
+    @app.get("/api/messages")
+    def messages(limit: int = 30) -> list[Message]:
+        """The latest conversation turns, oldest first, so the chat page can show them after a reload."""
+        return coach.store.recent_messages(max(1, min(limit, 100)))
+
     @app.get("/api/goals")
     def goals() -> list[Goal]:
         return coach.store.goals()
@@ -94,13 +104,24 @@ def create_app(
     def add_goal(body: GoalIn) -> Goal:
         return coach.store.add_goal(Goal(title=body.title, why=body.why))
 
+    def require_goal(goal_id: int) -> None:
+        if not any(g.id == goal_id for g in coach.store.goals()):
+            raise HTTPException(404, "That goal does not exist.")
+
     @app.post("/api/goals/{goal_id}/status/{status}")
     def set_status(goal_id: int, status: GoalStatus) -> dict:
+        require_goal(goal_id)
         coach.store.set_goal_status(goal_id, status)
         return {"ok": True}
 
+    @app.get("/api/goals/{goal_id}/checkins")
+    def checkins(goal_id: int) -> list[CheckIn]:
+        require_goal(goal_id)
+        return coach.store.checkins(goal_id)
+
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
+        require_goal(goal_id)
         return coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
 
     return app
