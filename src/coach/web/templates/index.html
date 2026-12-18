@@ -439,6 +439,11 @@ footer {
   pointer-events: none; transition: .25s;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.ib#mic.rec { background: #e5484d; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
+.ib#mic:disabled, .ib#mic.off { opacity: .45; cursor: not-allowed; }
+.in.listening input::placeholder { color: #e5484d; }
+@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 50% { box-shadow: 0 0 0 8px rgba(229, 72, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .ib#mic.rec { animation: none; } }
 
 #map { position: relative; height: 100dvh; overflow: hidden; }
 #map canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
@@ -568,7 +573,7 @@ footer {
   {% endif %}
   <form class="in" id="f">
     <input id="t" type="text" placeholder="Ask your coach…" aria-label="Message your coach" autocomplete="off" enterkeyhint="send">
-    {% if browser_voice %}<button type="button" class="ib" id="mic" title="Hold to talk">🎤</button>{% endif %}
+    {% if browser_voice %}<button type="button" class="ib" id="mic" title="Click to talk, click again to stop" aria-label="Start voice input" aria-pressed="false">🎤</button>{% endif %}
     <button class="ib send" id="send" type="submit" disabled aria-label="Send">
       <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
@@ -1002,7 +1007,10 @@ function syncComposer() {
   const ok = coachAvailable();
   input.disabled = !ok;
   sendBtn.disabled = !ok || !input.value.trim();
-  if (mic) mic.disabled = !ok || mic.dataset.unsupported === "1";
+  if (mic) {
+    mic.disabled = !ok; // an unsupported mic stays clickable so it can say why
+    mic.classList.toggle("off", mic.dataset.unsupported === "1");
+  }
 }
 
 input.addEventListener("input", () => sendBtn.disabled = !coachAvailable() || !input.value.trim());
@@ -1040,29 +1048,106 @@ document.addEventListener("keydown", e => {
     menuToggle.focus();
   }
 });
+// ---------- voice input: speech goes into the message box, you review it and press Send ----------
+// Click to start and click again to stop, or hold and release. Uses the browser's own
+// speech recognition (Chrome, Edge, Safari). Firefox and Brave do not offer it.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
-if (mic && SR) {
+const toastEl = $("toast");
+let toastTimer = 0;
+function notice(text, ms = 4000) {
+  if (!toastEl) return;
+  toastEl.textContent = text;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
+}
+const MIC_ERRORS = {
+  "not-allowed": "Microphone blocked. Allow it in the address bar (🔒 or 🎤 icon), then try again.",
+  "service-not-allowed": "This browser does not allow speech recognition here. Try Chrome or Edge on http://localhost.",
+  "audio-capture": "No microphone found. Check that one is connected and selected in your system settings.",
+  "network": "Speech recognition needs an internet connection (the browser sends audio to its speech service).",
+  "no-speech": "I didn't hear anything. Click the mic and speak again.",
+  "language-not-supported": "Speech recognition does not support your browser language."
+};
+if (mic && SR && window.isSecureContext) {
   const rec = new SR();
   rec.interimResults = true;
-  rec.lang = navigator.language;
-  rec.onresult = e => {
-    input.value = Array.from(e.results).map(r => r[0].transcript).join("");
-    sendBtn.disabled = !coachAvailable() || !input.value.trim();
+  rec.continuous = true;
+  rec.lang = navigator.language || "en-US";
+  const composer = input.closest("form");
+  const idlePlaceholder = input.placeholder;
+  let listening = false, starting = false, before = "", heard = "", pressedAt = 0;
+
+  const setListening = on => {
+    listening = on;
+    mic.classList.toggle("rec", on);
+    mic.setAttribute("aria-pressed", String(on));
+    mic.setAttribute("aria-label", on ? "Stop voice input" : "Start voice input");
+    mic.textContent = on ? "■" : "🎤";
+    composer.classList.toggle("listening", on);
+    input.placeholder = on ? "Listening… speak now" : idlePlaceholder;
   };
-  rec.onend = () => {
-    const v = input.value.trim();
-    if (v && coachAvailable()) {
-      input.value = "";
-      sendBtn.disabled = true;
-      send(v);
+  const start = () => {
+    if (listening || starting || !coachAvailable()) return;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    before = input.value.trim();
+    heard = "";
+    starting = true;
+    try {
+      rec.start();
+    } catch (e) {
+      starting = false;
+      notice("Could not start the microphone. Try again in a moment.");
     }
   };
-  mic.onpointerdown = () => { if (!coachAvailable()) return; if ("speechSynthesis" in window) speechSynthesis.cancel(); rec.start(); };
-  mic.onpointerup = () => rec.stop();
+  const stop = () => { if (listening || starting) rec.stop(); };
+
+  rec.onstart = () => { starting = false; setListening(true); notice("Listening… click ■ when you are done.", 2500); };
+  rec.onresult = e => {
+    let finalText = "", interim = "";
+    for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
+    heard = (finalText + interim).trim();
+    input.value = [before, heard].filter(Boolean).join(" ");
+    input.scrollLeft = input.scrollWidth;
+    sendBtn.disabled = !coachAvailable() || !input.value.trim();
+  };
+  rec.onerror = e => {
+    if (e.error === "aborted") return;
+    notice(MIC_ERRORS[e.error] || `Voice input stopped (${e.error}).`, 6000);
+  };
+  rec.onend = () => {
+    starting = false;
+    setListening(false);
+    sendBtn.disabled = !coachAvailable() || !input.value.trim();
+    if (heard) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      notice("Check the text, then press Enter or ➜ to send.", 3000);
+    }
+  };
+
+  // Click toggles. A long press works as hold-to-talk: releasing stops it.
+  mic.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    pressedAt = Date.now();
+    if (listening) { stop(); pressedAt = 0; } else start();
+  });
+  mic.addEventListener("pointerup", () => {
+    if (pressedAt && Date.now() - pressedAt > 600) stop();
+    pressedAt = 0;
+  });
+  mic.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); listening ? stop() : start(); }
+  });
+  form.addEventListener("submit", stop);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && listening) rec.abort(); });
 } else if (mic) {
   mic.dataset.unsupported = "1";
-  mic.disabled = true;
-  mic.title = "Speech recognition is not available in this browser";
+  const why = !window.isSecureContext
+    ? "Voice input needs a secure page: open the coach at http://localhost, not a network address."
+    : "Voice input is not available in this browser. Use Chrome, Edge or Safari.";
+  mic.title = why;
+  mic.addEventListener("click", () => notice(why, 6000));
 }
 syncComposer();
 
