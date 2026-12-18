@@ -530,12 +530,18 @@ async function loadPlan() {
     const plan = await (await fetch("/api/plan")).json();
     const step = (plan.next_actions || [])[0];
     const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
+    const study = (plan.study || [])[0];
     const working = plan.working_on || (step ? step.title : "No next step yet.");
     planEl.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = working;
     const detail = document.createElement("span");
-    detail.textContent = [step && step.why, topics && ("Next topics: " + topics), plan.changed_files + " files changed in " + plan.recent_days + " days"].filter(Boolean).join(" · ");
+    detail.textContent = [
+      step && step.why,
+      study && ("Study: " + study.title + (study.location ? " · " + study.location : "")),
+      topics && ("Next topics: " + topics),
+      plan.changed_files + " files changed in " + plan.recent_days + " days"
+    ].filter(Boolean).join(" · ");
     planEl.append(title, detail);
   } catch (e) {
     planEl.textContent = "Could not read the local work plan.";

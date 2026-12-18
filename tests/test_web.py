@@ -16,7 +16,10 @@ def test_web_flow(settings, coach):
     assert 'id="graph"' in page and 'id="plan"' in page
     assert client.get("/assets/avatar").status_code == 200
     plan = client.get("/api/plan").json()
-    assert "compact_text" in plan and "next_actions" in plan
+    assert "compact_text" in plan and "next_actions" in plan and "study" in plan
+    assert client.get("/api/study").status_code == 200
+    assert client.get("/api/memory").json()["summary"] == ""
+    assert client.get("/api/usage").json()["turns"] == 0
     graph = client.get("/api/graph").json()
     assert "nodes" in graph and "edges" in graph
 
@@ -27,6 +30,7 @@ def test_web_flow(settings, coach):
     assert client.get("/api/goals").json()[0]["status"] == "done"
 
     assert "window" in client.post("/api/chat", json={"text": "window functions?"}).text
+    assert client.get("/api/usage").json()["turns"] == 1
 
     graph = client.get("/api/map?days=7").json()
     kinds = {n["kind"] for n in graph["nodes"]}
