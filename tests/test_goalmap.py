@@ -74,3 +74,41 @@ def test_map_without_folders_still_shows_goals_and_focus(coach, tmp_path):
     gm = build_goal_map(coach.persona, [Goal(id=1, title="Learn SQL")], {}, [tmp_path / "missing"])
     kinds = {n.kind for n in gm.nodes}
     assert kinds == {"goal", "focus"}
+
+
+def test_map_lights_finished_goals_and_curriculum_tasks(coach, tmp_path):
+    from coach.curriculum import Curriculum
+    from coach.domain import CurriculumStatus
+
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE")
+    path = curriculum.path(None, [])
+    unit = path.next_atomic
+    assert unit is not None and unit.id is not None
+    curriculum.set_status(unit.id, CurriculumStatus.done)
+    goals = [Goal(id=1, title="See the money picture", status=GoalStatus.done)]
+    gm = build_goal_map(
+        coach.persona, goals, {}, [tmp_path / "missing"], curriculum=curriculum.tree()
+    )
+    nodes = {n.id: n for n in gm.nodes}
+    assert nodes["goal:1"].status == "done"
+    assert nodes[f"star:{star.id}"].kind == "star"
+    assert nodes[f"star:{star.id}"].status != "done"  # other roadmap goals are still open
+    done_units = [n for n in gm.nodes if n.kind == "unit" and n.status == "done"]
+    assert any(n.id == f"unit:{unit.id}" for n in done_units)
+    roads = [n for n in gm.nodes if n.kind == "roadmap"]
+    assert roads and all(n.label != "See the money picture" for n in roads)
+    assert any(
+        e.source == "goal:1" and e.target == f"unit:{unit.id}" and e.kind == "contains"
+        for e in gm.edges
+    )
+
+    for goal in coach.store.curriculum_children(star.id):
+        for step in curriculum.zoom(goal.id)["children"]:
+            for leaf in curriculum.zoom(step.id)["children"]:
+                curriculum.set_status(leaf.id, CurriculumStatus.done)
+    finished = build_goal_map(
+        coach.persona, goals, {}, [tmp_path / "missing"], curriculum=curriculum.tree()
+    )
+    star_node = next(n for n in finished.nodes if n.id == f"star:{star.id}")
+    assert star_node.status == "done"

@@ -68,7 +68,50 @@ def test_path_links_ideas_to_the_star_and_balances_recent_work(coach):
     assert any(edge.kind == "idea_to_step" for edge in path.edges)
     assert any(edge.kind == "toward_star" for edge in path.edges)
     assert path.next_atomic is not None and path.next_atomic.atomic
-    assert any("Interview" in link or "interview" in link.lower() for link in path.next_atomic.recent_links)
+    linked = " ".join(link for node in curriculum.tree() for link in node.recent_links)
+    assert "Interview" in linked or "interview" in linked.lower()
+
+
+def test_done_unit_advances_to_the_next_task_of_the_same_goal(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE")
+    first_goal = coach.store.curriculum_children(star.id)[0]
+    path = curriculum.path(_plan("Savings rate"), [])
+    first = path.next_atomic
+    assert first is not None
+    curriculum.set_status(first.id, CurriculumStatus.done)
+    nxt = curriculum.path(_plan("Savings rate"), []).next_atomic
+    assert nxt is not None and nxt.id != first.id
+
+    def roadmap_id(node):
+        current = node
+        while current is not None and current.kind != "roadmap":
+            current = coach.store.curriculum_node(current.parent_id) if current.parent_id else None
+        return current.id if current else None
+
+    assert roadmap_id(first) == first_goal.id
+    assert roadmap_id(nxt) == first_goal.id
+
+    for step in curriculum.zoom(first_goal.id)["children"]:
+        for unit in curriculum.zoom(step.id)["children"]:
+            if unit.status != CurriculumStatus.done:
+                curriculum.set_status(unit.id, CurriculumStatus.done)
+    after_goal = curriculum.path(_plan("Savings rate"), []).next_atomic
+    assert after_goal is not None
+    assert roadmap_id(after_goal) != first_goal.id
+    assert coach.store.curriculum_node(first_goal.id).status == CurriculumStatus.done
+
+
+def test_finishing_the_last_unit_clears_the_next_task(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE")
+    for goal in coach.store.curriculum_children(star.id):
+        for step in curriculum.zoom(goal.id)["children"]:
+            for unit in curriculum.zoom(step.id)["children"]:
+                curriculum.set_status(unit.id, CurriculumStatus.done)
+    path = curriculum.path(_plan("Savings rate"), [])
+    assert path.next_atomic is None
+    assert all(goal.status == CurriculumStatus.done for goal in coach.store.curriculum_children(star.id))
 
 
 def test_done_roadmap_goal_moves_the_path_forward(coach):

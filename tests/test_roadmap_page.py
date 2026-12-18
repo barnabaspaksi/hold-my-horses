@@ -22,17 +22,25 @@ def test_roadmap_page_flow_uses_the_curriculum_api(settings, coach):
     assert goals
     zoom = client.get(f"/api/curriculum/nodes/{goals[0]['id']}").json()
     assert zoom["children"] and not zoom["atomic"]
-    assert client.get("/api/curriculum/path").json()["next_atomic"]["atomic"] is True
+    first = client.get("/api/curriculum/path").json()["next_atomic"]
+    assert first["atomic"] is True
+    done = client.post(f"/api/curriculum/nodes/{first['id']}/status/done").json()
+    assert done["status"] == "done"
+    nxt = client.get("/api/curriculum/path").json()["next_atomic"]
+    assert nxt is not None and nxt["id"] != first["id"]
     step = zoom["children"][0]
     units = client.get(f"/api/curriculum/nodes/{step['id']}").json()["children"]
     for unit in units:
-        done = client.post(f"/api/curriculum/nodes/{unit['id']}/status/done").json()
-        assert done["status"] == "done"
+        if unit["status"] != "done":
+            marked = client.post(f"/api/curriculum/nodes/{unit['id']}/status/done").json()
+            assert marked["status"] == "done"
     tree = {node["id"]: node for node in client.get("/api/curriculum").json()["nodes"]}
     assert tree[step["id"]]["status"] == "done"
     assert tree[goals[0]["id"]]["status"] == "doing"
     js = client.get("/static/roadmap.js").text
     assert "/status/" in js and "Done" in js
+    assert "You reached your guiding star" in js
+    assert "confetti" in js
 
 
 def test_finishing_a_matched_roadmap_goal_marks_the_coaching_goal_done(settings, coach):

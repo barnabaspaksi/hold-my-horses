@@ -26,6 +26,15 @@ def test_map_is_cached_but_goal_changes_show_at_once(settings, coach, monkeypatc
     client.get("/api/map?days=30")
     assert len(calls) == 3  # other settings are a different map
 
+    client.post("/api/curriculum/star", json={"title": "FIRE"})
+    unit = client.get("/api/curriculum/path").json()["next_atomic"]
+    client.get("/api/map?days=30")
+    assert len(calls) == 4  # a new star rebuilds the map
+    client.post(f"/api/curriculum/nodes/{unit['id']}/status/done")
+    lit = client.get("/api/map?days=30").json()
+    assert len(calls) == 5  # a finished task rebuilds the map
+    assert any(n["kind"] == "unit" and n["status"] == "done" for n in lit["nodes"])
+
 
 def test_note_text_is_reread_only_when_the_file_changes(tmp_path):
     note = tmp_path / "a.md"
