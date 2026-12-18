@@ -38,6 +38,7 @@ def test_system_prompt_includes_compact_plan(coach):
     prompt = build_system_prompt(coach.persona, [], [], "Mira", plan)
     assert "Finish the retry test" in prompt
     assert "compacted from their local projects" in prompt
+    assert 'starts with "Next step:"' in prompt
 
 
 def test_folder_source_finds_relevant_chunk(tmp_path):
