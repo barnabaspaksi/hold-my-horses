@@ -70,3 +70,26 @@ def test_web_flow(settings, coach):
     assert "Business coach" in client.post("/api/chat", json={"text": "What matters here?"}).text
     assert client.post("/api/personas/missing").status_code == 404
     assert "Business coach" in client.get("/").text
+
+
+def test_concepts_goals_and_roadmap_api(settings, coach):
+    client = TestClient(create_app(settings, coach))
+    picks = client.get("/api/concepts?limit=12").json()
+    assert len(picks) >= 10 and all(p["reasons"] for p in picks)
+    name = picks[0]["name"]
+    assert client.post("/api/concepts/feedback", json={"name": name, "status": "learned"}).status_code == 200
+    assert name not in [p["name"] for p in client.get("/api/concepts").json()]
+    assert client.post("/api/concepts/feedback", json={"name": name, "status": "x"}).status_code == 400
+
+    list(coach.reply("I want to learn how database indexes work"))
+    pending = client.get("/api/goals/proposals").json()
+    assert len(pending) == 1
+    accepted = client.post(f"/api/goals/proposals/{pending[0]['id']}/accept").json()
+    assert accepted["status"] == "accepted"
+    assert client.get("/api/goals/proposals").json() == []
+    assert any("indexes" in g["title"] for g in client.get("/api/goals").json())
+    assert client.post("/api/goals/proposals/nope/accept").status_code == 404
+
+    list(coach.reply("My goal is to ship the roadmap page"))
+    assert any(g["title"] == "Ship the roadmap page" for g in client.get("/api/goals").json())
+    assert isinstance(client.get("/api/roadmap/changes").json(), list)

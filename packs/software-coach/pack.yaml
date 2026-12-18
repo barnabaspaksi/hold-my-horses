@@ -15,6 +15,21 @@ focus_areas:
   - observability and debugging in production
   - data modeling
   - working effectively with AI coding agents
+concepts:
+  - dependency injection
+  - idempotency
+  - race conditions
+  - caching and cache invalidation
+  - database indexes
+  - transactions and isolation levels
+  - property-based testing
+  - "test doubles: mocks, fakes and stubs"
+  - structured logging
+  - error handling and retries
+  - async I/O and event loops
+  - static typing with type hints
+  - profiling a slow path
+  - API versioning
 goal_templates:
   - title: Ship one change in an unfamiliar part of the codebase
     why: Build confidence outside the code you already know

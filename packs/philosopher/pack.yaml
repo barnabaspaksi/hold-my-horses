@@ -15,6 +15,19 @@ focus_areas:
   - judgment
   - clear intent
   - the longer aim
+concepts:
+  - first principles thinking
+  - steelmanning
+  - second-order effects
+  - "Chesterton's fence"
+  - reversible and irreversible decisions
+  - inversion
+  - the map is not the territory
+  - "Occam's razor"
+  - means and ends
+  - the sunk cost fallacy
+  - falsifiability
+  - "tragic choices: when every option costs something"
 goal_templates:
   - title: Write the question your current work is trying to answer
     why: A clear question keeps the next step honest

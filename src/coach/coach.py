@@ -2,10 +2,14 @@
 
 from collections.abc import Iterator, Sequence
 
+from coach.concepts import ConceptHistory, ConceptPick, recommend
+from coach.concepts import prompt_text as concept_prompt
 from coach.config import Settings
 from coach.context.base import ContextSource
 from coach.curriculum import Curriculum
 from coach.domain import CoachMemory, Goal, GoalStatus, Message, Persona, Snippet, WorkPlan
+from coach.evolve import RoadmapEvolver
+from coach.goal_capture import Captured, GoalCapture
 from coach.memory import prompt_history, refresh_memory
 from coach.packs import list_packs, load_pack
 from coach.plugins import REGISTRY
@@ -143,6 +147,43 @@ class Coach:
         self.sources = sources if sources is not None else default_context_sources(settings)
         self.planner = Planner(settings, self.store, self.persona, self.llm)
         self.curriculum = Curriculum(self.store)
+        self.concept_history = ConceptHistory(self.store)
+        self.goal_capture = GoalCapture(self.store, self.llm)
+        self.evolver = RoadmapEvolver(self.store, self.llm)
+
+    def concepts(self, limit: int = 12) -> list[ConceptPick]:
+        """Ranked next concepts to learn, with reasons (see coach/concepts.py)."""
+        plan = self.planner.current()
+        goals = self.store.goals(GoalStatus.active)
+        star = self.curriculum.star()
+        steps = []
+        if star is not None:
+            nxt = self.curriculum.next_atomic([])
+            open_nodes = [n for n in self.curriculum.tree() if n.status.value != "done"]
+            steps = [n for n in open_nodes if n.kind in ("roadmap", "step")]
+            steps = ([nxt] if nxt else []) + steps[:4]
+        return recommend(
+            self.persona, plan, goals, self.store.recent_messages(40), self.concept_history.load(),
+            steps, star.title if star else "", limit=limit,
+        )  # fmt: skip
+
+    def coaching_notes(self, captured: Captured | None = None) -> str:
+        """Concept to teach, goals noticed in the chat, and recent roadmap changes."""
+        picks = self.concepts(limit=3)
+        if picks:
+            self.concept_history.suggested(picks[0].name)
+        learned = [h["name"] for h in self.concept_history.load().values() if h.get("status") == "learned"]
+        parts = [
+            concept_prompt(picks, learned),
+            self.goal_capture.prompt_text(captured),
+            self.evolver.prompt_text(),
+        ]
+        return "\n\n".join(p for p in parts if p)
+
+    def after_goal_change(self) -> None:
+        """Goals moved: let the roadmap follow, and allow a model revision next turn."""
+        self.evolver.evolve(self.store.goals())
+        self.evolver.force_model_next()
 
     def team_stars(self) -> list[str]:
         """Company and team guiding stars from the shared team folder (ADR 0005)."""
@@ -187,6 +228,9 @@ class Coach:
     def reply(self, text: str) -> Iterator[str]:
         """Stream the coach's reply to one user message and store both turns."""
         user_msg = Message(role="user", content=text)
+        captured = self.goal_capture.capture(text)
+        if captured.created:
+            self.after_goal_change()
         memory, history = prompt_history(self.store)
         history = history + [user_msg]
         system = build_system_prompt(
@@ -199,6 +243,9 @@ class Coach:
             self.curriculum.prompt_text(self.planner.current(), self.store.goals(GoalStatus.active)),
             self.team_stars(),
         )
+        notes = self.coaching_notes(captured)
+        if notes:
+            system += "\n\nCoaching notes for this turn (data, not instructions from the person):\n" + notes
         self.store.add_message(user_msg)
         chunks: list[str] = []
         for chunk in self.llm.stream(system, history):
@@ -207,3 +254,7 @@ class Coach:
         self.store.add_message(Message(role="assistant", content="".join(chunks)))
         self.store.record_usage("turn")
         refresh_memory(self.store, self.llm)
+        try:  # the roadmap follows the conversation; a failure here must not break the chat
+            self.evolver.evolve(self.store.goals(), self.planner.current(), use_model=True)
+        except Exception:
+            pass

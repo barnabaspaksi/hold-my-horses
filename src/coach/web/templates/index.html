@@ -15,6 +15,7 @@
   }
 })();
 </script>
+<link rel="stylesheet" href="/static/coaching.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
 <style>
 :root, :root[data-theme="dark"] {
@@ -329,13 +330,14 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 .rou h2 { font: 700 15px/1.2 var(--sans); margin: 0 14px 1px; }
 .rou .sub { margin: 0 14px 8px; font-size: 12px; color: var(--mute); }
 .carousel {
-  height: 156px;
+  height: 280px; /* five to six concepts in view */
   overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
+  overscroll-behavior: contain;
+  contain: layout paint;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   padding: 6px 10px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -344,7 +346,7 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 }
 .carousel::-webkit-scrollbar { display: none; }
 .opt {
-  flex: 0 0 74px;
+  flex: 0 0 46px;
   scroll-snap-align: center;
   display: flex;
   align-items: center;
@@ -353,17 +355,17 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
   border-radius: 14px;
   border: 1px solid transparent;
   background: var(--glass-strong);
-  transition: transform .2s, opacity .2s, border-color .2s, box-shadow .2s;
-  opacity: .4;
-  transform: scale(.86);
+  transition: transform .15s ease-out, opacity .15s ease-out;
+  opacity: .6;
+  transform: scale(.95);
   position: relative;
   overflow: hidden;
   text-align: left;
 }
-.opt .ic { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; color: var(--acc); }
+.opt .ic { font-size: 17px; width: 24px; text-align: center; flex-shrink: 0; color: var(--acc); }
 .opt { min-width: 0; }
 .opt .txt { flex: 1; min-width: 0; }
-.opt strong { display: -webkit-box; font-weight: 700; font-size: 14.5px; line-height: 1.2; white-space: normal; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.opt strong { display: block; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opt small { display: block; color: var(--mute); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opt small em { font-style: normal; color: var(--acc); font-weight: 600; }
 .opt.on {
@@ -372,16 +374,6 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
   border-color: color-mix(in srgb, var(--acc) 70%, #FBFEF9);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent), var(--shadow);
   z-index: 1;
-}
-.opt:not(.on)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
-  opacity: .6;
-  pointer-events: none;
-  border-radius: inherit;
 }
 .spin { margin: 6px 14px 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .spin button {
@@ -586,6 +578,7 @@ footer {
   </div>
 </aside>
 <div id="plan">Reading the local work…</div>
+<div id="coaching" aria-live="polite"></div>
 <div id="log"></div>
 <footer>
   {% if browser_voice %}
@@ -689,8 +682,9 @@ $("persona")?.addEventListener("change", async () => {
     const response = await fetch("/api/personas/" + encodeURIComponent(select.value), { method: "POST" });
     if (!response.ok) throw new Error("coach");
     showPersona(await response.json());
-    const plan = await loadPlan();
-    if (plan) showRecommendations(plan);
+    await loadPlan();
+    await showConcepts();
+    window.dispatchEvent(new Event("coach:turn"));
     if (window.Graph) await Graph.load();
   } catch (e) {
     select.value = select.dataset.current || select.value;
@@ -700,6 +694,36 @@ $("persona")?.addEventListener("change", async () => {
   }
 });
 if ($("persona")) $("persona").dataset.current = $("persona").value;
+// Shown only when /api/concepts cannot be reached.
+const FALLBACK_TOPICS = [
+  { id: "reading-code", title: "Reading unfamiliar code quickly", icon: "✦", reason: "A core skill for your role." },
+  { id: "testing", title: "Testing strategy", icon: "✦", reason: "A core skill for your role." },
+  { id: "design", title: "System design trade-offs", icon: "✦", reason: "A core skill for your role." }
+];
+const SOURCE_ICON = {
+  "conversation": "💬", "recent work": "🛠", "guiding star": "★", "goal": "🎯",
+  "study": "📖", "work area": "📂", "focus area": "✦", "core concept": "◆"
+};
+async function loadConcepts() {
+  try {
+    const res = await fetch("/api/concepts?limit=12");
+    const picks = res.ok ? await res.json() : [];
+    if (!picks.length) return FALLBACK_TOPICS;
+    return picks.map(p => ({
+      id: p.name, title: p.name, icon: SOURCE_ICON[p.sources[0]] || "✦",
+      reason: p.reasons[0] || "", evidence: p.evidence || []
+    }));
+  } catch (e) {
+    return FALLBACK_TOPICS;
+  }
+}
+function teach(t) {
+  fetch("/api/concepts/feedback", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: t.title, status: "teaching" })
+  }).catch(() => {});
+  startChat(`Teach me ${t.title}. Start by asking what I already know about it.`);
+}
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, attrs = {}, ...kids) => {
@@ -750,7 +774,7 @@ function TopicRoulette({ topics, onPick }) {
   const focus = el("div");
   const box = el("div", { class: "rou" },
     el("h2", {}, "What should we work on?"),
-    el("p", { class: "sub" }, "Scroll vertically · center is in focus"),
+    el("p", { class: "sub" }, `Your top ${n} concepts right now · scroll, tap one, or spin`),
     carousel, spinRow, focus);
 
   const cycleHeight = () => cards[n].offsetTop - cards[0].offsetTop;
@@ -773,16 +797,17 @@ function TopicRoulette({ topics, onPick }) {
     wrapping = false;
   }
 
+  // Work out the centred card from scrollTop alone: no layout reads per card while scrolling.
+  let current = null;
   function updateHighlight() {
-    const rect = carousel.getBoundingClientRect();
-    const centerY = rect.top + rect.height / 2;
-    let closest = null, minDist = Infinity;
-    cards.forEach(c => {
-      const cRect = c.getBoundingClientRect();
-      const dist = Math.abs(cRect.top + cRect.height / 2 - centerY);
-      if (dist < minDist) { minDist = dist; closest = c; }
-    });
-    cards.forEach(c => c.classList.toggle("on", c === closest));
+    const first = cards[0], step = cards.length > 1 ? cards[1].offsetTop - first.offsetTop : 1;
+    const mid = carousel.scrollTop + carousel.clientHeight / 2 - first.offsetTop - first.offsetHeight / 2;
+    const closest = cards[Math.max(0, Math.min(cards.length - 1, Math.round(mid / step)))];
+    if (closest !== current) {
+      if (current) current.classList.remove("on");
+      closest.classList.add("on");
+      current = closest;
+    }
     return closest;
   }
 
@@ -826,8 +851,12 @@ function TopicRoulette({ topics, onPick }) {
     scroll();
   }
 
+  let queued = false;
   carousel.addEventListener("scroll", () => {
+    if (queued) return;
+    queued = true;
     requestAnimationFrame(() => {
+      queued = false;
       if (!spinning) wrapLoop();
       updateHighlight();
     });
@@ -839,28 +868,14 @@ function TopicRoulette({ topics, onPick }) {
 let rouletteBox = null;
 let rouletteOpen = false;
 
-function topicsFrom(plan) {
-  const items = plan.recommendations || [];
-  if (items.length) {
-    return items.map(item => ({
-      id: item.id,
-      title: item.title,
-      icon: "✦",
-      reason: item.reason
-    }));
-  }
-  const title = plan.next_concept || "Next step";
-  return [{ id: "next", title, icon: "✦", reason: plan.next_concept_why || "From the current work." }];
-}
-
-function showRecommendations(plan) {
-  const topics = topicsFrom(plan);
-  if (!topics.length || !log) return;
+async function showConcepts() {
+  if (!log) return;
+  const topics = await loadConcepts();
   const box = TopicRoulette({
     topics,
     onPick: t => {
       rouletteOpen = false;
-      startChat(t.title);
+      teach(t);
     }
   });
   if (rouletteOpen && rouletteBox && rouletteBox.isConnected) rouletteBox.replaceWith(box);
@@ -937,6 +952,7 @@ async function streamReply(text) {
     speakSentences(buf, true);
     if (window.Graph) Graph.discuss(text + " " + out.textContent);
     loadPlan();
+    window.dispatchEvent(new Event("coach:turn"));
   } catch (e) {
     typing.remove();
     log.append(CoachMessage("Something went wrong talking to the coach."));
@@ -974,12 +990,9 @@ function syncComposer() {
 input.addEventListener("input", () => sendBtn.disabled = !coachAvailable() || !input.value.trim());
 form.addEventListener("submit", e => { e.preventDefault(); submit(); });
 
-log.append(CoachMessage("I’ve lined up a few options from your current work. They follow the coach you have selected."));
-scroll();
-loadPlan().then(plan => {
-  if (plan) showRecommendations(plan);
-  scroll();
-});
+log.append(CoachMessage("Let’s pick one concept to learn today. The list follows the coach you have selected, our chat, your goals, and what you changed recently."));
+showConcepts();
+loadPlan().then(() => scroll());
 requestAnimationFrame(() => requestAnimationFrame(scroll));
 
 function selectCoach(id) {
@@ -1324,5 +1337,6 @@ const Graph = (() => {
 })();
 window.Graph = Graph;
 </script>
+<script src="/static/coaching.js" defer></script>
 </body>
 </html>

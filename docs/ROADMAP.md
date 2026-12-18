@@ -38,6 +38,9 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-08 Local usage counts: coaching days and turns for the person, with no conversation text — personas: U1,U4,U5
 - [x] E2-09 Guiding star and curriculum: rough roadmap, zoomable steps, atomic units, next task balanced with recent work — personas: U1,U2,U3
 - [x] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — `/roadmap` page (roadmap.js/.css); Roadmap link in the chat header
+- [x] E2-10 Concept recommender v2: rank 10+ distinct concepts from chat questions, goals, guiding star, recent work and each pack's concept list; feedback (learning, got it, later) and rotation so the same few do not repeat — personas: U1,U2,U3 — asked by Barni; `concepts.py`, ADR 0006
+- [x] E2-11 Goals from the chat: "my goal is to…" saves a goal, "I want to learn…" becomes a proposal the person accepts or dismisses — personas: U1,U2 — asked by Barni; `goal_capture.py`
+- [x] E2-12 Evolving roadmap: goals mark steps doing or done, new goals become steps, finished stretches close; the model may add or close up to 2 steps every 6 hours; changes logged — personas: U1,U2 — asked by Barni; `evolve.py`
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
@@ -57,6 +60,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E4-06 Goal map: Obsidian-style network of goals, focus areas, folders and notes beside the chat; recent git changes glow, top-potential areas get a dashed ring; nodes the conversation is about are ringed and zoomed to — personas: U1,U2 — asked by Barni; covers the basics of E4-02 (add goal, check in, done/drop from the map). Reads `git log` directly, not yet through an E3-02 source
 - [ ] E4-07 Goal map potential v2: let the LLM rank potential from goals, check-ins and recent diffs, and explain it in the card — personas: U1,U2,U3
 - [x] E4-08 SpaceX liquid-glass chat: dark base `#0a0a0f`, header theme toggle saved in localStorage, star topic icons — personas: U1,U2 — asked by Denys; keep streaming chat, hold-to-talk, goal map, and work plan
+- [x] E4-10 Smoother "What should we work on?" selector: real top 12 concepts, about six in view, no per-frame layout reads, coaching strip for goal proposals, the concept being learned and roadmap changes — personas: U1,U2 — asked by Barni
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1
@@ -72,7 +76,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2
 - [ ] E6-04 Pack authoring guide + validation test for every pack — personas: U4
 - [x] E6-05 Business coach, philosopher, and software coach — personas: U1,U2,U3 — same work, each lens guides in its own direction
-- [x] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the topic list follow that coach’s lens
+- [x] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the concept list follow that coach’s lens
 
 ## E7 Visual assets — M2
 - [x] E7-01 Asset pack manifest format + `default` pack — personas: U4
