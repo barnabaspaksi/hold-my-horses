@@ -20,6 +20,17 @@ short: what changed, what was learned, what is next. Task ids refer to
   event loop are gone.
 - Next: E0-04 CI, then E0-05 `coach doctor`.
 
+## 2026-12-18 — Roadmap page (E4-09)
+- Done: E4-09. `/roadmap` shows "Now" (ideas from the plan), the roadmap goals as a
+  track that draws itself to the guiding star, and the next atomic unit with Start/Done.
+  Hovering a goal shows which current work feeds it. Clicking a goal or step zooms in
+  (View Transitions: the card morphs into the header, children fan in); Esc, Back and the
+  breadcrumb zoom out. Chat and Roadmap cross-fade. No motion with reduced-motion set.
+  First visit asks for the guiding star. Same theme variables and saved theme as the chat.
+- Fixed: `test_deepseek_without_key_falls_back_to_echo` read the developer's real `.env`.
+- Next: generated step titles repeat the goal text ("name the gap in name the role and
+  the bar"); worth a pass in `curriculum.py`.
+
 ## 2026-12-18 — Coach selector and coach picker
 - Done: the chat page keeps the left rail for Ren, Vik, and Juno, and the
   header can switch among Software coach, Business coach, and Philosopher.
@@ -31,6 +42,16 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Next: E6-02 and E6-03 for the Vik and Juno packs, E4-09 curriculum animation,
   E3-07 chosen folders, E2-03 scheduled check-ins.
 
+
+## 2026-12-18 — Team view
+- Done: E8-01, E8-02, E8-04, E8-05. `/team` shows the company and team guiding
+  stars (from `team.yaml`), team totals, a team skill tree, and per person: a
+  signal with its reason, an 8-week check-in sparkline, the roadmap toward their
+  own star, done/now/next goals and their skill tree. `/me` sets the personal
+  star (the curriculum star) and the opt-in sharing switch.
+- Decisions: ADR 0005 (opt-in snapshot files in a shared folder; never
+  conversations or check-in notes). Example team in `teams/example/`.
+- Next: E8-06 skill tags and tree editor, E8-07 history across quarters, E8-03 CSV export.
 ## 2026-12-18 — Guiding star curriculum
 - Done: E2-09. A star goal gets a rough roadmap. Roadmap goals and steps are
   composed; leaves are atomic. The path API returns current ideas, the steps

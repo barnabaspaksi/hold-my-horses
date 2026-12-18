@@ -1,4 +1,4 @@
-# ADR 0004: Team view from opt-in snapshot files
+# ADR 0005: Team view from opt-in snapshot files
 
 - Status: accepted
 - Date: 2026-12-18
@@ -17,12 +17,13 @@ stop being candid and the coach stops being useful.
   shared team folder (`COACH_TEAM_DIR/people/<person>.json`) and keeps it
   current when goals or check-ins change. Turning sharing off deletes the file.
 - A snapshot holds only: name, role (job pack), personal guiding star if
-  written, goal titles and status, and the date and 1 to 5 rating of each
-  check-in. Never conversations, check-in notes, the coach's memory, or files.
+  written, the rough roadmap toward it (titles and status of the top-level
+  steps, ADR 0004), goal titles and status, and the date and 1 to 5 rating of
+  each check-in. Never conversations, check-in notes, the coach's memory, or files.
   `/me` shows the exact JSON before anything is shared.
 - The team folder's `team.yaml` holds the **company** and **team** guiding
-  stars and skill trees per role. The **personal** star belongs to the person
-  and lives in their own store. The coach sees all three, labelled, and treats
+  stars and skill trees per role. The **personal** star belongs to the person:
+  it is the curriculum star from ADR 0004, kept in their own store. The coach sees all three, labelled, and treats
   the team and company stars as context rather than orders.
 - `/team` reads the folder and derives per person: a signal (thriving, steady,
   needs support, not started) with its reason, an 8-week check-in sparkline,

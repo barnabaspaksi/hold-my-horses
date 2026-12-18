@@ -67,6 +67,11 @@ header a, header button { border: 1px solid var(--line); background: var(--glass
 .road li.empty { --c: transparent; color: var(--mute); background: none; padding-left: 0; }
 .treewrap { overflow-x: auto; padding-bottom: .2rem; }
 svg.tree { display: block; max-width: none; }
+.toward { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; font-size: .8rem; }
+.toward .step { padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--line); }
+.toward .step.done { border-color: var(--done); color: var(--done); }
+.toward .step.doing { border-color: var(--doing); background: color-mix(in srgb, var(--doing) 25%, transparent); }
+.toward .arrow { color: var(--mute); }
 svg.tree text { fill: var(--ink); font-size: 12px; }
 svg.tree text.count { fill: var(--mute); font-size: 10.5px; }
 .person svg.tree text { font-size: 10.5px; }
@@ -150,6 +155,11 @@ section.teamtree h2, .privacy h2 { margin: 0 0 .4rem; font-size: 1rem; }
     <article class="person glass">
       <h2>{{ p.person }} <span class="badge {{ p.signal|replace(' ', '-') }}">{{ p.signal }}</span></h2>
       {% if p.guiding_star %}<div class="pstar">☆ {{ p.guiding_star }}</div>{% else %}<div class="pstar none">☆ No personal guiding star shared yet.</div>{% endif %}
+      {% if p.roadmap %}
+      <div class="toward"><span class="mute">Toward their star:</span>
+        {% for r in p.roadmap %}<span class="step {{ r.status }}">{{ r.title }}</span>{% if not loop.last %}<span class="arrow">→</span>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
       <div class="why">{{ p.signal_why }}</div>
       <div class="row">
         <div class="kpi"><strong>{{ p.active }}</strong>open</div>

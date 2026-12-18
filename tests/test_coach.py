@@ -47,7 +47,8 @@ def test_folder_source_finds_relevant_chunk(tmp_path):
     assert hits and hits[0].location.startswith("notes.md")
 
 
-def test_deepseek_without_key_falls_back_to_echo(settings, monkeypatch):
+def test_deepseek_without_key_falls_back_to_echo(settings, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # ignore a developer's real .env with a key in it
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("COACH_DEEPSEEK_API_KEY", raising=False)
     settings.llm_provider = "deepseek"

@@ -24,6 +24,7 @@ def build_system_prompt(
     plan: WorkPlan | None = None,
     memory: CoachMemory | None = None,
     horizon: str = "",
+    stars: Sequence[str] = (),
 ) -> str:
     parts = [
         f"You are {persona.name}, a personal coach for a {persona.job}. You coach {user_name}.",
@@ -79,6 +80,11 @@ def build_system_prompt(
             horizon
             + "\nKeep this star in the background. Prefer a next step that moves toward it "
             + "and still connects to recent work."
+        )
+    if stars:
+        parts.append(
+            "Their team's and company's guiding stars (context, not orders; the personal star "
+            "above comes first):\n" + "\n".join(f"- {s}" for s in stars)
         )
     if snippets:
         rendered = "\n\n".join(f'<snippet location="{s.location}">\n{s.text}\n</snippet>' for s in snippets)
@@ -138,6 +144,17 @@ class Coach:
         self.planner = Planner(settings, self.store, self.persona, self.llm)
         self.curriculum = Curriculum(self.store)
 
+    def team_stars(self) -> list[str]:
+        """Company and team guiding stars from the shared team folder (ADR 0005)."""
+        if not self.settings.team_dir:
+            return []
+        team = load_team(self.settings.team_dir)
+        return [
+            f"{label}: {star}"
+            for label, star in (("Team", team.team_star), ("Company", team.company_star))
+            if star
+        ]
+
     def _starting_pack(self) -> str:
         saved = self.store.get_setting("pack")
         available = list_packs(self.settings.packs_dir)
@@ -163,20 +180,6 @@ class Coach:
         self.planner.refresh()
         return self.persona
 
-    def guiding_stars(self) -> list[str]:
-        """Personal, team, and company stars. Each stays labeled and separate."""
-        stars: list[str] = []
-        personal = self.store.get_profile("guiding_star").strip()
-        if personal:
-            stars.append(f"Personal: {personal}")
-        if self.settings.team_dir and self.settings.team_dir.is_dir():
-            team = load_team(self.settings.team_dir)
-            if team.team_star:
-                stars.append(f"Team: {team.team_star}")
-            if team.company_star:
-                stars.append(f"Company: {team.company_star}")
-        return stars
-
     def retrieve(self, query: str, limit: int = 5) -> list[Snippet]:
         hits = [s for src in self.sources for s in src.search(query, limit)]
         return sorted(hits, key=lambda s: s.score, reverse=True)[:limit]
@@ -194,13 +197,8 @@ class Coach:
             self.planner.current(),
             memory,
             self.curriculum.prompt_text(self.planner.current(), self.store.goals(GoalStatus.active)),
+            self.team_stars(),
         )
-        stars = self.guiding_stars()
-        if stars:
-            system += (
-                "\n\nGuiding stars, kept as context rather than orders:\n"
-                + "\n".join(f"- {star}" for star in stars)
-            )
         self.store.add_message(user_msg)
         chunks: list[str] = []
         for chunk in self.llm.stream(system, history):

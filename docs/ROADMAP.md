@@ -37,7 +37,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-07 Study picks: name the files and notes worth studying from recent work, gaps, and goals — personas: U1,U2,U3
 - [x] E2-08 Local usage counts: coaching days and turns for the person, with no conversation text — personas: U1,U4,U5
 - [x] E2-09 Guiding star and curriculum: rough roadmap, zoomable steps, atomic units, next task balanced with recent work — personas: U1,U2,U3
-- [ ] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — UI only; backend is E2-09
+- [x] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — `/roadmap` page (roadmap.js/.css); Roadmap link in the chat header
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
@@ -80,9 +80,13 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E7-03 Theme CSS per asset pack — personas: U4
 
 ## E8 Org insights (opt-in) — M3
-- [ ] E8-01 Consent model: what a person shares (goals and progress only) — personas: U5
-- [ ] E8-02 Aggregated team view: goals active, check-in rate, struggling/thriving signals — personas: U5
+- [x] E8-01 Consent model: what a person shares (goals and progress only) — personas: U5 — opt-in at `/me`, snapshot files, ADR 0005
+- [x] E8-02 Aggregated team view: goals active, check-in rate, struggling/thriving signals — personas: U5 — `/team`, asked by Barni
 - [ ] E8-03 Export for L&D (CSV) — personas: U5
+- [x] E8-04 Company and team guiding stars in `team.yaml`, separate from the personal (curriculum) star; all in the coaching prompt — personas: U2,U5
+- [x] E8-05 Skill trees per role in `team.yaml`; per-person tree and roadmap (done, now, next), team tree with counts — personas: U2,U5
+- [ ] E8-06 Skill tree editor and per-goal skill tag, for when title matching misses — personas: U5
+- [ ] E8-07 Team view over time: monthly snapshot history to show improvement across quarters — personas: U5
 
 ## E9 Self-hosting and multi-user — M3
 - [ ] E9-01 Dockerfile + compose with a local LLM option — personas: U4

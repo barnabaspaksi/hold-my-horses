@@ -31,6 +31,14 @@ The coach remembers earlier sessions, and names a file or note worth studying.
 `uv run coach study`, `uv run coach memory`, and `uv run coach usage` print those.
 A long aim is a guiding star: `uv run coach star "FIRE"`. The curriculum path is
 in [docs/CURRICULUM.md](docs/CURRICULUM.md).
+
+**Team view** at `/team` (the 👥 button): the company and team guiding stars, and
+for each person who opts in, how they are doing, the rough roadmap toward their
+own star, and their skill tree. Each person sets their star and the sharing
+switch at `/me`. Only goals, check-in ratings and roadmap titles are shared,
+never conversations. Point `COACH_TEAM_DIR` at a shared folder with a
+`team.yaml` (start from `teams/example/`). Without it, `/team` shows the example
+team. See [ADR 0005](docs/decisions/0005-opt-in-team-snapshots.md).
 Details: [docs/GOAL_PLANNING.md](docs/GOAL_PLANNING.md), [docs/ADOPTION.md](docs/ADOPTION.md).
 
 Offline, no key: `COACH_LLM_PROVIDER=echo uv run coach serve`.

@@ -49,5 +49,19 @@
       ]
     }
   ],
-  "updated_at": "2026-12-18T09:00:00+00:00"
+  "updated_at": "2026-12-18T09:00:00+00:00",
+  "roadmap": [
+    {
+      "title": "Own one feature from idea to launch",
+      "status": "doing"
+    },
+    {
+      "title": "Run planning for a small area",
+      "status": "open"
+    },
+    {
+      "title": "Lead the area with a partner PM",
+      "status": "open"
+    }
+  ]
 }

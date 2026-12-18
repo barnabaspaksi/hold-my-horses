@@ -69,5 +69,19 @@
       ]
     }
   ],
-  "updated_at": "2026-12-18T09:00:00+00:00"
+  "updated_at": "2026-12-18T09:00:00+00:00",
+  "roadmap": [
+    {
+      "title": "Map the legacy systems we own",
+      "status": "done"
+    },
+    {
+      "title": "Lead one legacy migration end to end",
+      "status": "doing"
+    },
+    {
+      "title": "Teach the untangling playbook to the team",
+      "status": "open"
+    }
+  ]
 }
