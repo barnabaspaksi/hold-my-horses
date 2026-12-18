@@ -70,6 +70,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E4-14 Coach-switch loading screen — personas: U1,U2 — asked by Barni; wait overlay until the new plan, topics, and goal map are ready
 - [x] E4-15 Start higher on the roadmap: "Start here" and "I know this" on stretches and steps; finishing one finishes its parts, and Next up moves past them. Hover links and graph pulses removed for speed — personas: U1,U2 — asked by Barni
 - [x] E4-16 Map click zoom: click a goal or task circle to zoom onto it and show the mini steps needed to reach that goal — personas: U1,U2 — asked by Denys
+- [x] E4-17 Read a note from the goal map: a read-only panel with editor-style highlighting, opened from the node card, expanded with Ctrl-click, plus a control to minimize the coach list — personas: U1,U2 — asked by Barni
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

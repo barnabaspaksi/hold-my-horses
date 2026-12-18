@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from coach.coach import Coach
 from coach.config import Settings, get_settings
 from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Persona
+from coach.files import read_text, readable_file
 from coach.goalmap import GoalMap, MapFocus, build_goal_map, focus_payload, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
@@ -295,6 +296,14 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def graph():
         current = coach.planner.current()
         return build_graph(coach.store, current, coach.store.goals())
+
+    @app.get("/api/read")
+    def read_note(path: str) -> dict[str, str | bool]:
+        found = readable_file(folder_roots(coach.sources), path)
+        if found is None:
+            raise HTTPException(404, "not a readable file")
+        text, truncated = read_text(found)
+        return {"path": path, "name": found.name, "text": text, "truncated": truncated}
 
     map_cache: dict[tuple, tuple[float, GoalMap]] = {}
 

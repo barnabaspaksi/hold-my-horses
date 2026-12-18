@@ -4,6 +4,12 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Read notes from the map (E4-17)
+- Done: E4-17. A file node has a Read button. The panel shows the file with
+  highlighting and does not edit it. Ctrl-click on the node or the button opens
+  it across the map. Minimize collapses the coach list; the choice is remembered.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
 ## 2026-12-18 — Map click zoom and mini steps (E4-16)
 - Done: E4-16. Clicking a goal or task circle on the chat goal map zooms onto
   that circle and lists the unfinished mini steps still needed to reach the goal.
@@ -22,6 +28,7 @@ short: what changed, what was learned, what is next. Task ids refer to
 - Done: E4-15. "Start here" and "I know this" on stretches and steps; done cascades down.
   Roadmap hover links and goal map pulses/rotations removed (they were laggy).
 - Next: let the person reword a generated step; regenerate a stretch on request.
+
 ## 2026-12-18 — Goal map zoom (E4-15)
 - Done: E4-15. The chat goal map zooms in and out with +, −, the mouse wheel,
   pinch, and the + / − keys. The toolbar shows the current percent. Dragging the

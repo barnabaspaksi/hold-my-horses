@@ -27,6 +27,7 @@
 <body>
 <aside class="rail" aria-label="Coach selection">
   <a class="brand" href="/">Hold my horses</a>
+  <button type="button" class="min-coaches" id="minCoaches" aria-pressed="false">Minimize</button>
   <div class="rail-label">Coaches</div>
   <nav class="coach-list" id="coachList">
     {% set rail = (personas | selectattr("id", "equalto", "generalist-dev") | list)
@@ -130,6 +131,17 @@
   </div>
   <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
   <div id="card" class="panel"></div>
+  <aside id="reader" class="reader" hidden>
+    <header>
+      <div>
+        <strong id="readerName"></strong>
+        <span id="readerPath"></span>
+      </div>
+      <button type="button" id="readerExpand">Expand</button>
+      <button type="button" id="readerClose">Close</button>
+    </header>
+    <pre id="readerCode" class="reader-code"></pre>
+  </aside>
 </section>
 <div class="toast" id="toast" role="status"></div>
 <div class="coach-switch" id="coachSwitch" hidden role="status" aria-live="polite" aria-busy="true">
@@ -160,6 +172,17 @@ function applyTheme(theme) {
 }
 applyTheme(currentTheme());
 $("theme")?.addEventListener("click", () => applyTheme(currentTheme() === "dark" ? "light" : "dark"));
+function setCoachesMin(on) {
+  document.body.classList.toggle("coaches-min", on);
+  const btn = $("minCoaches");
+  if (!btn) return;
+  btn.textContent = on ? "Show" : "Minimize";
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.setAttribute("aria-label", on ? "Show coaches" : "Minimize coaches");
+  try { localStorage.setItem("hmh-coaches-min", on ? "1" : "0"); } catch (e) {}
+}
+try { setCoachesMin(localStorage.getItem("hmh-coaches-min") === "1"); } catch (e) { setCoachesMin(false); }
+$("minCoaches")?.addEventListener("click", () => setCoachesMin(!document.body.classList.contains("coaches-min")));
 let PERSONA = {{ (persona.label or persona.name) | tojson }};
 let COACH_NAME = {{ persona.name | tojson }};
 let PERSONA_JOB = {{ persona.job | tojson }};
@@ -1163,7 +1186,10 @@ const Graph = (() => {
         const map = $("map");
         if (map) { delete map.dataset.focus; map.dataset.miniSteps = "0"; }
         showCard();
-      } else revealFocus(selected, true);
+      } else {
+        revealFocus(selected, true);
+        if (selected.kind === "file" && (e.ctrlKey || e.metaKey)) openReader(selected, true);
+      }
     }
     if (drag) savePositions();
     drag = null; down = null;
@@ -1206,6 +1232,7 @@ const Graph = (() => {
         <button data-act="ask">Ask ${esc(COACH_NAME)} about this</button>
         ${open ? '<button data-act="done">Mark done</button><button data-act="dropped">Drop</button>' : ""}
         ${n.kind === "focus" ? '<button data-act="goal">Make it a goal</button>' : ""}
+        ${n.kind === "file" ? '<button data-act="read" title="Ctrl-click to expand">Read</button>' : ""}
         <button data-act="close">Close</button>
       </div>
       ${open ? `<form><input name="note" placeholder="Check in: what moved?" required>
@@ -1229,6 +1256,60 @@ const Graph = (() => {
     }
     else if (act === "done" || act === "dropped") { await fetch(`/api/goals/${gid}/status/${act}`, {method: "POST"}); load(); }
     else if (act === "goal") { await addGoal(n.label, "A focus area of my role"); }
+    else if (act === "read" && n.kind === "file") openReader(n, e.ctrlKey || e.metaKey);
+  };
+  const reader = $("reader");
+  function escReader(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function highlightCode(text) {
+    const keys = new Set("def class return if else elif for while import from const let var function async await True False None and or not in try except with as".split(" "));
+    const re = /(#.*$|\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)/gm;
+    let out = "", i = 0, m;
+    while ((m = re.exec(text))) {
+      out += escReader(text.slice(i, m.index));
+      const cls = m[1] ? "tok-cmt" : m[2] ? "tok-str" : m[3] ? "tok-num" : keys.has(m[4]) ? "tok-key" : "";
+      out += cls ? `<span class="${cls}">${escReader(m[0])}</span>` : escReader(m[0]);
+      i = m.index + m[0].length;
+    }
+    return out + escReader(text.slice(i));
+  }
+  function highlightNote(text) {
+    return text.split(/(```[\s\S]*?```)/g).map(part => {
+      if (part.startsWith("```")) {
+        const nl = part.indexOf("\n");
+        const body = nl < 0 ? "" : part.slice(nl + 1, part.endsWith("```") ? -3 : undefined);
+        return '<span class="tok-cmt">```</span>\n' + highlightCode(body) + '\n<span class="tok-cmt">```</span>';
+      }
+      return part.split("\n").map(line => {
+        const safe = escReader(line);
+        if (/^#{1,6}\s/.test(line) || /^---$/.test(line)) return `<span class="tok-h">${safe}</span>`;
+        return safe
+          .replace(/`[^`]+`/g, '<span class="tok-str">$&</span>')
+          .replace(/\*\*[^*]+\*\*/g, '<span class="tok-h">$&</span>')
+          .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '<span class="tok-key">[[$1]]</span>');
+      }).join("\n");
+    }).join("");
+  }
+  async function openReader(node, expanded) {
+    const rel = path(node);
+    reader.hidden = false;
+    reader.classList.toggle("expanded", !!expanded);
+    $("readerExpand").textContent = expanded ? "Dock" : "Expand";
+    $("readerName").textContent = node.label;
+    $("readerPath").textContent = rel;
+    $("readerCode").textContent = "Reading…";
+    const res = await fetch("/api/read?path=" + encodeURIComponent(rel));
+    if (!res.ok) { $("readerCode").textContent = "This file is not in your folders."; return; }
+    const data = await res.json();
+    const md = /\.(md|markdown)$/i.test(rel);
+    $("readerCode").innerHTML = (md ? highlightNote(data.text) : highlightCode(data.text))
+      + (data.truncated ? '\n<span class="tok-cmt">…cut at the size limit</span>' : "");
+  }
+  $("readerClose").onclick = () => { reader.hidden = true; reader.classList.remove("expanded"); };
+  $("readerExpand").onclick = () => {
+    const on = reader.classList.toggle("expanded");
+    $("readerExpand").textContent = on ? "Dock" : "Expand";
   };
   card.onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(e.target), r = fd.get("r");
