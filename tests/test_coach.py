@@ -29,6 +29,14 @@ def test_folder_source_finds_relevant_chunk(tmp_path):
     assert hits and hits[0].location.startswith("notes.md")
 
 
+def test_deepseek_without_key_falls_back_to_echo(settings, monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("COACH_DEEPSEEK_API_KEY", raising=False)
+    settings.llm_provider = "deepseek"
+    coach = Coach(settings)
+    assert coach.llm.name == "echo"
+
+
 def test_coach_uses_context_sources(settings, tmp_path):
     (tmp_path / "design.md").write_text("We cache sessions in Redis.\n")
     coach = Coach(settings, sources=[FolderSource(tmp_path)])
