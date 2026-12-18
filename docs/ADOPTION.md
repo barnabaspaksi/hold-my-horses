@@ -24,8 +24,8 @@ For one person, on their machine:
   `GET /api/usage` count those days and the turns. The counts contain no
   conversation text.
 - At least one goal is still active, or was finished on purpose.
-- A study pick names a file or note from their work, and the coaching reply
-  can use it.
+- A study pick names a file or note from their work. The coach uses that work
+  to shape the conversation, and names the file only as an example.
 
 A lead later sees aggregated goal progress only with consent (roadmap E8).
 Raw conversations stay out of that view.

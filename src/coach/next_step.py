@@ -27,20 +27,19 @@ def next_step_line(
     """One concrete action, taken from this coach's plan when it has one."""
     if plan and plan.recommendations:
         item = plan.recommendations[0]
-        return _line(item.title, item.reason)
+        return _line(f"Tell me whether to start with {item.title}", item.reason)
     if plan and plan.next_actions:
         item = plan.next_actions[0]
-        return _line(item.title, item.why)
+        return _line(f"Tell me whether to start with {item.title}", item.why)
     if concepts:
         pick = concepts[0]
-        where = pick.evidence[0] if pick.evidence else "your current work"
-        return _line(f"Spend 20 minutes on {pick.name}", f"Look at {where}.")
+        return _line(f"Tell me what you already know about {pick.name}", "Answer in this chat.")
     if goals:
         goal = goals[0]
-        why = goal.why or "Make one visible bit of progress."
-        return _line(f"Do one small action toward {goal.title}", why)
+        why = goal.why or "Answer in this chat."
+        return _line(f"Tell me the next decision for {goal.title}", why)
     focus = persona.focus_areas[0] if persona.focus_areas else "the task in front of you"
-    return _line(f"Pick one action on {focus}", "Finish it before you stop today.")
+    return _line(f"Tell me what you want to decide about {focus}", "Answer in this chat.")
 
 
 def closing_suffix(

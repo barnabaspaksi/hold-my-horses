@@ -78,8 +78,8 @@ immediately clear. Not narrow specialists. See [PERSONAS.md](PERSONAS.md).
 |---|---|
 | MVP (single user) | The builder uses the coach weekly for a month and keeps at least one goal active. |
 | MVP | The builder comes back on a second day in the week, and the coach still knows the goal. |
-| MVP | A coaching reply cites the user's own docs/code at least half the time. |
-| MVP | The page names one file or note worth studying, taken from the person's own work. |
+| MVP | A coaching reply uses the person's own work to shape the advice, and names a file only when an example helps. |
+| MVP | The conversation stays in the chat: the coach collects a decision, and a file is named only as an example. |
 | Pilot (5 to 10 people) | Each person can name one thing they learned faster because of the coach. |
 | Pilot | A new job pack or provider is added by one person in under a day. |
 | Later | Goal progress over time is visible per person and, opt-in, per team. |

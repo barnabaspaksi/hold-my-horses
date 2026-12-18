@@ -34,6 +34,8 @@ def test_the_closing_step_follows_the_selected_coach(coach):
     philosopher = next_step_line(coach.persona, coach.planner.current(), [], [])
     assert ren.startswith("Next step:")
     assert philosopher.startswith("Next step:")
+    assert "Tell me" in ren and "Tell me" in philosopher
+    assert "Look at" not in ren and "Look at" not in philosopher
     assert ren != philosopher
 
 

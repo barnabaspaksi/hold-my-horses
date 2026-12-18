@@ -349,11 +349,14 @@ def prompt_text(picks: list[ConceptPick], learned: list[str]) -> str:
     top = picks[0]
     lines = [
         f"Concept worth teaching next, when the moment fits: {top.name}. Why: {'; '.join(top.reasons)}.",
-        "Teach one concept at a time: ask what they already know, explain with their own files when "
-        "possible, then check understanding with one small question or exercise.",
+        "Teach one concept at a time: ask what they already know, explain it, and use their own work "
+        "as an example only when that makes the concept clearer. Then ask one question they can "
+        "answer in this chat.",
     ]
     if top.evidence:
-        lines.append("Where it shows up in their work: " + ", ".join(top.evidence) + ".")
+        lines.append(
+            "Where it shows up in their work (use only as an example): " + ", ".join(top.evidence) + "."
+        )
     if len(picks) > 1:
         lines.append("Other candidates: " + ", ".join(p.name for p in picks[1:]) + ".")
     if learned:
