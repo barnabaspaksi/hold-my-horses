@@ -25,7 +25,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from coach.context.folder import SKIP_DIRS, TEXT_SUFFIXES
-from coach.domain import CheckIn, Goal, GoalStatus, Persona
+from coach.domain import CheckIn, CurriculumNode, Goal, GoalStatus, Persona
 
 RECENT_DAYS = 14
 MAX_FILES = 60  # file nodes on the map; areas (folders) are always shown
@@ -80,7 +80,7 @@ def _note_text(path: Path) -> str:
 class Node(BaseModel):
     id: str
     label: str
-    kind: str  # goal | focus | area | file
+    kind: str  # goal | focus | area | file | star | roadmap | unit
     heat: float = 0.0
     potential: float = 0.0
     top_potential: bool = False
@@ -172,6 +172,7 @@ def build_goal_map(
     checkins: dict[int, list[CheckIn]],
     roots: Sequence[Path],
     days: int = RECENT_DAYS,
+    curriculum: Sequence[CurriculumNode] | None = None,
 ) -> GoalMap:
     nodes: dict[str, Node] = {}
     edges: dict[tuple[str, str], Edge] = {}
@@ -193,6 +194,7 @@ def build_goal_map(
         nid = f"focus:{area}"
         nodes[nid] = Node(id=nid, label=area, kind="focus")
         node_terms[nid] = terms(area)
+    _add_curriculum(nodes, node_terms, edge, goals, curriculum or [])
 
     # The person's own work: folders (areas) and the files that matter right now.
     multi = len(roots) > 1
@@ -250,8 +252,8 @@ def build_goal_map(
             if parts:
                 edge(area_id(parts), fid, "contains")
 
-    # Relate goals and focus areas to the work by shared words.
-    anchors = [n for n in nodes.values() if n.kind in ("goal", "focus")]
+    # Relate goals, the star, and roadmap goals to the work by shared words.
+    anchors = [n for n in nodes.values() if n.kind in ("goal", "focus", "star", "roadmap")]
     work = [n for n in nodes.values() if n.kind in ("area", "file")]
     for a in anchors:
         for w in work:
@@ -289,12 +291,24 @@ def _score(
     for n in nodes.values():
         near = sorted((nodes[m].heat for m in nbrs[n.id]), reverse=True)[:3]
         activity = max(n.heat, 0.9 * sum(near) / 3 if near else 0.0)
-        anchors = [m for m in nbrs[n.id] if nodes[m].kind in ("goal", "focus")]
-        open_goals = [m for m in anchors if nodes[m].kind == "goal" and progress(m) < 1]
+        anchors = [m for m in nbrs[n.id] if nodes[m].kind in ("goal", "focus", "star", "roadmap")]
+        open_goals = [
+            m
+            for m in anchors
+            if (nodes[m].kind == "goal" and progress(m) < 1)
+            or (nodes[m].kind == "roadmap" and nodes[m].status != "done")
+        ]
         if n.kind == "goal":
             left = 1 - progress(n.id)
             n.potential = round(activity * left * (0.6 + 0.4 * bool(near)), 3)
             n.why = _why(activity, f"{round(left * 100)}% of this goal is still ahead")
+        elif n.kind in ("star", "roadmap", "unit"):
+            left = 0.0 if n.status == "done" else 1.0
+            n.potential = round(activity * left * (0.6 + 0.4 * bool(near)), 3)
+            if n.status == "done":
+                n.why = n.why or "This step is done."
+            elif not n.why:
+                n.why = _why(activity, "still on the path to the guiding star")
         elif n.kind == "focus":
             covered = any(nodes[m].kind == "goal" for m in nbrs[n.id])
             gap = 1.0 if not covered else 0.6
@@ -315,6 +329,87 @@ def _score(
     ranked = sorted((n for n in nodes.values() if n.potential > 0.15), key=lambda n: -n.potential)
     for n in ranked[:TOP_POTENTIAL]:
         n.top_potential = True
+
+
+def _add_curriculum(
+    nodes: dict[str, Node],
+    node_terms: dict[str, set[str]],
+    edge,
+    goals: Sequence[Goal],
+    curriculum: Sequence[CurriculumNode],
+) -> None:
+    """Put the guiding star, roadmap goals, and finished units on the map."""
+    by_id = {node.id: node for node in curriculum if node.id is not None}
+    star = next((node for node in curriculum if node.kind == "star" and node.id is not None), None)
+    if star is None or star.id is None:
+        return
+    star_id = f"star:{star.id}"
+    roads = sorted(
+        (node for node in curriculum if node.kind == "roadmap" and node.parent_id == star.id),
+        key=lambda node: node.position,
+    )
+    star_done = bool(roads) and all(road.status.value == "done" for road in roads)
+    nodes[star_id] = Node(
+        id=star_id,
+        label=star.title,
+        kind="star",
+        status="done" if star_done else star.status.value,
+        why=star.why or "Your guiding star",
+    )
+    node_terms[star_id] = terms(f"{star.title} {star.why}")
+    display_for_road: dict[int, str] = {}
+    for road in roads:
+        if road.id is None:
+            continue
+        match = next(
+            (
+                goal
+                for goal in goals
+                if goal.id
+                and goal.status != GoalStatus.dropped
+                and goal.title.strip().lower() == road.title.strip().lower()
+            ),
+            None,
+        )
+        if match is not None and match.id is not None:
+            # The coaching goal already stands for this roadmap goal.
+            display_for_road[road.id] = f"goal:{match.id}"
+            edge(star_id, display_for_road[road.id], "contains")
+            continue
+        rid = f"roadmap:{road.id}"
+        nodes[rid] = Node(
+            id=rid,
+            label=road.title,
+            kind="roadmap",
+            status=road.status.value,
+            why=road.why,
+        )
+        node_terms[rid] = terms(f"{road.title} {road.why}")
+        edge(star_id, rid, "contains")
+        display_for_road[road.id] = rid
+    for unit in curriculum:
+        if unit.kind != "atomic" or unit.id is None or unit.status.value != "done":
+            continue
+        uid = f"unit:{unit.id}"
+        nodes[uid] = Node(
+            id=uid,
+            label=unit.title,
+            kind="unit",
+            status="done",
+            why=unit.why or "This task is done.",
+        )
+        node_terms[uid] = terms(f"{unit.title} {unit.why}")
+        parent_id = unit.parent_id
+        while parent_id is not None:
+            parent = by_id.get(parent_id)
+            if parent is None:
+                break
+            if parent.kind == "roadmap" and parent.id is not None:
+                target = display_for_road.get(parent.id)
+                if target:
+                    edge(target, uid, "contains")
+                break
+            parent_id = parent.parent_id
 
 
 def _why(activity: float, tail: str) -> str:

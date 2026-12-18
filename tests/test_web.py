@@ -20,6 +20,7 @@ def test_web_flow(settings, coach):
     assert "Event Loop" not in page
     assert "order-sync" not in page
     assert 'id="graph"' in page and 'id="plan"' in page
+    assert "n.status === \"done\"" in page and "--done" in page
     assert 'id="coachList"' in page
     assert "YOUR COACHES" in page
     assert "Coach Vik" not in page and "Coach Juno" not in page

@@ -4,6 +4,14 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Next up advances after Done
+- Done: E4-13. After Done, Next up moves to the next unfinished task of the
+  current goal, then the next goal, until the guiding star. The last Done shows
+  a checkmark greeting and confetti. Finished goals and tasks light up on the
+  chat map and stay lit after reload. The Done cascade still marks parent steps
+  and goals done.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
 ## 2026-12-18 — Roadmap Done updates the goal
 - Fixed: pressing Done on a roadmap unit stored that unit as done, but the parent
   step and roadmap goal stayed "Not started", so the track still showed 0/3 steps.

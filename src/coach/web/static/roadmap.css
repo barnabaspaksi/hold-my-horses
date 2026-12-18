@@ -117,6 +117,7 @@ button, input { font: inherit; color: inherit; }
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
   background: var(--bg); border: 2px solid var(--line); position: relative; z-index: 2;
 }
+.station.done { box-shadow: 0 0 18px color-mix(in srgb, var(--done) 28%, transparent); }
 .station.done .num { border-color: var(--done); color: var(--done); }
 .station.current .num { border-color: var(--acc); color: var(--acc); }
 .station .title { font-weight: 700; font-size: 16px; }
@@ -149,6 +150,23 @@ button, input { font: inherit; color: inherit; }
 .next .t { font-size: 17px; font-weight: 700; }
 .next .why, .next .where { grid-column: 1; color: var(--mute); font-size: 13px; }
 .next .actions { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 8px; }
+.next.celebrate { border-color: color-mix(in srgb, var(--done) 70%, var(--line)); }
+.next.celebrate .check {
+  grid-row: 1 / span 3; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 26px; font-weight: 900;
+  color: var(--done); border: 2px solid var(--done);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--done) 40%, transparent);
+}
+.next.celebrate { grid-template-columns: auto 1fr; }
+.next.celebrate .label, .next.celebrate .t, .next.celebrate .why { grid-column: 2; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
+.confetti i {
+  position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; border-radius: 2px;
+  animation: confetti-fall var(--d) ease-in forwards; transform: rotate(var(--r));
+}
+@keyframes confetti-fall {
+  to { transform: translateY(110vh) rotate(calc(var(--r) + 220deg)); opacity: 0.15; }
+}
 
 /* zoomed view of one node */
 .focus-head { padding: 18px 20px; margin-bottom: 18px; display: grid; gap: 4px; }
@@ -184,6 +202,7 @@ html.zoom-back::view-transition-new(root) { animation: zoom-out-rev .36s var(--e
   .crumbs { display: none; }
   .next { grid-template-columns: 1fr; }
   .next .actions { grid-column: 1; grid-row: auto; }
+  .next.celebrate { grid-template-columns: auto 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {

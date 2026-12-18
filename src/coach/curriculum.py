@@ -2,7 +2,8 @@
 
 The star stays in the background. Roadmap goals are larger than a day's work.
 Zooming a composed node creates the next smaller layer. The next atomic task
-is chosen to move toward the star and to connect with recent work.
+is the first unfinished unit of the current roadmap goal, in path order, so
+Done can advance to the following task until the star is reached.
 """
 
 from coach.domain import (
@@ -171,33 +172,33 @@ class Curriculum:
         star = self.star()
         if star is None or star.id is None:
             return None
-        current = self._prepare_next(star, ideas)
-        if current is None:
+        self._prepare_next(star, ideas)
+        for roadmap in self.store.curriculum_children(star.id):
+            if roadmap.status == CurriculumStatus.done or roadmap.id is None:
+                continue
+            unit = self._next_unfinished_unit(roadmap.id)
+            if unit is not None:
+                return unit
+        return None
+
+    def _next_unfinished_unit(self, roadmap_id: int) -> CurriculumNode | None:
+        """First unfinished atomic unit under a roadmap goal, in step then unit order."""
+        roadmap = self.store.curriculum_node(roadmap_id)
+        if roadmap is None:
             return None
-        candidates = [
-            node
-            for node in self.store.curriculum_nodes()
-            if node.atomic and node.status != CurriculumStatus.done
-        ]
-        if not candidates:
-            return None
-        step = self._current_child(current.id)
-        current_ids = {current.id}
-        if step is not None:
-            current_ids.add(step.id)
-        ranked = sorted(
-            candidates,
-            key=lambda node: (
-                -(
-                    _direction_score(node, current_ids, self.store) * 2
-                    + _recent_score(node, ideas) * 3
-                ),
-                0 if node.status == CurriculumStatus.doing else 1,
-                node.position,
-                node.id or 0,
-            ),
-        )
-        return ranked[0]
+        self._expand(roadmap)
+        for child in self.store.curriculum_children(roadmap_id):
+            if child.status == CurriculumStatus.done:
+                continue
+            if child.atomic:
+                return child
+            if child.id is None:
+                continue
+            self._expand(child)
+            for unit in self.store.curriculum_children(child.id):
+                if unit.status != CurriculumStatus.done:
+                    return unit
+        return None
 
     def _prepare_next(self, star: CurriculumNode, ideas: list[IdeaAnchor]) -> CurriculumNode | None:
         """Open the current roadmap, and any later roadmap that recent work already touches."""
@@ -252,14 +253,6 @@ class Curriculum:
 
     def _current_roadmap(self, star_id: int) -> CurriculumNode | None:
         for node in self.store.curriculum_children(star_id):
-            if node.status != CurriculumStatus.done:
-                return node
-        return None
-
-    def _current_child(self, parent_id: int | None) -> CurriculumNode | None:
-        if parent_id is None:
-            return None
-        for node in self.store.curriculum_children(parent_id):
             if node.status != CurriculumStatus.done:
                 return node
         return None
@@ -414,15 +407,3 @@ def _best_node(idea: IdeaAnchor, nodes: list[CurriculumNode]) -> CurriculumNode 
             best_score = score
     return best
 
-
-def _direction_score(node: CurriculumNode, current_ids: set[int | None], store: Store) -> int:
-    if node.parent_id in current_ids:
-        return 6
-    parent = store.curriculum_node(node.parent_id) if node.parent_id else None
-    if parent and parent.parent_id in current_ids:
-        return 4
-    return 1
-
-
-def _recent_score(node: CurriculumNode, ideas: list[IdeaAnchor]) -> int:
-    return len(node.recent_links) + len(_matching_ideas(node, ideas))

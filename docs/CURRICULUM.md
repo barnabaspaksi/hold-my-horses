@@ -27,8 +27,10 @@ with the star and a rough roadmap. `GET /api/curriculum/path` returns:
 - `next_atomic`: the unit to do next
 - `edges`: idea-to-step links, then the chain toward the star
 
-The next unit is chosen to move toward the star and to connect with recent
-progress. `coach star "FIRE"` sets the same tree from the terminal.
+The next unit is the first unfinished atomic task of the current roadmap goal,
+in path order. After that unit is done, the path names the following unit, then
+the next goal, until the star is reached. Recent work still appears as links on
+matching nodes. `coach star "FIRE"` sets the same tree from the terminal.
 
 ## What this does not do
 

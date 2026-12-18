@@ -303,19 +303,21 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         goals = coach.store.goals()
         checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
         roots = folder_roots(coach.sources)
-        # Same inputs within MAP_CACHE_SECONDS -> same map. A new goal, check-in, coach or
-        # folder changes the key, so those show at once; file edits show within the TTL.
+        curriculum = coach.curriculum.tree()
+        # Same inputs within MAP_CACHE_SECONDS -> same map. A new goal, check-in, coach,
+        # folder, or finished curriculum task changes the key, so those show at once.
         key = (
             days,
             coach.persona.id,
             tuple(str(r) for r in roots),
             tuple((g.id, g.title, g.why, g.status) for g in goals),
             tuple((gid, len(cs), cs[-1].created_at if cs else None) for gid, cs in checkins.items()),
+            tuple((n.id, n.kind, n.title, n.status, n.parent_id) for n in curriculum),
         )
         hit = map_cache.get(key)
         if hit and time.monotonic() - hit[0] < MAP_CACHE_SECONDS:
             return hit[1]
-        result = build_goal_map(coach.persona, goals, checkins, roots, days)
+        result = build_goal_map(coach.persona, goals, checkins, roots, days, curriculum)
         map_cache.clear()  # keep only the latest map
         map_cache[key] = (time.monotonic(), result)
         return result

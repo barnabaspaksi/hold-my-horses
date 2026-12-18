@@ -36,6 +36,9 @@
   --file: #b4b8bf;
   --heat: #f08a24;
   --potential: #2fb37a;
+  --done: #2fb37a;
+  --star: #e8c36a;
+  --roadmap: #7aa7d9;
   --sans: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -54,6 +57,9 @@
   --line: color-mix(in srgb, #12141c 12%, transparent);
   --shadow: 0 14px 32px rgba(10, 10, 15, .08);
   --user: color-mix(in srgb, #0E79B2 16%, transparent);
+  --done: #1f8a5b;
+  --star: #b8860b;
+  --roadmap: #3d6f9c;
   color-scheme: light;
 }
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
@@ -588,8 +594,11 @@ footer {
     <span><i style="background:var(--focus)"></i>Focus area</span>
     <span><i style="background:var(--area)"></i>Folder</span>
     <span><i style="background:var(--file)"></i>File or note</span>
+    <span><i style="background:var(--star)"></i>Guiding star</span>
+    <span><i style="background:var(--roadmap)"></i>Roadmap goal</span>
     <span><i style="background:none;box-shadow:0 0 0 3px var(--heat)"></i>Changed recently</span>
     <span><i style="background:none;outline:2px dashed var(--potential);outline-offset:1px"></i>Most potential</span>
+    <span><i style="background:var(--done);box-shadow:0 0 8px var(--done)"></i>Done</span>
   </div>
   <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
   <div id="card" class="panel"></div>
@@ -1068,15 +1077,18 @@ syncComposer();
 
 // ---------- goal map: a small force-directed graph on a canvas, no libraries ----------
 // Data comes from /api/map (coach/goalmap.py). Orange glow = changed recently,
-// dashed green ring = most potential, blue ring = what the conversation is about.
+// dashed green ring = most potential, blue ring = what the conversation is about,
+// green glow = a finished goal, roadmap goal, or task.
 const Graph = (() => {
   const cv = $("graph"), ctx = cv.getContext("2d"), card = $("card");
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const palette = () => ({
-    COLORS: {goal: css("--goal"), focus: css("--focus"), area: css("--area"), file: css("--file")},
-    HEAT: css("--heat"), POT: css("--potential"), ACCENT: css("--accent"), EDGE: css("--area")
+    COLORS: {goal: css("--goal"), focus: css("--focus"), area: css("--area"), file: css("--file"),
+      star: css("--star"), roadmap: css("--roadmap"), unit: css("--done")},
+    HEAT: css("--heat"), POT: css("--potential"), ACCENT: css("--accent"), EDGE: css("--area"),
+    DONE: css("--done")
   });
-  const SIZE = {goal: 11, focus: 9, area: 6, file: 4};
+  const SIZE = {goal: 11, focus: 9, area: 6, file: 4, star: 13, roadmap: 10, unit: 5};
   let nodes = [], edges = [], byId = new Map(), nbrs = new Map();
   let view = {x: 0, y: 0, k: 1}, hover = null, selected = null, drag = null, alpha = 1, discussed = new Set();
   let W = 0, H = 0, dpr = 1, autoFit = false;
@@ -1125,7 +1137,7 @@ const Graph = (() => {
     // New nodes start next to a neighbour that already has a place (a file next to its folder),
     // otherwise on a fixed ring by kind. Same id -> same start, so nothing jumps around randomly.
     const placed = new Set(nodes.filter(n => !unplaced.includes(n)).map(n => n.id));
-    const ringOf = {goal: 40, focus: 120, area: 200, file: 260};
+    const ringOf = {star: 18, goal: 40, roadmap: 70, unit: 90, focus: 120, area: 200, file: 260};
     for (let pass = 0; pass < 3 && unplaced.length; pass++) {
       unplaced = unplaced.filter(n => {
         const e = edges.find(e => (e.s === n && placed.has(e.t.id)) || (e.t === n && placed.has(e.s.id)));
@@ -1205,7 +1217,7 @@ const Graph = (() => {
 
   function draw(time) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const {COLORS, HEAT, POT, ACCENT, EDGE} = palette();
+    const {COLORS, HEAT, POT, ACCENT, EDGE, DONE} = palette();
     const focus = hover || selected, near = focus ? nbrs.get(focus.id) : null;
     const dim = n => focus && n !== focus && !near.has(n.id);
     ctx.translate(W / 2 + view.x, H / 2 + view.y); ctx.scale(view.k, view.k);
@@ -1230,9 +1242,17 @@ const Graph = (() => {
         ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
       }
+      if (n.status === "done") { // finished work lights up and stays lit after reload
+        const R = r + 10, pulse = 0.12 * Math.sin(time * 2.2);
+        const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
+        g.addColorStop(0, DONE); g.addColorStop(1, "transparent");
+        ctx.globalAlpha = base * (0.45 + pulse);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
+      }
       ctx.globalAlpha = base;
-      ctx.fillStyle = n.status === "done" ? EDGE : COLORS[n.kind];
+      ctx.fillStyle = n.status === "done" ? DONE : COLORS[n.kind];
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
+      if (n.status === "done") { ctx.strokeStyle = DONE; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
       if (n.heat > 0.05) { ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
       if (n.top_potential || n.potential > 0.7) { // potential: rotating dashed green ring
         ctx.strokeStyle = POT; ctx.lineWidth = (n.top_potential ? 2.5 : 1.2) / view.k;
@@ -1249,7 +1269,8 @@ const Graph = (() => {
     ctx.fillStyle = getComputedStyle(document.body).color; ctx.textAlign = "center";
     for (const n of nodes) {
       const show = n === focus || (near && near.has(n.id)) || discussed.has(n.id) || n.top_potential
-        || n.kind === "goal" || (n.kind === "focus" && view.k > 0.6) || view.k > 1.4 || (n.heat > 0.5 && view.k > 0.9);
+        || n.kind === "goal" || n.kind === "star" || n.kind === "roadmap" || n.status === "done"
+        || (n.kind === "focus" && view.k > 0.6) || view.k > 1.4 || (n.heat > 0.5 && view.k > 0.9);
       if (!show) continue;
       ctx.globalAlpha = dim(n) ? 0.2 : 0.9;
       ctx.font = `${(n.kind === "goal" ? 13 : 11) / view.k}px system-ui`;
@@ -1316,7 +1337,8 @@ const Graph = (() => {
     view.x = mx - (mx - view.x) * k / view.k; view.y = my - (my - view.y) * k / view.k; view.k = k;
   };
 
-  const KIND = {goal: "Goal", focus: "Focus area", area: "Folder", file: "File or note"};
+  const KIND = {goal: "Goal", focus: "Focus area", area: "Folder", file: "File or note",
+    star: "Guiding star", roadmap: "Roadmap goal", unit: "Task"};
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
   const path = n => n.id.split(":").slice(1).join(":");
   function showCard() {
@@ -1346,7 +1368,8 @@ const Graph = (() => {
     const n = selected, gid = n.id.split(":")[1];
     if (act === "close") { selected = null; showCard(); }
     else if (act === "ask") {
-      const about = n.kind === "goal" ? `my goal "${n.label}"` : n.kind === "focus" ? `the concept "${n.label}"` : `${path(n)} in my work`;
+      const about = n.kind === "goal" ? `my goal "${n.label}"` : n.kind === "focus" ? `the concept "${n.label}"`
+        : n.kind === "star" || n.kind === "roadmap" || n.kind === "unit" ? `my path step "${n.label}"` : `${path(n)} in my work`;
       send(`Coach me on ${about}. The map says: ${n.why} What should I do next?`);
     }
     else if (act === "done" || act === "dropped") { await fetch(`/api/goals/${gid}/status/${act}`, {method: "POST"}); load(); }
