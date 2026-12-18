@@ -83,9 +83,28 @@ back into the coaching prompt and onto the page. The offline `echo` provider
 skips this step, so tests stay local. If the model call fails, the local plan
 is still shown.
 
+## What to study
+
+The next concept is a topic. A study pick is a file or note:
+
+- a file that changed recently and still has an open task
+- a file where the next concept or an active goal already shows up
+- a quiet note that other notes point at
+
+Each pick says why, and what to look for. The coach reads those picks on the
+next turn. `coach study` prints them.
+
+## Memory between sessions
+
+The last 12 messages stay verbatim. Older turns fold into a local summary and
+a few facts, so a later session still knows the goal and the last decision.
+`coach memory` prints what was kept.
+
 ## What the person sees
 
 One page: the graph, the coaching conversation, and the goals panel. The panel
 lists goals, accepts a new goal or a check-in, and shows the recommended next
-step with its date. Clicking a node offers to ask the coach about that file,
-task, or goal.
+step with its date. The work line also names the first study pick. Clicking a
+node offers to ask the coach about that file, task, or goal.
+
+Why a second session matters: [ADOPTION.md](ADOPTION.md).

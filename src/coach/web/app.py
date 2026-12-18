@@ -97,6 +97,18 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def plan():
         return coach.planner.current()
 
+    @app.get("/api/study")
+    def study():
+        return coach.planner.current().study
+
+    @app.get("/api/memory")
+    def memory():
+        return coach.store.memory()
+
+    @app.get("/api/usage")
+    def usage():
+        return coach.store.usage_summary()
+
     @app.post("/api/plan/refresh")
     def refresh_plan():
         return coach.planner.refresh()

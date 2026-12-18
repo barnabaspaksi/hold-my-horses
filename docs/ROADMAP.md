@@ -21,7 +21,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 ## E1 Coach core — M1
 - [x] E1-01 LLMProvider interface; `echo` and `anthropic` adapters — personas: U4
 - [x] E1-02 Coaching loop: persona + goals + context snippets -> streamed reply — personas: U1,U2
-- [ ] E1-03 Conversation memory: rolling summary per person stored in SQLite — personas: U1,U2,U3
+- [x] E1-03 Conversation memory: rolling summary per person stored in SQLite — personas: U1,U2,U3
 - [ ] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
@@ -34,6 +34,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E2-04 Progress metrics per goal (check-in streak, self-rating trend, evidence links) — personas: U2,U5
 - [x] E2-05 "Next concept to learn" suggestion from recent context + goals — personas: U1,U3
 - [x] E2-06 Work plan: check open tasks, compact recent context, recommend the next step — personas: U1,U2,U3
+- [x] E2-07 Study picks: name the files and notes worth studying from recent work, gaps, and goals — personas: U1,U2,U3
+- [x] E2-08 Local usage counts: coaching days and turns for the person, with no conversation text — personas: U1,U4,U5
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
@@ -42,6 +44,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E3-04 Embedding retrieval with sqlite-vec (plug-in, optional) — personas: U1
 - [ ] E3-05 Show which snippets were used in each reply (transparency) — personas: U1,U2
 - [ ] E3-06 Conversation import (chat exports, meeting notes) — personas: U3
+- [ ] E3-07 Chosen knowledge folders, with readers for PDF and Office files, an OCR switch, and secret redaction — personas: U1,U4 — asked earlier; setup work, after memory and study picks
 
 ## E4 Web UI — M1
 - [x] E4-01 Single-page chat with streaming replies — personas: U1,U2

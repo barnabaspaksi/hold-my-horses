@@ -26,7 +26,9 @@ dashed green ring, and whatever the conversation is about is ringed in blue.
 DeepSeek is the coach for every discussion. It also reads the compact local
 digest and names what you are working on and which topics to discover next.
 Point it at projects and notes with `COACH_WORKSPACE` and `COACH_NOTES`.
-Details: [docs/GOAL_PLANNING.md](docs/GOAL_PLANNING.md).
+The coach remembers earlier sessions, and names a file or note worth studying.
+`uv run coach study`, `uv run coach memory`, and `uv run coach usage` print those.
+Details: [docs/GOAL_PLANNING.md](docs/GOAL_PLANNING.md), [docs/ADOPTION.md](docs/ADOPTION.md).
 
 Offline, no key: `COACH_LLM_PROVIDER=echo uv run coach serve`.
 

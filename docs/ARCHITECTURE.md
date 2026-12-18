@@ -26,15 +26,16 @@ src/coach/
   plugins.py       registry + entry-point discovery for every plug-in kind
   domain.py        Persona, Goal, CheckIn, Message models
   packs.py         loads job packs (coach personas) from packs/
-  store.py         SQLite persistence (goals, check-ins, conversation, work index)
-  coach.py         the coaching loop: persona + goals + plan + context -> LLM
+  store.py         SQLite persistence (goals, check-ins, conversation, memory, usage, work index)
+  memory.py        fold older turns into a summary and facts
+  coach.py         the coaching loop: persona + goals + memory + plan + study + context -> LLM
   goalmap.py       goal map graph: goals, focus areas, folders/notes, recent git change, potential
-  work/            scan projects and notes, compact a plan, ask the model for next topics
+  work/            scan projects and notes, compact a plan, pick study files, ask the model for next topics
   providers/llm/   LLMProvider interface + adapters (echo, anthropic, deepseek)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)
   context/         ContextSource interface + adapters (folder, git, vault)
   web/             FastAPI app, templates, and the coaching page
-  cli.py           `coach serve | chat | plan | refresh | plugins`
+  cli.py           `coach serve | chat | plan | refresh | memory | study | usage | plugins`
 packs/<job>/       job packs: pack.yaml (persona, focus areas, goal templates)
 assets/<pack>/     visual asset packs: manifest.yaml + images/css
 ```
@@ -87,6 +88,9 @@ optional `voice`/`asset_pack` hints. New job = new folder; no code.
   nothing else. Back up = copy the folder.
 - Context sources are read-only and local. Only the snippets used in a reply
   are sent to the LLM provider; with a local provider nothing leaves the host.
+- Conversation memory is a local summary plus a few facts. Older turns are not
+  resent in full. See [decisions/0003-local-coaching-memory.md](decisions/0003-local-coaching-memory.md).
+- Usage counts are coaching days and turns only. They contain no message text.
 - Org insights (E8) will read only aggregated goal/progress tables, never raw
   messages, and only with the person's opt-in.
 

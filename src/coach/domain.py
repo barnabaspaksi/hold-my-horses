@@ -111,6 +111,24 @@ class OpenTask(BaseModel):
     touched_at: float
 
 
+class CoachMemory(BaseModel):
+    """What the coach keeps after older turns leave the recent window."""
+
+    summary: str = ""
+    facts: list[str] = []
+    covered_through: int = 0
+    updated_at: datetime = Field(default_factory=now)
+
+
+class StudyItem(BaseModel):
+    """One piece of the person's own work that is worth studying next."""
+
+    title: str
+    why: str
+    location: str = ""
+    look_for: str = ""
+
+
 class WorkPlan(BaseModel):
     """Compact picture of current work, rebuilt from the local index."""
 
@@ -134,3 +152,4 @@ class WorkPlan(BaseModel):
     next_topics: list[str] = []
     model_reading: str = ""
     compact_text: str = ""
+    study: list[StudyItem] = []

@@ -42,6 +42,44 @@ def refresh() -> None:
 
 
 @app.command()
+def memory() -> None:
+    """Print what the coach remembers from earlier conversations."""
+    from coach.coach import Coach
+
+    current = Coach(get_settings()).store.memory()
+    if not current.summary and not current.facts:
+        typer.echo("No older conversation has been folded into memory yet.")
+        return
+    if current.summary:
+        typer.echo(current.summary)
+    for fact in current.facts:
+        typer.echo(f"- {fact}")
+
+
+@app.command()
+def study() -> None:
+    """Print the files and notes worth studying next."""
+    from coach.coach import Coach
+    from coach.work.study import render_study
+
+    plan = Coach(get_settings()).planner.current()
+    typer.echo(render_study(plan.study) or "No study pick yet.")
+
+
+@app.command()
+def usage() -> None:
+    """Print local coaching counts for the last 7 days. No conversation text."""
+    from coach.coach import Coach
+
+    summary = Coach(get_settings()).store.usage_summary()
+    typer.echo(
+        f"{summary['turns']} coaching turns on {summary['coaching_days']} days "
+        f"in the last {summary['days']} days."
+    )
+    typer.echo("Returned on a second day." if summary["returned"] else "Not back on a second day yet.")
+
+
+@app.command()
 def plugins() -> None:
     """List plug-ins and job packs that are available."""
     from coach.packs import list_packs

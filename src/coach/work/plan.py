@@ -8,9 +8,10 @@ from coach.domain import Persona, WorkPlan
 from coach.providers.llm.base import LLMProvider
 from coach.store import Store
 from coach.work.brief import enrich_plan
-from coach.work.compact import build_plan
+from coach.work.compact import COMPACT_LIMIT, build_plan
 from coach.work.discover import discover_notes, discover_projects
 from coach.work.scan import newest_mtime, scan_roots
+from coach.work.study import pick_study, render_study
 
 
 class Planner:
@@ -50,6 +51,7 @@ class Planner:
         )
         if self.llm is not None:
             plan = enrich_plan(self.llm, plan)
+        self._attach_study(plan, scanned["records"])
         self.store.save_plan(plan)
         return plan
 
@@ -61,8 +63,20 @@ class Planner:
             if self.llm is not None and self.llm.name != "echo" and not latest.model_reading:
                 latest = enrich_plan(self.llm, latest)
                 self.store.save_plan(latest)
+            if not latest.study:
+                self._attach_study(latest, self.store.work_files())
             return latest
         return self.refresh()
+
+    def _attach_study(self, plan: WorkPlan, records: list[dict]) -> None:
+        plan.study = pick_study(records, plan, self.store.goals())
+        extra = render_study(plan.study)
+        if extra and extra not in plan.compact_text:
+            text = plan.compact_text.rstrip() + "\n" + extra
+            if len(text) <= COMPACT_LIMIT:
+                plan.compact_text = text
+            else:
+                plan.compact_text = text[: COMPACT_LIMIT - 1].rstrip() + "…"
 
     def _fresh(self, plan: WorkPlan, watched: list[Path]) -> bool:
         age = datetime.now(UTC) - plan.generated_at

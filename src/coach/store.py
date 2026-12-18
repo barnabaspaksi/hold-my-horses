@@ -2,9 +2,10 @@
 
 import json
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 
-from coach.domain import CheckIn, Goal, GoalStatus, Message, WorkPlan
+from coach.domain import CheckIn, CoachMemory, Goal, GoalStatus, Message, WorkPlan
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS goals (
@@ -48,6 +49,18 @@ CREATE TABLE IF NOT EXISTS plan_snapshots (
     id INTEGER PRIMARY KEY,
     created_at TEXT NOT NULL,
     payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS memory (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    summary TEXT NOT NULL DEFAULT '',
+    facts TEXT NOT NULL DEFAULT '[]',
+    covered_through INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS usage_events (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 """
 
@@ -107,6 +120,73 @@ class Store:
             "SELECT role, content FROM messages ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
         return [Message(role=r["role"], content=r["content"]) for r in reversed(rows)]
+
+    def messages_after(self, message_id: int) -> list[tuple[int, Message]]:
+        rows = self.conn.execute(
+            "SELECT id, role, content FROM messages WHERE id > ? ORDER BY id", (message_id,)
+        ).fetchall()
+        return [(r["id"], Message(role=r["role"], content=r["content"])) for r in rows]
+
+    def memory(self) -> CoachMemory:
+        row = self.conn.execute("SELECT * FROM memory WHERE id = 1").fetchone()
+        if not row:
+            return CoachMemory()
+        return CoachMemory(
+            summary=row["summary"],
+            facts=json.loads(row["facts"]),
+            covered_through=row["covered_through"],
+            updated_at=row["updated_at"],
+        )
+
+    def save_memory(self, memory: CoachMemory) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO memory (id, summary, facts, covered_through, updated_at)
+            VALUES (1, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                summary = excluded.summary,
+                facts = excluded.facts,
+                covered_through = excluded.covered_through,
+                updated_at = excluded.updated_at
+            """,
+            (
+                memory.summary,
+                json.dumps(memory.facts),
+                memory.covered_through,
+                memory.updated_at.isoformat(),
+            ),
+        )
+        self.conn.commit()
+
+    def record_usage(self, kind: str) -> None:
+        self.conn.execute(
+            "INSERT INTO usage_events (kind, created_at) VALUES (?, ?)",
+            (kind, datetime.now(UTC).isoformat()),
+        )
+        self.conn.commit()
+
+    def usage_summary(self, days: int = 7) -> dict:
+        since = datetime.now(UTC).timestamp() - days * 86400
+        rows = self.conn.execute("SELECT kind, created_at FROM usage_events ORDER BY id").fetchall()
+        turns = 0
+        day_keys: set[str] = set()
+        last_turn = ""
+        for row in rows:
+            if row["kind"] != "turn":
+                continue
+            stamp = datetime.fromisoformat(row["created_at"])
+            if stamp.timestamp() < since:
+                continue
+            turns += 1
+            day_keys.add(stamp.date().isoformat())
+            last_turn = row["created_at"]
+        return {
+            "days": days,
+            "coaching_days": len(day_keys),
+            "turns": turns,
+            "returned": len(day_keys) >= 2,
+            "last_turn": last_turn,
+        }
 
     # work index
     def work_file(self, path: str) -> dict | None:

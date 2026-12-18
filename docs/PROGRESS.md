@@ -4,6 +4,16 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Memory, study picks, and the reason to return
+- Done: E1-03, E2-07, E2-08. Older turns fold into a local summary and facts.
+  The plan names up to three files or notes worth studying. Usage counts
+  coaching days and turns, with no message text. The current page shows the
+  first study pick on the work line; the layout itself is unchanged.
+- Decisions: ADR 0003 (local memory, optional model rewrite). Adoption loop in
+  `docs/ADOPTION.md`.
+- Next: E3-07 chosen folders and document readers, E2-03 scheduled check-ins,
+  E1-04 one-next-step contract. UI commits can land without waiting on those.
+
 ## 2026-12-18 — Goal planning with DeepSeek
 - Done: E2-02, E2-05, E2-06, E3-02, E3-03, E4-02. The coach scans the local
   workspace and Obsidian notes, checks dates, and keeps a compact digest.
