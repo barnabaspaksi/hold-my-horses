@@ -6,7 +6,13 @@ from coach.web.app import create_app
 def test_web_flow(settings, coach):
     client = TestClient(create_app(settings, coach))
     assert client.get("/health").json()["llm"] == "echo"
-    assert "Coach Ren" in client.get("/").text
+    page = client.get("/").text
+    assert "Coach Ren" in page
+    assert "/assets/avatar" in page
+    assert 'id="mic"' in page
+    assert "/api/chat" in page
+    assert "What should we work on?" in page
+    assert "carousel" in page
     assert client.get("/assets/avatar").status_code == 200
 
     goal = client.post("/api/goals", json={"title": "Learn SQL window functions"}).json()
