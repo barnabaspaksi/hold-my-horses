@@ -65,15 +65,35 @@ function progress(id) { // done / known children (children appear once a node ha
 
 // ---- transitions ----------------------------------------------------------------
 // Zoom in: the clicked card and the new header share a view-transition-name, so it morphs.
+function clearFocusNames() {
+  stage.querySelectorAll(".focus-head").forEach((el) => { el.style.viewTransitionName = ""; });
+}
+
 function transition(update, { from = null, back = false } = {}) {
-  if (!document.startViewTransition || reduceMotion) { update(); return; }
-  document.documentElement.classList.toggle("zoom-back", back);
-  if (from) from.style.viewTransitionName = "focus";
-  const vt = document.startViewTransition(async () => {
-    if (from) from.style.viewTransitionName = "";
+  const run = async () => {
+    clearFocusNames();
     await update();
-  });
-  vt.finished.finally(() => document.documentElement.classList.remove("zoom-back"));
+  };
+  if (!document.startViewTransition || reduceMotion) { run(); return; }
+  document.documentElement.classList.toggle("zoom-back", back);
+  clearFocusNames();
+  if (from) from.style.viewTransitionName = "focus";
+  let applied = false;
+  try {
+    const vt = document.startViewTransition(async () => {
+      applied = true;
+      if (from) from.style.viewTransitionName = "";
+      await run();
+    });
+    vt.finished.finally(() => document.documentElement.classList.remove("zoom-back"));
+    vt.ready.catch(() => {
+      if (from) from.style.viewTransitionName = "";
+      if (!applied) run();
+    });
+  } catch (e) {
+    if (from) from.style.viewTransitionName = "";
+    run();
+  }
 }
 
 function go(nextStack, opts = {}) {
@@ -327,7 +347,7 @@ function statusButton(id, status, label, primary = false) {
     try {
       await post(`/api/curriculum/nodes/${id}/status/${status}`);
       await load();
-      transition(() => render(id));
+      await render(id);
     } catch (err) { b.disabled = false; b.textContent = "Try again"; }
   });
   return b;

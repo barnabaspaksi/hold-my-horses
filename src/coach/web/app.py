@@ -278,6 +278,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def curriculum_status(node_id: int, status: CurriculumStatus):
         try:
             node = coach.curriculum.set_status(node_id, status)
+            coach.sync_goals_from_curriculum()
             sync_share()
             return node
         except KeyError:

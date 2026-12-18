@@ -82,6 +82,27 @@ def test_done_roadmap_goal_moves_the_path_forward(coach):
     assert titles[-1] == "FIRE"
 
 
+def test_finishing_units_marks_the_step_and_roadmap_goal_done(coach):
+    curriculum = Curriculum(coach.store)
+    star = curriculum.set_star("FIRE")
+    roadmap = coach.store.curriculum_children(star.id)[0]
+    steps = curriculum.zoom(roadmap.id)["children"]
+    for step in steps:
+        units = curriculum.zoom(step.id)["children"]
+        for unit in units:
+            updated = curriculum.set_status(unit.id, CurriculumStatus.done)
+            assert updated.status == CurriculumStatus.done
+        assert coach.store.curriculum_node(step.id).status == CurriculumStatus.done
+    finished = coach.store.curriculum_node(roadmap.id)
+    assert finished is not None and finished.status == CurriculumStatus.done
+    path = curriculum.path(_plan("Savings rate"), [])
+    assert roadmap.title not in [node.title for node in path.steps_ahead]
+    reopened = curriculum.zoom(steps[0].id)["children"][0]
+    curriculum.set_status(reopened.id, CurriculumStatus.open)
+    assert coach.store.curriculum_node(steps[0].id).status == CurriculumStatus.doing
+    assert coach.store.curriculum_node(roadmap.id).status == CurriculumStatus.doing
+
+
 def test_prompt_keeps_the_star_in_the_background(coach):
     Curriculum(coach.store).set_star("FIRE")
     horizon = coach.curriculum.prompt_text(_plan("Savings"), [])

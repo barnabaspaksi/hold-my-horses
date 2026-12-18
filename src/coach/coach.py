@@ -7,7 +7,16 @@ from coach.concepts import prompt_text as concept_prompt
 from coach.config import Settings
 from coach.context.base import ContextSource
 from coach.curriculum import Curriculum
-from coach.domain import CoachMemory, Goal, GoalStatus, Message, Persona, Snippet, WorkPlan
+from coach.domain import (
+    CoachMemory,
+    CurriculumStatus,
+    Goal,
+    GoalStatus,
+    Message,
+    Persona,
+    Snippet,
+    WorkPlan,
+)
 from coach.evolve import RoadmapEvolver
 from coach.goal_capture import Captured, GoalCapture
 from coach.memory import prompt_history, refresh_memory
@@ -178,6 +187,30 @@ class Coach:
         """Goals moved: let the roadmap follow, and allow a model revision next turn."""
         self.evolver.evolve(self.store.goals())
         self.evolver.force_model_next()
+
+    def sync_goals_from_curriculum(self) -> None:
+        """When a matched roadmap goal or step is finished, finish the coaching goal too."""
+        by_title = {
+            n.title.strip().lower(): n
+            for n in self.curriculum.tree()
+            if n.kind in ("roadmap", "step")
+        }
+        changed = False
+        for goal in self.store.goals():
+            if goal.id is None or goal.status == GoalStatus.dropped:
+                continue
+            hit = by_title.get(goal.title.strip().lower())
+            if hit is None:
+                continue
+            if hit.status == CurriculumStatus.done and goal.status != GoalStatus.done:
+                self.store.set_goal_status(goal.id, GoalStatus.done)
+                changed = True
+            elif hit.status != CurriculumStatus.done and goal.status == GoalStatus.done:
+                self.store.set_goal_status(goal.id, GoalStatus.active)
+                changed = True
+        if changed:
+            self.planner.refresh()
+            self.after_goal_change()
 
     def team_stars(self) -> list[str]:
         """Company and team guiding stars from the shared team folder (ADR 0005)."""

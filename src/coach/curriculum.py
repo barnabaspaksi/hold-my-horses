@@ -111,9 +111,36 @@ class Curriculum:
         if node is None:
             raise KeyError(node_id)
         self.store.set_curriculum_status(node_id, status)
+        self._sync_ancestors(node_id)
         updated = self.store.curriculum_node(node_id)
         assert updated is not None
         return updated
+
+    def _sync_ancestors(self, node_id: int) -> None:
+        """Keep each parent in step with its children, up to the roadmap goal.
+
+        Finishing every child marks the parent done. Any started or finished
+        child marks an unfinished parent as in progress. The guiding star stays
+        the long aim and is not closed from below.
+        """
+        node = self.store.curriculum_node(node_id)
+        parent_id = node.parent_id if node else None
+        while parent_id is not None:
+            parent = self.store.curriculum_node(parent_id)
+            if parent is None or parent.id is None or parent.kind == "star":
+                break
+            children = self.store.curriculum_children(parent.id)
+            if not children:
+                break
+            if all(child.status == CurriculumStatus.done for child in children):
+                new_status = CurriculumStatus.done
+            elif any(child.status != CurriculumStatus.open for child in children):
+                new_status = CurriculumStatus.doing
+            else:
+                new_status = CurriculumStatus.open
+            if parent.status != new_status:
+                self.store.set_curriculum_status(parent.id, new_status)
+            parent_id = parent.parent_id
 
     def path(self, plan: WorkPlan | None = None, goals: list[Goal] | None = None) -> CurriculumPath:
         ideas = idea_anchors(plan, goals or [])
