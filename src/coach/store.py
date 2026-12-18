@@ -5,7 +5,16 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-from coach.domain import CheckIn, CoachMemory, Goal, GoalStatus, Message, WorkPlan
+from coach.domain import (
+    CheckIn,
+    CoachMemory,
+    CurriculumNode,
+    CurriculumStatus,
+    Goal,
+    GoalStatus,
+    Message,
+    WorkPlan,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS goals (
@@ -61,6 +70,17 @@ CREATE TABLE IF NOT EXISTS usage_events (
     id INTEGER PRIMARY KEY,
     kind TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS curriculum (
+    id INTEGER PRIMARY KEY,
+    parent_id INTEGER,
+    title TEXT NOT NULL,
+    why TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL,
+    atomic INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'open',
+    position INTEGER NOT NULL DEFAULT 0,
+    recent_links TEXT NOT NULL DEFAULT '[]'
 );
 """
 
@@ -188,6 +208,63 @@ class Store:
             "last_turn": last_turn,
         }
 
+    # curriculum
+    def clear_curriculum(self) -> None:
+        self.conn.execute("DELETE FROM curriculum")
+        self.conn.commit()
+
+    def add_curriculum_node(self, node: CurriculumNode) -> CurriculumNode:
+        cur = self.conn.execute(
+            """
+            INSERT INTO curriculum (parent_id, title, why, kind, atomic, status, position, recent_links)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                node.parent_id,
+                node.title,
+                node.why,
+                node.kind,
+                int(node.atomic),
+                node.status.value,
+                node.position,
+                json.dumps(node.recent_links),
+            ),
+        )
+        self.conn.commit()
+        return node.model_copy(update={"id": cur.lastrowid})
+
+    def curriculum_node(self, node_id: int) -> CurriculumNode | None:
+        row = self.conn.execute("SELECT * FROM curriculum WHERE id = ?", (node_id,)).fetchone()
+        return self._curriculum_row(row) if row else None
+
+    def curriculum_nodes(self) -> list[CurriculumNode]:
+        rows = self.conn.execute("SELECT * FROM curriculum ORDER BY position, id").fetchall()
+        return [self._curriculum_row(row) for row in rows]
+
+    def curriculum_children(self, parent_id: int) -> list[CurriculumNode]:
+        rows = self.conn.execute(
+            "SELECT * FROM curriculum WHERE parent_id = ? ORDER BY position, id", (parent_id,)
+        ).fetchall()
+        return [self._curriculum_row(row) for row in rows]
+
+    def curriculum_star(self) -> CurriculumNode | None:
+        row = self.conn.execute("SELECT * FROM curriculum WHERE kind = 'star' ORDER BY id LIMIT 1").fetchone()
+        return self._curriculum_row(row) if row else None
+
+    def set_curriculum_status(self, node_id: int, status: CurriculumStatus) -> None:
+        self.conn.execute("UPDATE curriculum SET status = ? WHERE id = ?", (status.value, node_id))
+        self.conn.commit()
+
+    def set_curriculum_links(self, node_id: int, links: list[str]) -> None:
+        self.conn.execute(
+            "UPDATE curriculum SET recent_links = ? WHERE id = ?", (json.dumps(links), node_id)
+        )
+        self.conn.commit()
+
+    def set_curriculum_atomic(self, node_id: int, atomic: bool) -> None:
+        self.conn.execute("UPDATE curriculum SET atomic = ? WHERE id = ?", (int(atomic), node_id))
+        self.conn.commit()
+
     # work index
     def work_file(self, path: str) -> dict | None:
         row = self.conn.execute("SELECT * FROM work_files WHERE path = ?", (path,)).fetchone()
@@ -273,6 +350,20 @@ class Store:
 
     def commit(self) -> None:
         self.conn.commit()
+
+    @staticmethod
+    def _curriculum_row(row: sqlite3.Row) -> CurriculumNode:
+        return CurriculumNode(
+            id=row["id"],
+            parent_id=row["parent_id"],
+            title=row["title"],
+            why=row["why"],
+            kind=row["kind"],
+            atomic=bool(row["atomic"]),
+            status=CurriculumStatus(row["status"]),
+            position=row["position"],
+            recent_links=json.loads(row["recent_links"]),
+        )
 
     @staticmethod
     def _work_row(row: sqlite3.Row) -> dict:
