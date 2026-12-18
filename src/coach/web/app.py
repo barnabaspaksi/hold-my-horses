@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus
+from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Persona
 from coach.goalmap import GoalMap, build_goal_map, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
@@ -23,6 +23,7 @@ from coach.team import (
     team_view,
     write_snapshot,
 )
+from coach.team import build_snapshot, load_team, remove_snapshot, team_view, write_snapshot
 from coach.work.graph import build_graph
 
 WEB_DIR = Path(__file__).parent
@@ -53,10 +54,25 @@ class StarIn(BaseModel):
     why: str = ""
 
 
+class MeIn(BaseModel):
+    guiding_star: str | None = None
+    share: bool | None = None
+
+
+def _persona_view(persona: Persona) -> dict:
+    return {
+        "id": persona.id,
+        "name": persona.name,
+        "label": persona.label or persona.name,
+        "job": persona.job,
+    }
+
+
 def create_app(settings: Settings | None = None, coach: Coach | None = None) -> FastAPI:
     settings = settings or get_settings()
     coach = coach or Coach(settings)
-    assets = load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)
+    coach.settings = settings
+    assets = {"pack": load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)}
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
@@ -99,16 +115,37 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
             "index.html",
             {
                 "persona": coach.persona,
+                "personas": coach.personas(),
                 "browser_voice": stt.client_side and tts.client_side,
             },
         )
 
-    @app.get("/assets/{name}")
-    def asset(name: str):
-        path = assets.path(name)
+    @app.get("/favicon.ico")
+    def favicon():
+        path = assets["pack"].path("avatar")
         if not path or not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
+
+    @app.get("/assets/{name}")
+    def asset(name: str):
+        path = assets["pack"].path(name)
+        if not path or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path)
+
+    @app.get("/api/personas")
+    def personas() -> dict:
+        return {"current": coach.persona.id, "personas": [_persona_view(item) for item in coach.personas()]}
+
+    @app.post("/api/personas/{pack_id}")
+    def choose_persona(pack_id: str) -> dict:
+        try:
+            persona = coach.use_pack(pack_id)
+        except KeyError:
+            raise HTTPException(404, "unknown coach") from None
+        assets["pack"] = load_asset_pack(settings.assets_dir, persona.asset_pack or settings.asset_pack)
+        return _persona_view(persona)
 
     @app.post("/api/chat")
     def chat(body: ChatIn):
@@ -118,11 +155,76 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def goals() -> list[Goal]:
         return coach.store.goals()
 
+    def current_snapshot():
+        goals = coach.store.goals()
+        checkins = {goal.id: coach.store.checkins(goal.id) for goal in goals if goal.id is not None}
+        return build_snapshot(
+            settings.user_name,
+            coach.persona.id,
+            coach.store.get_profile("guiding_star"),
+            goals,
+            checkins,
+        )
+
+    def sync_share() -> None:
+        if coach.store.get_profile("share") != "1" or not settings.team_dir:
+            return
+        write_snapshot(settings.team_dir, current_snapshot())
+
+    def me_payload() -> dict:
+        team = load_team(settings.team_dir) if settings.team_dir and settings.team_dir.is_dir() else None
+        return {
+            "person": settings.user_name,
+            "guiding_star": coach.store.get_profile("guiding_star"),
+            "team_star": team.team_star if team else "",
+            "company_star": team.company_star if team else "",
+            "share": coach.store.get_profile("share") == "1",
+            "can_share": bool(settings.team_dir),
+            "preview": current_snapshot().model_dump(mode="json"),
+        }
+
+    @app.get("/me", response_class=HTMLResponse)
+    def me_page(request: Request):
+        return TEMPLATES.TemplateResponse(
+            request,
+            "me.html",
+            {"persona": coach.persona, "me": me_payload()},
+        )
+
+    @app.get("/team", response_class=HTMLResponse)
+    def team_page(request: Request):
+        return TEMPLATES.TemplateResponse(request, "team.html", {"view": team_view(settings.team_dir)})
+
+    @app.get("/api/team")
+    def team_api():
+        return team_view(settings.team_dir)
+
+    @app.get("/api/me")
+    def me_api():
+        return me_payload()
+
+    @app.post("/api/me")
+    def save_me(body: MeIn):
+        if body.share and not settings.team_dir:
+            raise HTTPException(400, "Set COACH_TEAM_DIR before sharing.")
+        if body.guiding_star is not None:
+            coach.store.set_profile("guiding_star", body.guiding_star.strip()[:300])
+        if body.share is not None:
+            coach.store.set_profile("share", "1" if body.share else "0")
+            if body.share and settings.team_dir:
+                write_snapshot(settings.team_dir, current_snapshot())
+            elif settings.team_dir:
+                remove_snapshot(settings.team_dir, settings.user_name)
+        else:
+            sync_share()
+        return me_payload()
+
     @app.post("/api/goals")
     def add_goal(body: GoalIn) -> Goal:
         goal = coach.store.add_goal(Goal(title=body.title, why=body.why))
         sync_share()
         coach.planner.refresh()
+        sync_share()
         return goal
 
     @app.post("/api/goals/{goal_id}/status/{status}")
@@ -130,6 +232,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         coach.store.set_goal_status(goal_id, status)
         sync_share()
         coach.planner.refresh()
+        sync_share()
         return {"ok": True}
 
     @app.get("/api/goals/{goal_id}/checkins")

@@ -4,6 +4,17 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach selector and coach picker
+- Done: the chat page keeps the left rail for Ren, Vik, and Juno, and the
+  header can switch among Software coach, Business coach, and Philosopher.
+  Each live coach reads the same goals, plan, and excerpts, then interprets
+  them with its own expertise. The choice is saved locally. Coach Ren stays
+  the default. Vik and Juno stay planned and lock the composer. The team link
+  stays in the header. The team pages that were already on main now have their
+  routes, so `/team` and `/me` open and sharing writes only the opt-in snapshot.
+- Next: E6-02 and E6-03 for the Vik and Juno packs, E4-09 curriculum animation,
+  E3-07 chosen folders, E2-03 scheduled check-ins.
+
 
 ## 2026-12-18 — Team view
 - Done: E8-01, E8-02, E8-04, E8-05. `/team` shows the company and team guiding

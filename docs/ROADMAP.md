@@ -51,7 +51,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 ## E4 Web UI — M1
 - [x] E4-01 Single-page chat with streaming replies — personas: U1,U2
 - [x] E4-02 Goals panel: list, add, mark progress — personas: U2
-- [ ] E4-03 Coach picker (job packs) and avatar from asset pack — personas: U1,U3
+- [x] E4-03 Coach picker (job packs) and avatar from asset pack — personas: U1,U3
 - [ ] E4-04 Progress view: goals over time (simple charts) — personas: U2,U5
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
 - [x] E4-06 Goal map: Obsidian-style network of goals, focus areas, folders and notes beside the chat; recent git changes glow, top-potential areas get a dashed ring; nodes the conversation is about are ringed and zoomed to — personas: U1,U2 — asked by Barni; covers the basics of E4-02 (add goal, check in, done/drop from the map). Reads `git log` directly, not yet through an E3-02 source
@@ -71,6 +71,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E6-02 `sparring` pack (Vik) for seniors — personas: U3
 - [ ] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2
 - [ ] E6-04 Pack authoring guide + validation test for every pack — personas: U4
+- [x] E6-05 Business coach, philosopher, and software coach — personas: U1,U2,U3 — same work, each lens guides in its own direction
 
 ## E7 Visual assets — M2
 - [x] E7-01 Asset pack manifest format + `default` pack — personas: U4

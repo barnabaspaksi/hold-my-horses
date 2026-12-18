@@ -50,6 +50,7 @@ class Persona(BaseModel):
     name: str
     job: str
     style: str
+    label: str = ""
     focus_areas: list[str] = []
     goal_templates: list[GoalTemplate] = []
     voice: str | None = None

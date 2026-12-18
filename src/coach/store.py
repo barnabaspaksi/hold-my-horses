@@ -86,6 +86,10 @@ CREATE TABLE IF NOT EXISTS curriculum (
     position INTEGER NOT NULL DEFAULT 0,
     recent_links TEXT NOT NULL DEFAULT '[]'
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
@@ -358,6 +362,26 @@ class Store:
             DELETE FROM plan_snapshots
             WHERE id NOT IN (SELECT id FROM plan_snapshots ORDER BY id DESC LIMIT 8)
             """
+        )
+        self.conn.commit()
+
+    def get_profile(self, key: str) -> str:
+        return self.get_setting(key) or ""
+
+    def set_profile(self, key: str, value: str) -> None:
+        self.set_setting(key, value)
+
+    def get_setting(self, key: str) -> str | None:
+        row = self.conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_setting(self, key: str, value: str) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            """,
+            (key, value),
         )
         self.conn.commit()
 
