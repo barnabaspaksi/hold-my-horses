@@ -92,6 +92,21 @@ def star(title: str, why: str = "") -> None:
 
 
 @app.command()
+def doctor() -> None:
+    """Check config, job packs, and providers. Does not call a model."""
+    from coach.doctor import run_checks
+
+    checks = run_checks(get_settings())
+    failed = False
+    for check in checks:
+        mark = "ok" if check.ok else "fail"
+        typer.echo(f"{mark:4} {check.name}: {check.detail}")
+        failed = failed or not check.ok
+    if failed:
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def plugins() -> None:
     """List plug-ins and job packs that are available."""
     from coach.packs import list_packs

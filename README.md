@@ -15,6 +15,7 @@ plus AI can extend it.
 ```bash
 uv sync
 cp .env.example .env          # then put your DEEPSEEK_API_KEY in .env (the default coach model)
+uv run coach doctor           # check packs, providers, and the data folder
 uv run coach serve            # http://127.0.0.1:8000
 uv run coach plan             # check local tasks and print the next step
 ```

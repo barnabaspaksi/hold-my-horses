@@ -4,6 +4,13 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — CI and coach doctor
+- Done: E0-04 and E0-05. Pushes and pull requests run ruff and pytest.
+  `uv run coach doctor` checks the env example, job packs, asset pack, LLM and
+  voice providers, context sources, and that the data folder is writable. It
+  does not call a model. `.env.example` was already in the repo.
+- Next: E1-04, every reply ends with one concrete next step.
+
 ## 2026-12-18 — Coach recommendations
 - Done: E6-06. The work plan, the line above the chat, and “What should we
   work on?” now follow the selected coach. Each coach reads the same files and
