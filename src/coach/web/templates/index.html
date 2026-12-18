@@ -26,8 +26,13 @@
 </head>
 <body>
 <aside class="rail" aria-label="Coach selection">
-  <a class="brand" href="/">Hold my horses</a>
-  <button type="button" class="min-coaches" id="minCoaches" aria-pressed="false">Minimize</button>
+  <div class="rail-top">
+    <a class="brand" href="/">Hold my horses</a>
+    <button type="button" class="min-coaches" id="minCoaches" aria-pressed="false" aria-label="Minimize coaches">
+      <svg class="min-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>
+      <svg class="min-show" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+  </div>
   <div class="rail-label">Coaches</div>
   <nav class="coach-list" id="coachList">
     {% set rail = (personas | selectattr("id", "equalto", "generalist-dev") | list)
@@ -74,9 +79,9 @@
     <strong id="coachTitle">{{ persona.label or persona.name }}</strong>
     <small id="coachJob">Coach for a {{ persona.job }}</small>
   </div>
-  <a class="to-roadmap" href="/roadmap" title="Your path to the guiding star">Roadmap</a>
-  <button type="button" class="text-btn" id="theme" aria-label="Switch to light theme">Light</button>
-  <a class="to-roadmap" href="/team" title="Team view: progress, roadmaps, skill trees">Team</a>
+  <a class="to-roadmap" href="/roadmap" aria-label="Roadmap" title="Your path to the guiding star"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="6" r="1.6"/><path d="M7.4 15.8 10.5 12.6M13.4 9.8 16.5 7.2"/></svg></a>
+  <button type="button" class="text-btn" id="theme" aria-label="Switch to light theme"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg></button>
+  <a class="to-roadmap" href="/team" aria-label="Team" title="Team view: progress, roadmaps, skill trees"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2"/><circle cx="16" cy="9" r="1.6"/><path d="M4.5 18.5c.5-2.5 2.4-3.7 4.5-3.7s4 1.2 4.5 3.7"/><path d="M14 15c1.4-.4 2.8-.1 3.8 1 .7.8 1.1 1.7 1.2 2.5"/></svg></a>
 </header>
 <aside class="coach-card" aria-live="polite">
   <div class="card-kicker">This coach</div>
@@ -116,7 +121,7 @@
       <span id="zoomLevel" aria-live="polite">100%</span>
       <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
     </div>
-    <button type="button" id="fit" title="Fit the whole map">Fit</button>
+    <button type="button" id="fit" aria-label="Fit the whole map" title="Fit the whole map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg></button>
   </div>
   <div id="legend" class="panel">
     <span><i style="background:var(--goal)"></i>Goal</span>
@@ -167,7 +172,6 @@ function applyTheme(theme) {
   const btn = $("theme");
   if (btn) {
     const toLight = next === "dark";
-    btn.textContent = toLight ? "Light" : "Dark";
     btn.setAttribute("aria-label", toLight ? "Switch to light theme" : "Switch to dark theme");
   }
 }
@@ -177,7 +181,6 @@ function setCoachesMin(on) {
   document.body.classList.toggle("coaches-min", on);
   const btn = $("minCoaches");
   if (!btn) return;
-  btn.textContent = on ? "Show" : "Minimize";
   btn.setAttribute("aria-pressed", on ? "true" : "false");
   btn.setAttribute("aria-label", on ? "Show coaches" : "Minimize coaches");
   try { localStorage.setItem("hmh-coaches-min", on ? "1" : "0"); } catch (e) {}

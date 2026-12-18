@@ -20,7 +20,6 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("hmh-theme", next); } catch (e) { /* private mode */ }
   const toLight = next === "dark";
-  $("theme").textContent = toLight ? "Light" : "Dark";
   $("theme").setAttribute("aria-label", toLight ? "Switch to light theme" : "Switch to dark theme");
 }
 applyTheme(document.documentElement.dataset.theme);

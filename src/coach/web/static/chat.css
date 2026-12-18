@@ -75,32 +75,46 @@ a { color: inherit; }
   background: var(--bg-deep);
   border-right: 1px solid var(--line);
 }
+.rail-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
 .brand {
   display: block;
-  margin: 4px 8px 8px;
+  margin: 0 0 0 8px;
+  flex: 1;
+  min-width: 0;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
 }
 .min-coaches {
-  align-self: flex-start;
-  margin: 0 8px 16px;
-  min-height: 32px;
-  padding: 4px 8px;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   border-radius: 8px;
   color: var(--mute);
-  font-size: 12px;
-  line-height: 16px;
 }
+.min-coaches svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.min-coaches .min-show { display: none; }
 .min-coaches:hover { color: var(--ink); background: var(--raised); }
-body.coaches-min { grid-template-columns: 72px minmax(0, 32rem) minmax(0, 1fr); }
+body.coaches-min { grid-template-columns: 56px minmax(0, 32rem) minmax(0, 1fr); }
 body.coaches-min .brand,
 body.coaches-min .rail-label,
 body.coaches-min .coach-list,
 body.coaches-min .rail-bottom span { display: none; }
 body.coaches-min .rail { padding: 12px 8px; }
-body.coaches-min .min-coaches { margin: 0; }
+body.coaches-min .rail-top { margin-bottom: 0; justify-content: flex-end; }
+body.coaches-min .min-hide { display: none; }
+body.coaches-min .min-show { display: block; }
 body.coaches-min .rail-bottom { justify-content: center; padding: 8px; }
 .rail-label {
   color: var(--mute);
@@ -275,6 +289,12 @@ body.coaches-min .rail-bottom { justify-content: center; padding: 8px; }
   align-items: center;
 }
 .to-roadmap:hover, .text-btn:hover { border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.to-roadmap, #theme { width: 32px; padding: 6px; justify-content: center; }
+.to-roadmap svg, #theme svg, #fit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#toolbar #fit { width: 32px; padding: 4px; display: inline-flex; align-items: center; justify-content: center; }
+#theme .theme-moon { display: none; }
+:root[data-theme="light"] #theme .theme-sun { display: none; }
+:root[data-theme="light"] #theme .theme-moon { display: block; }
 
 #log { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .msg { margin-bottom: 16px; }
@@ -610,12 +630,13 @@ body.coaches-min .rail-bottom { justify-content: center; padding: 8px; }
     padding: 8px 12px;
     overflow-x: auto;
   }
-  .brand { margin: 0 8px 0 0; white-space: nowrap; }
+  .rail-top { flex: 1; margin: 0; }
+  .brand { margin: 0; white-space: nowrap; }
   .rail-label { display: none; }
   .coach-list { flex-direction: row; flex: 1; }
   body.coaches-min { grid-template-columns: 1fr; }
   body.coaches-min .coach-list { display: none; }
-  body.coaches-min .min-coaches { margin: 0; white-space: nowrap; }
+  body.coaches-min .rail-top { flex: 1; justify-content: flex-end; }
   .coach-option { width: auto; }
   .rail-menu { margin-top: 0; }
   .rail-bottom { width: 36px; justify-content: center; padding: 8px; }
