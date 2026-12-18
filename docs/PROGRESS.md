@@ -4,6 +4,11 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Chat status while a reply is generating (E4-12)
+- Done: E4-12. While the coach is preparing a reply, the chat shows a status line
+  that cycles every 1.4s: Looking at your notes…, Checking recent work…, Thinking…,
+  Connecting the dots…. The status disappears when the first `/api/chat` chunk arrives.
+- Next: E1-05, a local Ollama adapter.
 
 ## 2026-12-18 — Faster, steadier goal map
 - `/api/map` took ~0.8 s per call with a few hundred notes (stemming ~38k words and
@@ -16,6 +21,7 @@ short: what changed, what was learned, what is next. Task ids refer to
   around on load. The 60 s refresh only moves new nodes. The canvas redraws on change
   (movement, hover, zoom, data) instead of every frame; glow and rings stay but do not
   pulse while idle.
+
 ## 2026-12-18 — Sidebar coach picker (E4-11)
 - Done: the left rail lists Ren, Software, Business, and Philosopher. Clicking
   one switches the coach, the plan, and the concept list, the same way the
