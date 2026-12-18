@@ -1,4 +1,5 @@
 # Job pack: a coach persona for one kind of job. Copy this folder to add a job.
+label: Coach Ren
 name: Coach Ren
 job: developer who wears many hats
 style: |

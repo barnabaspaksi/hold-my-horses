@@ -49,9 +49,14 @@ Two kinds of persona live here:
 
 | Id | Name | Style | Good for |
 |---|---|---|---|
-| `generalist-dev` | **Coach Ren** | Calm, Socratic, short answers, always ends with one next step. | U1, U2 |
+| `generalist-dev` | **Coach Ren** | Calm, Socratic, short answers, always ends with one next step. Default until another coach is chosen. | U1, U2 |
+| `software-coach` | **Software coach** | Reads the same work through software craft: code, tests, and design. | U1, U2 |
+| `business-coach` | **Business coach** | Reads the same work through outcomes, priorities, and trade-offs. | U1, U2, U3 |
+| `philosopher` | **Philosopher** | Reads the same work through the question behind the task, assumptions, and what is worth doing. | U1, U3 |
 | `sparring` *(planned)* | **Vik** | Direct, challenges assumptions, asks "what would break this?" | U3 |
 | `onboarding` *(planned)* | **Juno** | Warm, structured, builds a 30/60/90-day plan. | U2 |
 
 A coach persona = name + voice/style prompt + focus areas + goal templates +
 optional avatar and voice choice. Adding one is adding a folder under `packs/`.
+The chat header picks the coach. The choice is stored in the local database and
+used by later replies, the work plan, and the goal map.

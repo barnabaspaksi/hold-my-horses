@@ -8,6 +8,8 @@ def test_web_flow(settings, coach):
     assert client.get("/health").json()["llm"] == "echo"
     page = client.get("/").text
     assert "Coach Ren" in page
+    assert 'id="persona"' in page
+    assert "Software coach" in page and "Business coach" in page and "Philosopher" in page
     assert "/assets/avatar" in page
     assert 'id="mic"' in page
     assert "/api/chat" in page
@@ -46,3 +48,17 @@ def test_web_flow(settings, coach):
     graph = client.get("/api/map?days=7").json()
     kinds = {n["kind"] for n in graph["nodes"]}
     assert {"goal", "focus"} <= kinds and graph["recent_days"] == 7
+
+    listed = client.get("/api/personas").json()
+    assert listed["current"] == "generalist-dev"
+    assert [item["id"] for item in listed["personas"][:3]] == [
+        "software-coach",
+        "business-coach",
+        "philosopher",
+    ]
+    chosen = client.post("/api/personas/business-coach").json()
+    assert chosen["label"] == "Business coach"
+    assert client.get("/health").json()["pack"] == "business-coach"
+    assert "Business coach" in client.post("/api/chat", json={"text": "What matters here?"}).text
+    assert client.post("/api/personas/missing").status_code == 404
+    assert "Business coach" in client.get("/").text

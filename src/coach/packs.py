@@ -7,9 +7,15 @@ from pydantic import BaseModel
 
 from coach.domain import Persona
 
+# Starting coaches shown first in the picker. Other packs follow, alphabetically.
+STARTING_PACKS = ("software-coach", "business-coach", "philosopher")
+
 
 def list_packs(packs_dir: Path) -> list[str]:
-    return sorted(p.parent.name for p in packs_dir.glob("*/pack.yaml"))
+    found = [p.parent.name for p in packs_dir.glob("*/pack.yaml")]
+    starting = [pack_id for pack_id in STARTING_PACKS if pack_id in found]
+    rest = sorted(pack_id for pack_id in found if pack_id not in STARTING_PACKS)
+    return starting + rest
 
 
 def load_pack(packs_dir: Path, pack_id: str) -> Persona:
