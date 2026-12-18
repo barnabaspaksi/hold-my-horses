@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — CI and goal input checks
+- Done: E0-04. GitHub Actions runs `uv run ruff check .` and `uv run pytest` on every
+  push to main and every pull request (uv from the official setup-uv action, pinned by
+  commit; tests need no secrets).
+- Fixed: goal endpoints accepted empty or huge titles, crashed (500) on a rating outside
+  1-5, and stored check-ins for goals that do not exist. Now: trimmed title 1-200 chars,
+  rating 1-5, a check-in needs a note or a rating, unknown goal -> 404.
+- Next: E0-05 `coach doctor`, E1-03 conversation memory.
+
 ## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
 - Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
   topics, guiding-star steps, goals, study picks, work areas, focus areas and a new
