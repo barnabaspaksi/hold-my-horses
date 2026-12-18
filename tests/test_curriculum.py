@@ -125,3 +125,28 @@ def test_curriculum_api_sets_star_and_zooms(settings, coach):
     zoomed = client.get(f"/api/curriculum/nodes/{roadmap_id}").json()
     assert zoomed["children"]
     assert client.get("/api/curriculum/nodes/9999").status_code == 404
+
+
+def test_new_star_proposes_topics_in_api_and_concepts(settings, coach):
+    client = TestClient(create_app(settings, coach))
+    res = client.post(
+        "/api/curriculum/star",
+        json={"title": "Found a SaaS company", "why": "Independent product"},
+    )
+    assert res.status_code == 200
+    payload = res.json()
+    assert len(payload["proposed_topics"]) >= 4
+    titles = [t["title"] for t in payload["proposed_topics"]]
+    assert any("MVP" in t or "Customer" in t for t in titles)
+
+    cur = client.get("/api/curriculum").json()
+    assert cur["proposed_topics"] == payload["proposed_topics"]
+
+    concepts = client.get("/api/concepts?limit=12").json()
+    concept_names = {c["name"] for c in concepts}
+    assert any(t in concept_names for t in titles)
+
+    custom = client.post("/api/curriculum/star", json={"title": "Master Rust Embedded"}).json()
+    assert len(custom["proposed_topics"]) == 4
+    assert all("Master Rust Embedded" in t["title"] for t in custom["proposed_topics"])
+

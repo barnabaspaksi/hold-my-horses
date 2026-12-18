@@ -9,6 +9,7 @@ from coach.context.base import ContextSource
 from coach.curriculum import Curriculum
 from coach.domain import (
     CoachMemory,
+    CurriculumNode,
     CurriculumStatus,
     Goal,
     GoalStatus,
@@ -172,10 +173,19 @@ class Coach:
         star = self.curriculum.star()
         steps = []
         if star is not None:
-            nxt = self.curriculum.next_atomic([])
             open_nodes = [n for n in self.curriculum.tree() if n.status.value != "done"]
-            steps = [n for n in open_nodes if n.kind in ("roadmap", "step")]
-            steps = ([nxt] if nxt else []) + steps[:4]
+            topic_nodes = [
+                CurriculumNode(
+                    title=item["title"],
+                    why=item["why"],
+                    kind="step",
+                    atomic=True,
+                )
+                for item in self.curriculum.proposed_topics()
+            ]
+            steps = topic_nodes + [
+                n for n in open_nodes if n.kind in ("roadmap", "step")
+            ][:4]
         return recommend(
             self.persona, plan, goals, self.store.recent_messages(40), self.concept_history.load(),
             steps, star.title if star else "", limit=limit,

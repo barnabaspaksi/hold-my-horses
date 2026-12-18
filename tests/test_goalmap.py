@@ -74,3 +74,25 @@ def test_map_without_folders_still_shows_goals_and_focus(coach, tmp_path):
     gm = build_goal_map(coach.persona, [Goal(id=1, title="Learn SQL")], {}, [tmp_path / "missing"])
     kinds = {n.kind for n in gm.nodes}
     assert kinds == {"goal", "focus"}
+
+
+def test_map_includes_guiding_star_and_proposed_topics(coach, tmp_path):
+    star = coach.curriculum.set_star("Found a SaaS company", "Build a product")
+    topics = coach.curriculum.proposed_topics()
+    gm = build_goal_map(
+        coach.persona,
+        [Goal(id=1, title="Ship first MVP")],
+        {},
+        [tmp_path / "missing"],
+        star=star,
+        star_topics=topics,
+    )
+    nodes = {n.id: n for n in gm.nodes}
+    star_id = f"star:{star.id}"
+    assert star_id in nodes and nodes[star_id].kind == "star"
+    topic_nodes = [n for n in gm.nodes if n.kind == "topic"]
+    assert len(topic_nodes) == len(topics)
+    propose_edges = [e for e in gm.edges if e.kind == "proposes"]
+    assert len(propose_edges) == len(topics)
+    assert all(e.source == star_id for e in propose_edges)
+

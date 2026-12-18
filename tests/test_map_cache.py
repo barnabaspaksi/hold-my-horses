@@ -26,6 +26,12 @@ def test_map_is_cached_but_goal_changes_show_at_once(settings, coach, monkeypatc
     client.get("/api/map?days=30")
     assert len(calls) == 3  # other settings are a different map
 
+    client.post("/api/curriculum/star", json={"title": "Found a SaaS company"})
+    with_star = client.get("/api/map?days=14").json()
+    assert len(calls) == 4  # creating a new star invalidates cache and shows star + topics
+    kinds = {n["kind"] for n in with_star["nodes"]}
+    assert {"star", "topic"} <= kinds
+
 
 def test_note_text_is_reread_only_when_the_file_changes(tmp_path):
     note = tmp_path / "a.md"

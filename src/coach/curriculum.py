@@ -29,6 +29,13 @@ TEMPLATES: list[dict] = [
                 "Independence is a streak of months, not a single decision.",
             ),
         ],
+        "topics": [
+            ("Cashflow & runway modeling", "See exact monthly burn, savings rate, and timeline."),
+            ("Index investing & asset allocation", "Keep long-term compounding simple and low-fee."),
+            ("Tax-advantaged accounts", "Protect compounding from avoidable tax drag."),
+            ("Asymmetric side income", "Build a second revenue stream that reduces single-job risk."),
+            ("Safe withdrawal rate & buffers", "Plan sequence-of-returns risk before leaving work."),
+        ],
     },
     {
         "match": {"saas", "startup", "founder", "founding", "company"},
@@ -41,6 +48,13 @@ TEMPLATES: list[dict] = [
             ("Find the first paying users", "Payment is the evidence that the problem is real."),
             ("Make the product repeatable", "Support, billing, and onboarding have to work without heroics."),
         ],
+        "topics": [
+            ("Customer discovery interviews", "Validate a costly problem before writing code."),
+            ("Minimum lovable MVP scope", "Cut features down to one job for one user."),
+            ("Pricing & unit economics", "Know what customers pay and what acquiring them costs."),
+            ("Onboarding & retention loops", "Turn first-time signups into repeating paying users."),
+            ("Distribution & acquisition channels", "Find a repeatable way to reach your first 100 users."),
+        ],
     },
     {
         "match": {"google", "role", "staff", "interview", "hiring"},
@@ -52,6 +66,34 @@ TEMPLATES: list[dict] = [
             ),
             ("Show the work as evidence", "A role change needs artifacts, not only private study."),
             ("Practice the interview loop", "The last stretch is repeated practice against the bar."),
+        ],
+        "topics": [
+            ("System design under scale", "Practice trade-offs, bottlenecks, and failure modes."),
+            ("Cross-team technical leadership", "Write RFCs and align teams without authority."),
+            ("Algorithms & complexity drills", "Build speed and clarity on core problem patterns."),
+            ("Impact narratives & artifacts", "Turn shipped projects into clear evidence for the bar."),
+            ("Behavioral & ambiguity loops", "Practice crisp stories for conflict and scope changes."),
+        ],
+    },
+    {
+        "match": {"ai", "llm", "agent", "agents", "ml", "machine"},
+        "roadmap": [
+            (
+                "Pick a real workflow worth automating",
+                "Start from a painful bottleneck with measurable quality.",
+            ),
+            ("Build an eval loop early", "Measure output quality before tuning prompts or models."),
+            (
+                "Design reliable tool orchestration",
+                "Keep context tight, handle retries, and verify side effects.",
+            ),
+            ("Ship and monitor in production", "Track latency, cost, and real user failure modes."),
+        ],
+        "topics": [
+            ("Evaluation harnesses & benchmarks", "Measure quality before tuning prompts or models."),
+            ("Tool use & agent orchestration", "Design reliable loops with guardrails and recovery."),
+            ("Retrieval & context engineering", "Feed the right context without blowing token budgets."),
+            ("Latency, cost & failure modes", "Make AI features fast, affordable, and predictable."),
         ],
     },
 ]
@@ -95,6 +137,12 @@ class Curriculum:
 
     def tree(self) -> list[CurriculumNode]:
         return self.store.curriculum_nodes()
+
+    def proposed_topics(self) -> list[dict[str, str]]:
+        star = self.star()
+        if star is None:
+            return []
+        return proposed_topics_for(star.title)
 
     def zoom(self, node_id: int) -> dict:
         node = self.store.curriculum_node(node_id)
@@ -313,6 +361,43 @@ def roadmap_for(title: str) -> list[tuple[str, str]]:
         if words & template["match"]:
             return list(template["roadmap"])
     return list(GENERIC_ROADMAP)
+
+
+def proposed_topics_for(title: str) -> list[dict[str, str]]:
+    """Concrete topics proposed when creating a new guiding star."""
+    clean = title.strip()
+    if not clean:
+        return []
+    words = tokens(clean)
+    for template in TEMPLATES:
+        if words & template["match"]:
+            return [
+                {"title": topic, "why": reason, "kind": "topic"}
+                for topic, reason in template["topics"]
+            ]
+    short = clean[:48].rstrip(".")
+    return [
+        {
+            "title": f"Core fundamentals of {short}",
+            "why": f"Build the mental model needed for {short}.",
+            "kind": "topic",
+        },
+        {
+            "title": f"Skill gap map for {short}",
+            "why": "Compare what you already do at work with what this star asks for.",
+            "kind": "topic",
+        },
+        {
+            "title": f"First concrete milestone in {short}",
+            "why": "Ship one small artifact early to turn theory into visible progress.",
+            "kind": "topic",
+        },
+        {
+            "title": f"Feedback loop & metrics for {short}",
+            "why": "Define clear weekly signals that show real movement toward the star.",
+            "kind": "topic",
+        },
+    ]
 
 
 def idea_anchors(plan: WorkPlan | None, goals: list[Goal]) -> list[IdeaAnchor]:

@@ -254,14 +254,23 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
 
     @app.get("/api/curriculum")
     def curriculum():
-        return {"star": coach.curriculum.star(), "nodes": coach.curriculum.tree()}
+        return {
+            "star": coach.curriculum.star(),
+            "nodes": coach.curriculum.tree(),
+            "proposed_topics": coach.curriculum.proposed_topics(),
+        }
 
     @app.post("/api/curriculum/star")
     def set_star(body: StarIn):
         try:
             star = coach.curriculum.set_star(body.title, body.why)
             sync_share()
-            return star
+            roadmap = coach.store.curriculum_children(star.id or 0)
+            return {
+                **star.model_dump(mode="json"),
+                "proposed_topics": coach.curriculum.proposed_topics(),
+                "roadmap": [n.model_dump(mode="json") for n in roadmap],
+            }
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
 
@@ -303,19 +312,24 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         goals = coach.store.goals()
         checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
         roots = folder_roots(coach.sources)
-        # Same inputs within MAP_CACHE_SECONDS -> same map. A new goal, check-in, coach or
-        # folder changes the key, so those show at once; file edits show within the TTL.
+        star = coach.curriculum.star()
+        star_topics = coach.curriculum.proposed_topics() if star else []
+        # Same inputs within MAP_CACHE_SECONDS -> same map. A new goal, check-in, coach,
+        # star or folder changes the key, so those show at once; file edits show within the TTL.
         key = (
             days,
             coach.persona.id,
             tuple(str(r) for r in roots),
+            (star.id, star.title) if star else None,
             tuple((g.id, g.title, g.why, g.status) for g in goals),
             tuple((gid, len(cs), cs[-1].created_at if cs else None) for gid, cs in checkins.items()),
         )
         hit = map_cache.get(key)
         if hit and time.monotonic() - hit[0] < MAP_CACHE_SECONDS:
             return hit[1]
-        result = build_goal_map(coach.persona, goals, checkins, roots, days)
+        result = build_goal_map(
+            coach.persona, goals, checkins, roots, days, star=star, star_topics=star_topics
+        )
         map_cache.clear()  # keep only the latest map
         map_cache[key] = (time.monotonic(), result)
         return result

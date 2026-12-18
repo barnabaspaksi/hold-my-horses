@@ -25,7 +25,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from coach.context.folder import SKIP_DIRS, TEXT_SUFFIXES
-from coach.domain import CheckIn, Goal, GoalStatus, Persona
+from coach.domain import CheckIn, CurriculumNode, Goal, GoalStatus, Persona
 
 RECENT_DAYS = 14
 MAX_FILES = 60  # file nodes on the map; areas (folders) are always shown
@@ -80,7 +80,7 @@ def _note_text(path: Path) -> str:
 class Node(BaseModel):
     id: str
     label: str
-    kind: str  # goal | focus | area | file
+    kind: str  # star | topic | goal | focus | area | file
     heat: float = 0.0
     potential: float = 0.0
     top_potential: bool = False
@@ -92,7 +92,7 @@ class Node(BaseModel):
 class Edge(BaseModel):
     source: str
     target: str
-    kind: str  # contains | relates | links
+    kind: str  # proposes | contains | relates | links
 
 
 class GoalMap(BaseModel):
@@ -172,6 +172,8 @@ def build_goal_map(
     checkins: dict[int, list[CheckIn]],
     roots: Sequence[Path],
     days: int = RECENT_DAYS,
+    star: CurriculumNode | None = None,
+    star_topics: Sequence[dict[str, str]] = (),
 ) -> GoalMap:
     nodes: dict[str, Node] = {}
     edges: dict[tuple[str, str], Edge] = {}
@@ -193,6 +195,32 @@ def build_goal_map(
         nid = f"focus:{area}"
         nodes[nid] = Node(id=nid, label=area, kind="focus")
         node_terms[nid] = terms(area)
+    if star is not None and star.id is not None:
+        sid = f"star:{star.id}"
+        nodes[sid] = Node(
+            id=sid,
+            label=star.title,
+            kind="star",
+            heat=0.72,
+            potential=0.92,
+            why=star.why or "Your guiding star — long-term direction.",
+        )
+        node_terms[sid] = terms(f"{star.title} {star.why}")
+        for idx, topic in enumerate(star_topics):
+            title = (topic.get("title") or "").strip()
+            if not title:
+                continue
+            tid = f"topic:{star.id}:{idx}"
+            nodes[tid] = Node(
+                id=tid,
+                label=title,
+                kind="topic",
+                heat=0.58,
+                potential=0.84,
+                why=topic.get("why") or f"Proposed topic for {star.title}.",
+            )
+            node_terms[tid] = terms(f"{title} {topic.get('why', '')}")
+            edge(sid, tid, "proposes")
 
     # The person's own work: folders (areas) and the files that matter right now.
     multi = len(roots) > 1
@@ -250,15 +278,20 @@ def build_goal_map(
             if parts:
                 edge(area_id(parts), fid, "contains")
 
-    # Relate goals and focus areas to the work by shared words.
-    anchors = [n for n in nodes.values() if n.kind in ("goal", "focus")]
+    # Relate goals, focus areas, guiding star and proposed topics to the work by shared words.
+    anchors = [n for n in nodes.values() if n.kind in ("star", "topic", "goal", "focus")]
     work = [n for n in nodes.values() if n.kind in ("area", "file")]
     for a in anchors:
         for w in work:
             if node_terms[a.id] & node_terms[w.id]:
                 edge(a.id, w.id, "relates")
         for b in anchors:
-            if a.kind == "goal" and b.kind == "focus" and node_terms[a.id] & node_terms[b.id]:
+            if a.id == b.id:
+                continue
+            if (
+                (a.kind == "goal" and b.kind == "focus")
+                or (a.kind in ("star", "topic") and b.kind in ("goal", "focus"))
+            ) and (node_terms[a.id] & node_terms[b.id]):
                 edge(a.id, b.id, "relates")
 
     _score(nodes, edges.values(), goals, checkins)
@@ -287,6 +320,8 @@ def _score(
         return (sum(ratings) / len(ratings) - 1) / 4 * 0.8 if ratings else 0.0
 
     for n in nodes.values():
+        if n.kind in ("star", "topic"):
+            continue
         near = sorted((nodes[m].heat for m in nbrs[n.id]), reverse=True)[:3]
         activity = max(n.heat, 0.9 * sum(near) / 3 if near else 0.0)
         anchors = [m for m in nbrs[n.id] if nodes[m].kind in ("goal", "focus")]
@@ -312,7 +347,10 @@ def _score(
                 if anchors
                 else "no goal or focus area touches it yet",
             )
-    ranked = sorted((n for n in nodes.values() if n.potential > 0.15), key=lambda n: -n.potential)
+    ranked = sorted(
+        (n for n in nodes.values() if n.kind not in ("star", "topic") and n.potential > 0.15),
+        key=lambda n: -n.potential,
+    )
     for n in ranked[:TOP_POTENTIAL]:
         n.top_potential = True
 
