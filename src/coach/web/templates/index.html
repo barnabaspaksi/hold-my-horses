@@ -2,76 +2,358 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ persona.name }} · Hold my horses</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
 <style>
-  :root {
-    color-scheme: light dark; --accent: #3b6ea5;
-    --goal: #4f8fdc; --focus: #9a6fd6; --area: #8a8f98; --file: #b4b8bf;
-    --heat: #f08a24; --potential: #2fb37a; --line: color-mix(in srgb, CanvasText 14%, transparent);
+:root {
+  --bg: #191923;
+  --ink: #FBFEF9;
+  --mute: #b4bcc8;
+  --acc: #0E79B2;
+  --accent: #0E79B2;
+  --acc-ink: #FBFEF9;
+  --glass: color-mix(in srgb, #FBFEF9 8%, transparent);
+  --glass-strong: color-mix(in srgb, #FBFEF9 13%, transparent);
+  --line: color-mix(in srgb, #FBFEF9 16%, transparent);
+  --shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  --user: color-mix(in srgb, #0E79B2 32%, transparent);
+  --goal: #5bb4e5;
+  --focus: #9a6fd6;
+  --area: #8a8f98;
+  --file: #b4b8bf;
+  --heat: #f08a24;
+  --potential: #2fb37a;
+  --sans: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #FBFEF9;
+    --ink: #191923;
+    --mute: #566170;
+    --acc: #0E79B2;
+    --accent: #0E79B2;
+    --acc-ink: #FBFEF9;
+    --glass: color-mix(in srgb, #ffffff 58%, transparent);
+    --glass-strong: color-mix(in srgb, #ffffff 74%, transparent);
+    --line: color-mix(in srgb, #191923 12%, transparent);
+    --shadow: 0 12px 28px rgba(25, 25, 35, .08);
+    --user: color-mix(in srgb, #0E79B2 16%, transparent);
+    color-scheme: light;
   }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { font: 16px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: minmax(20rem, 34rem) 1fr; }
-  #chat { display: flex; flex-direction: column; height: 100vh; padding: 1rem; border-right: 1px solid var(--line); }
-  header { display: flex; gap: .75rem; align-items: center; }
-  #plan { margin: .6rem 0 0; font-size: .9rem; opacity: .9; }
-  #plan strong { display: block; }
-  header img { width: 48px; height: 48px; border-radius: 50%; }
-  #log { flex: 1; overflow-y: auto; }
-  .msg { margin: .75rem 0; white-space: pre-wrap; }
-  .user { text-align: right; }
-  .user span { background: color-mix(in srgb, var(--accent) 15%, transparent); padding: .4rem .7rem; border-radius: .6rem; display: inline-block; }
-  form { display: flex; gap: .5rem; align-items: center; }
-  #f { padding-top: .5rem; }
-  input, select, button { padding: .5rem .7rem; font: inherit; }
-  #f input[type=text] { flex: 1; }
-  #f label { white-space: nowrap; }
+}
+:root[data-theme="light"] {
+  --bg: #FBFEF9;
+  --ink: #191923;
+  --mute: #566170;
+  --acc: #0E79B2;
+  --accent: #0E79B2;
+  --acc-ink: #FBFEF9;
+  --glass: color-mix(in srgb, #ffffff 58%, transparent);
+  --glass-strong: color-mix(in srgb, #ffffff 74%, transparent);
+  --line: color-mix(in srgb, #191923 12%, transparent);
+  --shadow: 0 12px 28px rgba(25, 25, 35, .08);
+  --user: color-mix(in srgb, #0E79B2 16%, transparent);
+  color-scheme: light;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 480px at 8% -10%, color-mix(in srgb, var(--acc) 38%, transparent), transparent 62%),
+    radial-gradient(720px 420px at 100% 0%, color-mix(in srgb, var(--acc) 20%, transparent), transparent 58%),
+    radial-gradient(640px 380px at 40% 110%, color-mix(in srgb, #5bb4e5 14%, transparent), transparent 60%);
+  background-attachment: fixed;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#plan {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--mute);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#plan strong { display: block; color: var(--ink); font-size: 14px; }
 
-  #map { position: relative; height: 100vh; overflow: hidden; background: color-mix(in srgb, CanvasText 3%, Canvas); }
-  #map canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-  #map canvas.dragging { cursor: grabbing; }
-  .panel { position: absolute; background: color-mix(in srgb, Canvas 92%, transparent); backdrop-filter: blur(6px);
-           border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .8rem; font-size: .85rem; }
-  #toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-  #toolbar form { flex: 1; min-width: 16rem; }
-  #toolbar input { flex: 1; padding: .35rem .6rem; }
-  #toolbar button, #toolbar select { padding: .35rem .6rem; }
-  #legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; }
-  #legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
-  #card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; }
-  #card h3 { margin: 0 0 .25rem; font-size: 1rem; }
-  #card .meta { opacity: .75; }
-  #card .bar { height: .35rem; border-radius: .2rem; background: var(--line); margin: .15rem 0 .4rem; overflow: hidden; }
-  #card .bar b { display: block; height: 100%; }
-  #card .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
-  #card .actions button, #card input, #card select { padding: .3rem .55rem; font-size: .85rem; }
-  #card form { margin-top: .4rem; }
-  #card form input { flex: 1; min-width: 0; }
-  #empty { inset: 40% 15% auto; text-align: center; display: none; }
+#chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 480px;
+  width: 100%;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+header {
+  padding: 12px 18px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: var(--shadow); }
+.hdr-txt { flex: 1; min-width: 0; }
+.hdr-txt strong { font-size: 16px; }
+.hdr-txt small { color: var(--mute); font-size: 13px; }
+.live { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+.live i {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--acc);
+  box-shadow: 0 0 0 0 var(--acc); animation: beat 2.4s infinite;
+}
+@keyframes beat {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
 
-  @media (max-width: 52rem) {
-    body { grid-template-columns: 1fr; }
-    #chat { height: auto; min-height: 60vh; border-right: 0; }
-    #log { min-height: 30vh; }
-    #map { height: 70vh; order: -1; }
-  }
+#log { flex: 1; overflow-y: auto; padding: 18px 16px 10px; scroll-behavior: smooth; }
+.msg { margin-bottom: 18px; }
+.coach { padding-left: 14px; border-left: 2px solid var(--acc); }
+.who { font-size: 12.5px; color: var(--mute); margin-bottom: 4px; font-weight: 500; }
+.coach p, .coach .txt { font: 400 16px/1.55 var(--sans); margin: 0 0 8px; white-space: pre-wrap; }
+.user { display: flex; justify-content: flex-end; }
+.user div {
+  background: var(--user);
+  padding: 9px 14px;
+  border-radius: 18px 18px 6px 18px;
+  max-width: 85%;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.dots { display: inline-flex; gap: 4px; padding: 6px 0; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); animation: dot 1.1s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+.rou {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 0 14px;
+  margin: 8px 0;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.rou h2 { font: 700 15px/1.2 var(--sans); margin: 0 14px 1px; }
+.rou .sub { margin: 0 14px 8px; font-size: 12px; color: var(--mute); }
+.carousel {
+  height: 210px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
+}
+.carousel::-webkit-scrollbar { display: none; }
+.opt {
+  flex: 0 0 62px;
+  scroll-snap-align: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--glass-strong);
+  transition: transform .2s, opacity .2s, border-color .2s, box-shadow .2s;
+  opacity: .4;
+  transform: scale(.86);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+.opt .ic { font-size: 22px; width: 28px; text-align: center; flex-shrink: 0; }
+.opt { min-width: 0; }
+.opt .txt { flex: 1; min-width: 0; }
+.opt strong { display: block; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt small { display: block; color: var(--mute); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt small em { font-style: normal; color: var(--acc); font-weight: 600; }
+.opt.on {
+  opacity: 1;
+  transform: scale(1);
+  border-color: color-mix(in srgb, var(--acc) 70%, #FBFEF9);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent), var(--shadow);
+  z-index: 1;
+}
+.opt:not(.on)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: .6;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.spin { margin: 6px 14px 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.spin button {
+  background: var(--acc);
+  color: var(--acc-ink);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--acc) 28%, transparent);
+}
+.spin button:disabled { opacity: .55; cursor: default; }
+.spin span { font-size: 13px; color: var(--mute); }
+.focus {
+  margin: 10px 14px 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.focus .k { font-size: 12.5px; color: var(--mute); }
+.focus .t { font: 700 19px/1.2 var(--sans); margin: 2px 0 4px; }
+.focus .r { font-size: 14px; margin: 0 0 10px; }
+.focus button {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.chosen {
+  display: inline-flex; gap: 8px; align-items: center; margin-top: 4px; padding: 6px 12px;
+  border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; font-size: 14px;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+
+footer {
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.in {
+  display: flex; align-items: center; gap: 4px;
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 5px 5px 18px;
+  box-shadow: var(--shadow);
+}
+.in:focus-within { border-color: color-mix(in srgb, var(--acc) 70%, var(--line)); }
+.in input[type="text"] {
+  flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink);
+  padding: 8px 0; outline: none;
+}
+.in input[type="text"]::placeholder { color: var(--mute); }
+.speak {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--mute); font-size: 12.5px;
+}
+.ib { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); }
+.ib.send { background: var(--acc); color: var(--acc-ink); }
+.ib.send:disabled { background: var(--line); color: var(--mute); }
+.ib svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 10px); background: var(--ink); color: var(--bg);
+  padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0;
+  pointer-events: none; transition: .25s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+#map { position: relative; height: 100dvh; overflow: hidden; }
+#map canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#map canvas.dragging { cursor: grabbing; }
+.panel {
+  position: absolute;
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: .6rem .8rem;
+  font-size: .85rem;
+  box-shadow: var(--shadow);
+}
+#toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+#toolbar form { flex: 1; min-width: 16rem; display: flex; gap: .4rem; }
+#toolbar input, #toolbar select, #toolbar button, #card input, #card select, #card button {
+  font: inherit; color: inherit; background: var(--glass-strong); border: 1px solid var(--line);
+  border-radius: 999px; padding: .35rem .7rem;
+}
+#toolbar input { flex: 1; }
+#legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; }
+#legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
+#card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; }
+#card h3 { margin: 0 0 .25rem; font-size: 1rem; }
+#card .meta { opacity: .75; }
+#card .bar { height: .35rem; border-radius: .2rem; background: var(--line); margin: .15rem 0 .4rem; overflow: hidden; }
+#card .bar b { display: block; height: 100%; }
+#card .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+#card form { margin-top: .4rem; display: flex; gap: .35rem; }
+#card form input { flex: 1; min-width: 0; }
+#empty { inset: 40% 15% auto; text-align: center; display: none; }
+
+@media (max-width: 52rem) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  #chat { max-width: none; width: 100%; min-width: 0; height: 100dvh; border-right: 0; }
+  #map { height: 70dvh; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
 <section id="chat">
-  <header>
-    <img src="/assets/avatar" alt="">
-    <div><strong>{{ persona.name }}</strong><br><small>Coach for a {{ persona.job }}</small></div>
-  </header>
-  <div id="plan">Reading the local work…</div>
-  <div id="log"></div>
-  <form id="f">
-    <input type="text" id="t" autocomplete="off" placeholder="What are you working on?" autofocus>
-    {% if browser_voice %}<button type="button" id="mic" title="Hold to talk">🎤</button>
-    <label><input type="checkbox" id="speak"> Read aloud</label>{% endif %}
-    <button>Send</button>
+<header>
+  <img src="/assets/avatar" alt="">
+  <div class="hdr-txt">
+    <strong>{{ persona.name }}</strong><br>
+    <small>Coach for a {{ persona.job }}</small>
+  </div>
+  <div class="live"><i></i>Today’s session</div>
+</header>
+<div id="plan">Reading the local work…</div>
+<div id="log"></div>
+<footer>
+  {% if browser_voice %}
+  <label class="speak"><input type="checkbox" id="speak"> Read aloud</label>
+  {% endif %}
+  <form class="in" id="f">
+    <input id="t" type="text" placeholder="Ask your coach…" aria-label="Message your coach" autocomplete="off" enterkeyhint="send">
+    {% if browser_voice %}<button type="button" class="ib" id="mic" title="Hold to talk">🎤</button>{% endif %}
+    <button class="ib send" id="send" type="submit" disabled aria-label="Send">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
   </form>
+</footer>
 </section>
 
 <section id="map" aria-label="Goal map">
@@ -92,51 +374,174 @@
   <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
   <div id="card" class="panel"></div>
 </section>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-const log = $("log"), f = $("f"), t = $("t");
-const COACH_NAME = {{ persona.name|tojson }};
+const PERSONA = {{ persona.name | tojson }};
+const COACH_NAME = PERSONA;
+const MOCK_TOPICS = [
+  { id: "event-loop", title: "Event Loop", icon: "🧠", reason: "You asked about “why does my await block the UI” last week." },
+  { id: "race-conditions", title: "Race Conditions", icon: "⚡", reason: "Two handlers in your order-sync code update the same cart state." },
+  { id: "promises", title: "Promises & Chaining", icon: "🔗", reason: "Your retry helper nests .then() four levels deep." },
+  { id: "debugging", title: "Debugging Async Code", icon: "🧪", reason: "Three of your last five sessions ended on an unexplained timeout." }
+];
 
-// ---------- chat ----------
-function add(cls, text) {
-  const d = document.createElement("div"); d.className = "msg " + cls;
-  const s = document.createElement("span"); s.textContent = text; d.append(s); log.append(d);
-  log.scrollTop = log.scrollHeight; return s;
-}
-async function send(text) {
-  add("user", text);
-  Graph.discuss(text);
-  const out = add("coach", "");
-  const res = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
-  const reader = res.body.getReader(), dec = new TextDecoder();
-  let buf = "";
-  for (;;) {
-    const {done, value} = await reader.read(); if (done) break;
-    const chunk = dec.decode(value, {stream: true}); out.textContent += chunk; buf += chunk;
-    log.scrollTop = log.scrollHeight;
-    buf = speakSentences(buf);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
   }
-  speakSentences(buf, true);
-  Graph.discuss(text + " " + out.textContent);
-  loadPlan();
-}
-async function loadPlan() {
-  const plan = await (await fetch("/api/plan")).json();
-  const step = (plan.next_actions || [])[0];
-  const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
-  const working = plan.working_on || (step ? step.title : "No next step yet.");
-  $("plan").innerHTML = "";
-  const title = document.createElement("strong");
-  title.textContent = working;
-  const detail = document.createElement("span");
-  detail.textContent = [step && step.why, topics && ("Next topics: " + topics), plan.changed_files + " files changed in " + plan.recent_days + " days"].filter(Boolean).join(" · ");
-  $("plan").append(title, detail);
-}
-f.onsubmit = e => { e.preventDefault(); const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
-loadPlan();
+  kids.flat().forEach(c => n.append(c));
+  return n;
+};
 
-// Browser voice provider (Web Speech API): speak each finished sentence as it streams in.
+const log = $("log");
+const form = $("f");
+const input = $("t");
+const sendBtn = $("send");
+const scroll = () => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight }));
+
+function CoachMessage(text) {
+  return el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), el("div", { class: "txt" }, text));
+}
+function UserMessage(text) {
+  return el("div", { class: "msg user" }, el("div", {}, text));
+}
+function Typing() {
+  return el("div", { class: "msg coach" },
+    el("div", { class: "who" }, PERSONA),
+    el("div", { class: "dots", "aria-label": "Coach is typing" }, el("i"), el("i"), el("i")));
+}
+
+function TopicRoulette({ topics, onPick }) {
+  let busy = false, done = false, wrapping = false, spinning = false;
+  const n = topics.length;
+  const looped = [...topics, ...topics, ...topics];
+  const cards = looped.map((t, idx) => el("button", {
+    class: "opt", type: "button", "data-idx": String(idx % n),
+    onclick: () => !busy && !done && choose(t)
+  },
+    el("span", { class: "ic" }, t.icon || "•"),
+    el("span", { class: "txt" },
+      el("strong", {}, t.title),
+      t.reason ? el("small", {}, el("em", {}, "Why this? "), t.reason) : "")));
+  const carousel = el("div", { class: "carousel", "aria-label": "Topic strips" }, ...cards);
+  const spinBtn = el("button", { type: "button", onclick: spin }, "🎲 Spin for me");
+  const hint = el("span", {}, "or scroll to browse");
+  const spinRow = el("div", { class: "spin" }, spinBtn, hint);
+  const focus = el("div");
+  const box = el("div", { class: "rou" },
+    el("h2", {}, "What should we work on?"),
+    el("p", { class: "sub" }, "Scroll vertically · center is in focus"),
+    carousel, spinRow, focus);
+
+  const cycleHeight = () => cards[n].offsetTop - cards[0].offsetTop;
+  const destFor = card => Math.max(0, card.offsetTop - (carousel.clientHeight - card.offsetHeight) / 2);
+  const jumpTo = top => {
+    const prev = carousel.style.scrollBehavior;
+    carousel.style.scrollBehavior = "auto";
+    carousel.scrollTop = top;
+    carousel.style.scrollBehavior = prev;
+  };
+  const centerOn = card => jumpTo(destFor(card));
+
+  function wrapLoop() {
+    if (wrapping) return;
+    const cycle = cycleHeight();
+    if (cycle <= 0) return;
+    wrapping = true;
+    if (carousel.scrollTop < cycle * 0.45) jumpTo(carousel.scrollTop + cycle);
+    else if (carousel.scrollTop > cycle * 1.55) jumpTo(carousel.scrollTop - cycle);
+    wrapping = false;
+  }
+
+  function updateHighlight() {
+    const rect = carousel.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    let closest = null, minDist = Infinity;
+    cards.forEach(c => {
+      const cRect = c.getBoundingClientRect();
+      const dist = Math.abs(cRect.top + cRect.height / 2 - centerY);
+      if (dist < minDist) { minDist = dist; closest = c; }
+    });
+    cards.forEach(c => c.classList.toggle("on", c === closest));
+    return closest;
+  }
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (cards[n]) centerOn(cards[n]);
+    updateHighlight();
+  }));
+
+  function choose(t) {
+    done = true;
+    box.replaceWith(el("div", { class: "chosen" }, el("span", {}, t.icon), "Focus: " + t.title));
+    onPick(t);
+  }
+
+  async function spin() {
+    if (busy || done) return;
+    busy = true;
+    spinning = true;
+    spinBtn.disabled = true;
+    const target = Math.floor(Math.random() * n);
+    wrapLoop();
+    const targetCard = cards[n + target];
+    carousel.scrollTo({ top: destFor(targetCard), behavior: reduceMotion ? "auto" : "smooth" });
+    await sleep(reduceMotion ? 0 : 800);
+    centerOn(targetCard);
+    spinning = false;
+    let highlighted = updateHighlight();
+    if (!highlighted || Number(highlighted.dataset.idx) !== target) {
+      centerOn(targetCard);
+      highlighted = updateHighlight();
+    }
+    const t = topics[Number((highlighted || targetCard).dataset.idx)];
+    focus.replaceChildren(el("div", { class: "focus" },
+      el("div", { class: "k" }, "Today’s focus"),
+      el("div", { class: "t" }, `${t.icon} ${t.title}`),
+      el("p", { class: "r" }, t.reason || ""),
+      el("button", { type: "button", onclick: () => choose(t) }, "Start the conversation")));
+    busy = false;
+    spinBtn.disabled = false;
+    spinBtn.textContent = "🎲 Spin again";
+    scroll();
+  }
+
+  carousel.addEventListener("scroll", () => {
+    requestAnimationFrame(() => {
+      if (!spinning) wrapLoop();
+      updateHighlight();
+    });
+  }, { passive: true });
+
+  return box;
+}
+
+async function loadPlan() {
+  const planEl = $("plan");
+  if (!planEl) return;
+  try {
+    const plan = await (await fetch("/api/plan")).json();
+    const step = (plan.next_actions || [])[0];
+    const topics = (plan.next_topics || []).join(", ") || plan.next_concept || "";
+    const working = plan.working_on || (step ? step.title : "No next step yet.");
+    planEl.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = working;
+    const detail = document.createElement("span");
+    detail.textContent = [step && step.why, topics && ("Next topics: " + topics), plan.changed_files + " files changed in " + plan.recent_days + " days"].filter(Boolean).join(" · ");
+    planEl.append(title, detail);
+  } catch (e) {
+    planEl.textContent = "Could not read the local work plan.";
+  }
+}
+
 const speakBox = $("speak");
 function speakSentences(buf, flush = false) {
   if (!speakBox || !speakBox.checked || !("speechSynthesis" in window)) return "";
@@ -145,14 +550,96 @@ function speakSentences(buf, flush = false) {
   for (const p of parts) if (p.trim()) speechSynthesis.speak(new SpeechSynthesisUtterance(p));
   return rest;
 }
+
+async function streamReply(text) {
+  if (window.Graph) Graph.discuss(text);
+  const typing = Typing();
+  log.append(typing);
+  scroll();
+  const out = el("div", { class: "txt" });
+  const msg = el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), out);
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    typing.remove();
+    log.append(msg);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = dec.decode(value, { stream: true });
+      out.textContent += chunk;
+      buf = speakSentences(buf + chunk);
+      scroll();
+    }
+    speakSentences(buf, true);
+    if (window.Graph) Graph.discuss(text + " " + out.textContent);
+    loadPlan();
+  } catch (e) {
+    typing.remove();
+    log.append(CoachMessage("Something went wrong talking to the coach."));
+  }
+  scroll();
+}
+
+function send(text) {
+  log.append(UserMessage(text));
+  scroll();
+  streamReply(text);
+}
+
+function startChat(initial) {
+  if (initial) send(initial);
+  input.focus();
+}
+
+function submit() {
+  const v = input.value.trim();
+  if (!v) return;
+  input.value = "";
+  sendBtn.disabled = true;
+  send(v);
+}
+
+input.addEventListener("input", () => sendBtn.disabled = !input.value.trim());
+form.addEventListener("submit", e => { e.preventDefault(); submit(); });
+
+log.append(CoachMessage("I noticed you’ve been working with async code lately — mostly the order-sync service and the retry helper."));
+log.append(CoachMessage("Let’s pick something that will be useful for your current work. I’ve lined up a few options based on what I’ve seen."));
+log.append(TopicRoulette({
+  topics: MOCK_TOPICS,
+  onPick: t => startChat(t.title)
+}));
+scroll();
+loadPlan();
+
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
 if (mic && SR) {
-  const rec = new SR(); rec.interimResults = true; rec.lang = navigator.language;
-  rec.onresult = e => { t.value = Array.from(e.results).map(r => r[0].transcript).join(""); };
-  rec.onend = () => { const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
-  mic.onpointerdown = () => { speechSynthesis.cancel(); rec.start(); };
+  const rec = new SR();
+  rec.interimResults = true;
+  rec.lang = navigator.language;
+  rec.onresult = e => {
+    input.value = Array.from(e.results).map(r => r[0].transcript).join("");
+    sendBtn.disabled = !input.value.trim();
+  };
+  rec.onend = () => {
+    const v = input.value.trim();
+    if (v) {
+      input.value = "";
+      sendBtn.disabled = true;
+      send(v);
+    }
+  };
+  mic.onpointerdown = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); rec.start(); };
   mic.onpointerup = () => rec.stop();
-} else if (mic) { mic.disabled = true; mic.title = "Speech recognition is not available in this browser"; }
+} else if (mic) {
+  mic.disabled = true;
+  mic.title = "Speech recognition is not available in this browser";
+}
 
 // ---------- goal map: a small force-directed graph on a canvas, no libraries ----------
 // Data comes from /api/map (coach/goalmap.py). Orange glow = changed recently,
@@ -403,6 +890,7 @@ const Graph = (() => {
   setInterval(() => { if (!document.hidden && !down) load(); }, 60000); // pick up new commits
   return {discuss, load};
 })();
+window.Graph = Graph;
 </script>
 </body>
 </html>

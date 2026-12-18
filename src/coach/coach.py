@@ -52,6 +52,17 @@ def build_system_prompt(
     return "\n\n".join(parts)
 
 
+def _llm_provider_name(name: str) -> str:
+    """Use the offline echo coach when DeepSeek is selected but no key is set."""
+    if name != "deepseek":
+        return name
+    from coach.providers.llm.deepseek import setting
+
+    if setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY"):
+        return name
+    return "echo"
+
+
 def parse_context_sources(spec: str) -> list[ContextSource]:
     sources: list[ContextSource] = []
     for item in filter(None, (s.strip() for s in spec.split(","))):
@@ -84,7 +95,7 @@ class Coach:
     ) -> None:
         self.settings = settings
         self.persona = load_pack(settings.packs_dir, settings.pack)
-        self.llm: LLMProvider = llm or REGISTRY.create("llm", settings.llm_provider)
+        self.llm: LLMProvider = llm or REGISTRY.create("llm", _llm_provider_name(settings.llm_provider))
         self.store = store or Store(settings.db_path)
         self.sources = sources if sources is not None else default_context_sources(settings)
         self.planner = Planner(settings, self.store, self.persona, self.llm)

@@ -7,7 +7,13 @@ def test_web_flow(settings, coach):
     client = TestClient(create_app(settings, coach))
     assert client.get("/health").json()["llm"] == "echo"
     page = client.get("/").text
-    assert "Coach Ren" in page and 'id="graph"' in page and 'id="plan"' in page
+    assert "Coach Ren" in page
+    assert "/assets/avatar" in page
+    assert 'id="mic"' in page
+    assert "/api/chat" in page
+    assert "What should we work on?" in page
+    assert "carousel" in page
+    assert 'id="graph"' in page and 'id="plan"' in page
     assert client.get("/assets/avatar").status_code == 200
     plan = client.get("/api/plan").json()
     assert "compact_text" in plan and "next_actions" in plan
