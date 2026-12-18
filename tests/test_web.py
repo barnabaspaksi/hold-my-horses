@@ -16,10 +16,9 @@ def test_web_flow(settings, coach):
     assert "What should we work on?" in page
     assert "carousel" in page
     assert 'id="graph"' in page and 'id="plan"' in page
-    assert 'id="coachList"' in page
-    assert "YOUR COACHES" in page
+    assert 'class="rail"' not in page and "YOUR COACHES" not in page  # side coach rail removed
+    assert 'id="persona"' in page  # the coach dropdown in the header stays
     assert "Coach Vik" in page and "Coach Juno" in page
-    assert 'data-id="sparring"' in page and 'data-id="onboarding"' in page
     assert "CURRENT COACH" in page
     assert "#0a0a0f" in page
     assert 'id="theme"' in page

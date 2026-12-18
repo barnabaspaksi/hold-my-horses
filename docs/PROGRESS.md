@@ -4,6 +4,14 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+
+## 2026-12-18 — Coach rail removed
+- Removed the left coach rail (Ren/Vik/Juno buttons and its "⋯" menu). It competed with
+  the coach dropdown in the header, and only the dropdown switches the coach on the
+  server. The dropdown and the "Current coach" card stay; coach selection is left to its
+  owner. An old rail choice saved in the browser is cleared so the chat cannot stay
+  locked on a planned coach.
+
 ## 2026-12-18 — Better concepts, goals from chat, evolving roadmap (E2-10, E2-11, E2-12, E4-10)
 - Done: `concepts.py` ranks concepts from questions in the chat ("how does X work"), plan
   topics, guiding-star steps, goals, study picks, work areas, focus areas and a new
