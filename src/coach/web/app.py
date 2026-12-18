@@ -58,6 +58,13 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
             },
         )
 
+    @app.get("/favicon.ico")
+    def favicon():
+        path = assets.path("avatar")
+        if not path or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path)
+
     @app.get("/assets/{name}")
     def asset(name: str):
         path = assets.path(name)

@@ -14,7 +14,13 @@ def test_web_flow(settings, coach):
     assert "What should we work on?" in page
     assert "carousel" in page
     assert 'id="graph"' in page and 'id="plan"' in page
+    assert 'id="coachList"' in page
+    assert "YOUR COACHES" in page
+    assert "Coach Vik" in page and "Coach Juno" in page
+    assert 'data-id="sparring"' in page and 'data-id="onboarding"' in page
+    assert "CURRENT COACH" in page
     assert client.get("/assets/avatar").status_code == 200
+    assert client.get("/favicon.ico").status_code == 200
     plan = client.get("/api/plan").json()
     assert "compact_text" in plan and "next_actions" in plan and "study" in plan
     assert client.get("/api/study").status_code == 200

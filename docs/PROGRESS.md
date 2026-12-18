@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Coach selector on the current chat page
+- Done: merged the coach selector UI into the existing chat, work plan, topic
+  roulette, and goal map. The left rail lists Ren, Vik, and Juno. The current
+  coach card updates on select. Vik and Juno stay planned and lock the composer.
+- Learned: the selector snapshot was based on the bootstrap chat page, so it
+  had to be folded into `main` rather than replacing `index.html`.
+- Next: E4-03 still needs real job-pack switching and the pack avatar. Then
+  E6-02 and E6-03 for the Vik and Juno packs.
+
 ## 2026-12-18 — Memory, study picks, and the reason to return
 - Done: E1-03, E2-07, E2-08. Older turns fold into a local summary and facts.
   The plan names up to three files or notes worth studying. Usage counts
