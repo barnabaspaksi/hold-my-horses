@@ -26,13 +26,14 @@ src/coach/
   plugins.py       registry + entry-point discovery for every plug-in kind
   domain.py        Persona, Goal, CheckIn, Message models
   packs.py         loads job packs (coach personas) from packs/
-  store.py         SQLite persistence (goals, check-ins, conversation)
+  store.py         SQLite persistence (goals, check-ins, conversation, learning graph)
   coach.py         the coaching loop: persona + goals + context -> LLM
   providers/llm/   LLMProvider interface + adapters (echo, anthropic)
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)
   context/         ContextSource interface + adapters (local folder)
-  web/             FastAPI app + templates
-  cli.py           `coach serve | chat | plugins`
+  graph/           learning graph: strength maths, coach tools, /api/graph router
+  web/             FastAPI app + templates + static (graph page JS/CSS)
+  cli.py           `coach serve | chat | plugins | graph ...`
 packs/<job>/       job packs: pack.yaml (persona, focus areas, goal templates)
 assets/<pack>/     visual asset packs: manifest.yaml + images/css
 ```

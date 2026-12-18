@@ -1,19 +1,29 @@
-"""FastAPI app: one chat page plus a small JSON API."""
+"""FastAPI app: the chat page, the learning graph page, and a small JSON API."""
 
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
 from coach.domain import CheckIn, Goal, GoalStatus
+from coach.graph.api import router as graph_router
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
+from coach.store import GraphStore
 
-TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+WEB = Path(__file__).parent
+TEMPLATES = Jinja2Templates(directory=WEB / "templates")
+
+# The graph page has no inline script or style, so it can run under a strict policy.
+GRAPH_PAGE_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
 
 
 class ChatIn(BaseModel):
@@ -30,13 +40,18 @@ class CheckInIn(BaseModel):
     self_rating: int | None = None
 
 
-def create_app(settings: Settings | None = None, coach: Coach | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, coach: Coach | None = None, graph_store: GraphStore | None = None
+) -> FastAPI:
     settings = settings or get_settings()
     coach = coach or Coach(settings)
     assets = load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
+    app.state.graph_store = graph_store or GraphStore(settings.db_path)
+    app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+    app.include_router(graph_router)
 
     @app.get("/health")
     def health() -> dict:
@@ -52,6 +67,13 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
                 "browser_voice": stt.client_side and tts.client_side,
             },
         )
+
+    @app.get("/graph", response_class=HTMLResponse)
+    def graph_page(request: Request):
+        response = TEMPLATES.TemplateResponse(request, "graph.html", {})
+        response.headers["Content-Security-Policy"] = GRAPH_PAGE_CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @app.get("/assets/{name}")
     def asset(name: str):

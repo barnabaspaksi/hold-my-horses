@@ -25,6 +25,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
+- [ ] E1-07 Tool use in the coaching loop so the coach can call the graph tools (`coach.graph.tools`) — personas: U1,U2,U3 — needs LLMProvider support for tools; see docs/GRAPH_TOOLS.md
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
@@ -32,6 +33,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E2-03 Check-ins: coach asks about progress on a schedule (daily/weekly) — personas: U1,U2
 - [ ] E2-04 Progress metrics per goal (check-in streak, self-rating trend, evidence links) — personas: U2,U5
 - [ ] E2-05 "Next concept to learn" suggestion from recent context + goals — personas: U1,U3
+- [x] E2-06 Learning graph data: topics, links, study sessions, strength that fades (half-life 14 days), tools for the coach — personas: U1,U2,U3 — ADR 0002
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1
@@ -47,6 +49,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E4-03 Coach picker (job packs) and avatar from asset pack — personas: U1,U3
 - [ ] E4-04 Progress view: goals over time (simple charts) — personas: U2,U5
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
+- [x] E4-06 Learning graph page (/graph): topics as orbs, links, live updates when the coach adds a topic — personas: U1,U2,U3
+- [ ] E4-07 Desktop app window (pywebview) around the web UI instead of a browser tab — personas: U1,U2 — wish from the graph side, not decided
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

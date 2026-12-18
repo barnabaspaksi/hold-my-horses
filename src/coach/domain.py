@@ -63,3 +63,52 @@ class Snippet(BaseModel):
     location: str
     text: str
     score: float = 0.0
+
+
+# --- learning graph -------------------------------------------------------------
+
+
+class TopicStatus(StrEnum):
+    """A word for a topic's state, so the UI never relies on size or colour alone."""
+
+    not_started = "Not started"
+    building = "Building"
+    strong = "Strong"
+    fading = "Fading"
+
+
+class Topic(BaseModel):
+    """Something the user wants to learn: one orb in the learning graph."""
+
+    id: int
+    name: str
+    note: str = ""
+    source: str = "manual"  # "manual" (added in the graph page) or "chat" (added by the coach)
+    created_at: datetime
+    session_count: int = 0
+    last_at: datetime | None = None
+    strength: float = 0.0  # sum of decayed session weights
+    level: float = 0.0  # 0..1, drives orb size and brightness
+    status: TopicStatus = TopicStatus.not_started
+
+
+class StudySession(BaseModel):
+    """The user studied, practised or talked about a topic. Weight 1 = an ordinary session."""
+
+    id: int
+    topic_id: int
+    at: datetime
+    weight: float = 1.0
+    note: str = ""
+    source: str = "manual"
+
+
+class LearningGraph(BaseModel):
+    topics: list[Topic]
+    links: list[tuple[int, int]]  # undirected, (smaller id, larger id)
+
+
+class TopicDetail(BaseModel):
+    topic: Topic
+    neighbors: list[Topic]
+    sessions: list[StudySession]  # newest first
