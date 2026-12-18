@@ -5,40 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ persona.name }} · Hold my horses</title>
 <style>
-  :root { color-scheme: light dark; --accent: #3b6ea5; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; }
+  :root {
+    color-scheme: light dark; --accent: #3b6ea5;
+    --goal: #4f8fdc; --focus: #9a6fd6; --area: #8a8f98; --file: #b4b8bf;
+    --heat: #f08a24; --potential: #2fb37a; --line: color-mix(in srgb, CanvasText 14%, transparent);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 16px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: minmax(20rem, 34rem) 1fr; }
+  #chat { display: flex; flex-direction: column; height: 100vh; padding: 1rem; border-right: 1px solid var(--line); }
   header { display: flex; gap: .75rem; align-items: center; }
   header img { width: 48px; height: 48px; border-radius: 50%; }
-  #log { min-height: 50vh; }
+  #log { flex: 1; overflow-y: auto; }
   .msg { margin: .75rem 0; white-space: pre-wrap; }
   .user { text-align: right; }
   .user span { background: color-mix(in srgb, var(--accent) 15%, transparent); padding: .4rem .7rem; border-radius: .6rem; display: inline-block; }
-  form { display: flex; gap: .5rem; position: sticky; bottom: 0; padding: .5rem 0; background: Canvas; }
-  input { flex: 1; padding: .6rem; font: inherit; }
-  button { padding: .6rem .9rem; font: inherit; }
+  form { display: flex; gap: .5rem; align-items: center; }
+  #f { padding-top: .5rem; }
+  input, select, button { padding: .5rem .7rem; font: inherit; }
+  #f input[type=text] { flex: 1; }
+  #f label { white-space: nowrap; }
+
+  #map { position: relative; height: 100vh; overflow: hidden; background: color-mix(in srgb, CanvasText 3%, Canvas); }
+  #map canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #map canvas.dragging { cursor: grabbing; }
+  .panel { position: absolute; background: color-mix(in srgb, Canvas 92%, transparent); backdrop-filter: blur(6px);
+           border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .8rem; font-size: .85rem; }
+  #toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  #toolbar form { flex: 1; min-width: 16rem; }
+  #toolbar input { flex: 1; padding: .35rem .6rem; }
+  #toolbar button, #toolbar select { padding: .35rem .6rem; }
+  #legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; }
+  #legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
+  #card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; }
+  #card h3 { margin: 0 0 .25rem; font-size: 1rem; }
+  #card .meta { opacity: .75; }
+  #card .bar { height: .35rem; border-radius: .2rem; background: var(--line); margin: .15rem 0 .4rem; overflow: hidden; }
+  #card .bar b { display: block; height: 100%; }
+  #card .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  #card .actions button, #card input, #card select { padding: .3rem .55rem; font-size: .85rem; }
+  #card form { margin-top: .4rem; }
+  #card form input { flex: 1; min-width: 0; }
+  #empty { inset: 40% 15% auto; text-align: center; display: none; }
+
+  @media (max-width: 52rem) {
+    body { grid-template-columns: 1fr; }
+    #chat { height: auto; min-height: 60vh; border-right: 0; }
+    #log { min-height: 30vh; }
+    #map { height: 70vh; order: -1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <img src="/assets/avatar" alt="">
-  <div><strong>{{ persona.name }}</strong><br><small>Coach for a {{ persona.job }}</small></div>
-</header>
-<div id="log"></div>
-<form id="f">
-  <input id="t" autocomplete="off" placeholder="What are you working on?" autofocus>
-  {% if browser_voice %}<button type="button" id="mic" title="Hold to talk">🎤</button>
-  <label><input type="checkbox" id="speak"> Read aloud</label>{% endif %}
-  <button>Send</button>
-</form>
+<section id="chat">
+  <header>
+    <img src="/assets/avatar" alt="">
+    <div><strong>{{ persona.name }}</strong><br><small>Coach for a {{ persona.job }}</small></div>
+  </header>
+  <div id="log"></div>
+  <form id="f">
+    <input type="text" id="t" autocomplete="off" placeholder="What are you working on?" autofocus>
+    {% if browser_voice %}<button type="button" id="mic" title="Hold to talk">🎤</button>
+    <label><input type="checkbox" id="speak"> Read aloud</label>{% endif %}
+    <button>Send</button>
+  </form>
+</section>
+
+<section id="map" aria-label="Goal map">
+  <canvas id="graph"></canvas>
+  <div id="toolbar" class="panel">
+    <form id="goalForm"><input id="goalTitle" autocomplete="off" placeholder="New goal, e.g. Learn how our CI works"><button>Add goal</button></form>
+    <label>Recent: <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+    <button type="button" id="fit" title="Fit the whole map">Fit</button>
+  </div>
+  <div id="legend" class="panel">
+    <span><i style="background:var(--goal)"></i>Goal</span>
+    <span><i style="background:var(--focus)"></i>Focus area</span>
+    <span><i style="background:var(--area)"></i>Folder</span>
+    <span><i style="background:var(--file)"></i>File or note</span>
+    <span><i style="background:none;box-shadow:0 0 0 3px var(--heat)"></i>Changed recently</span>
+    <span><i style="background:none;outline:2px dashed var(--potential);outline-offset:1px"></i>Most potential</span>
+  </div>
+  <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
+  <div id="card" class="panel"></div>
+</section>
+
 <script>
-const log = document.getElementById("log"), f = document.getElementById("f"), t = document.getElementById("t");
+const $ = id => document.getElementById(id);
+const log = $("log"), f = $("f"), t = $("t");
+const COACH_NAME = {{ persona.name|tojson }};
+
+// ---------- chat ----------
 function add(cls, text) {
   const d = document.createElement("div"); d.className = "msg " + cls;
   const s = document.createElement("span"); s.textContent = text; d.append(s); log.append(d);
-  window.scrollTo(0, document.body.scrollHeight); return s;
+  log.scrollTop = log.scrollHeight; return s;
 }
 async function send(text) {
   add("user", text);
+  Graph.discuss(text);
   const out = add("coach", "");
   const res = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
   const reader = res.body.getReader(), dec = new TextDecoder();
@@ -46,14 +111,16 @@ async function send(text) {
   for (;;) {
     const {done, value} = await reader.read(); if (done) break;
     const chunk = dec.decode(value, {stream: true}); out.textContent += chunk; buf += chunk;
+    log.scrollTop = log.scrollHeight;
     buf = speakSentences(buf);
   }
   speakSentences(buf, true);
+  Graph.discuss(text + " " + out.textContent);
 }
 f.onsubmit = e => { e.preventDefault(); const v = t.value.trim(); if (v) { t.value = ""; send(v); } };
 
 // Browser voice provider (Web Speech API): speak each finished sentence as it streams in.
-const speakBox = document.getElementById("speak");
+const speakBox = $("speak");
 function speakSentences(buf, flush = false) {
   if (!speakBox || !speakBox.checked || !("speechSynthesis" in window)) return "";
   const parts = buf.split(/(?<=[.!?])\s+/);
@@ -61,7 +128,7 @@ function speakSentences(buf, flush = false) {
   for (const p of parts) if (p.trim()) speechSynthesis.speak(new SpeechSynthesisUtterance(p));
   return rest;
 }
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById("mic");
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
 if (mic && SR) {
   const rec = new SR(); rec.interimResults = true; rec.lang = navigator.language;
   rec.onresult = e => { t.value = Array.from(e.results).map(r => r[0].transcript).join(""); };
@@ -69,6 +136,256 @@ if (mic && SR) {
   mic.onpointerdown = () => { speechSynthesis.cancel(); rec.start(); };
   mic.onpointerup = () => rec.stop();
 } else if (mic) { mic.disabled = true; mic.title = "Speech recognition is not available in this browser"; }
+
+// ---------- goal map: a small force-directed graph on a canvas, no libraries ----------
+// Data comes from /api/map (coach/goalmap.py). Orange glow = changed recently,
+// dashed green ring = most potential, blue ring = what the conversation is about.
+const Graph = (() => {
+  const cv = $("graph"), ctx = cv.getContext("2d"), card = $("card");
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COLORS = {goal: css("--goal"), focus: css("--focus"), area: css("--area"), file: css("--file")};
+  const HEAT = css("--heat"), POT = css("--potential"), ACCENT = css("--accent"), EDGE = css("--area");
+  const SIZE = {goal: 11, focus: 9, area: 6, file: 4};
+  let nodes = [], edges = [], byId = new Map(), nbrs = new Map();
+  let view = {x: 0, y: 0, k: 1}, hover = null, selected = null, drag = null, alpha = 1, discussed = new Set();
+  let W = 0, H = 0, dpr = 1, autoFit = false;
+
+  // Same idea as terms() in coach/goalmap.py: long words, light stemming.
+  const STOP = new Set("the and for with from into your you that this one per new part work working learn build make ship week".split(" "));
+  const SUF = ["ability", "ations", "ation", "ings", "ing", "ies", "ers", "ed", "er", "es", "s"];
+  const stem = w => { for (const s of SUF) if (w.endsWith(s) && w.length - s.length >= 4) return w.slice(0, -s.length); return w; };
+  const terms = s => new Set((s.match(/[A-Za-z][a-z]+|[A-Z]+(?![a-z])/g) || [])
+    .filter(w => w.length >= 4 && !STOP.has(w.toLowerCase())).map(w => stem(w.toLowerCase())));
+
+  function resize() {
+    const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
+  }
+
+  async function load(keepView = true) {
+    const data = await (await fetch("/api/map?days=" + $("days").value)).json();
+    const old = byId;
+    nodes = data.nodes.map(n => {
+      const o = old.get(n.id);
+      const a = Math.random() * 2 * Math.PI, r = n.kind === "goal" ? 40 : n.kind === "focus" ? 120 : 220;
+      return Object.assign(n, {x: o ? o.x : Math.cos(a) * r, y: o ? o.y : Math.sin(a) * r, vx: 0, vy: 0,
+        fixed: o ? o.fixed : false, terms: terms(n.label)});
+    });
+    byId = new Map(nodes.map(n => [n.id, n]));
+    edges = data.edges.filter(e => byId.has(e.source) && byId.has(e.target))
+      .map(e => ({...e, s: byId.get(e.source), t: byId.get(e.target)}));
+    nbrs = new Map(nodes.map(n => [n.id, new Set()]));
+    for (const e of edges) { nbrs.get(e.source).add(e.target); nbrs.get(e.target).add(e.source); }
+    discussed = new Set([...discussed].filter(id => byId.has(id)));
+    $("empty").style.display = nodes.length ? "none" : "block";
+    if (selected) selected = byId.get(selected.id) || null;
+    if (hover) hover = byId.get(hover.id) || null;
+    showCard();
+    alpha = old.size ? 0.3 : 1;
+    if (!keepView) autoFit = true; // fit once the layout has settled
+  }
+
+  function tick() {
+    if (alpha > 0.01) {
+      const rep = 900, spring = 0.04, len = {contains: 45, relates: 110, links: 70};
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy || 0.01;
+          if (d2 > 160000) continue;
+          const fr = rep / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
+          a.vx += dx * fr; a.vy += dy * fr; b.vx -= dx * fr; b.vy -= dy * fr;
+        }
+        a.vx -= a.x * 0.004; a.vy -= a.y * 0.004; // gentle pull to the centre
+      }
+      for (const e of edges) {
+        const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y, d = Math.hypot(dx, dy) || 1;
+        const k = (d - (len[e.kind] || 80)) * spring / d;
+        e.s.vx += dx * k; e.s.vy += dy * k; e.t.vx -= dx * k; e.t.vy -= dy * k;
+      }
+      for (const n of nodes) {
+        if (n.fixed) { n.vx = n.vy = 0; continue; }
+        n.x += Math.max(-20, Math.min(20, n.vx * alpha)); n.y += Math.max(-20, Math.min(20, n.vy * alpha));
+        n.vx *= 0.6; n.vy *= 0.6;
+      }
+      alpha *= 0.985;
+      if (autoFit && alpha < 0.08) { autoFit = false; fit(); }
+    }
+    draw(performance.now() / 1000);
+    requestAnimationFrame(tick);
+  }
+
+  const radius = n => SIZE[n.kind] + (n.kind === "area" ? Math.min(6, Math.sqrt(nbrs.get(n.id).size)) : 0);
+
+  function draw(time) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const focus = hover || selected, near = focus ? nbrs.get(focus.id) : null;
+    const dim = n => focus && n !== focus && !near.has(n.id);
+    ctx.translate(W / 2 + view.x, H / 2 + view.y); ctx.scale(view.k, view.k);
+
+    for (const e of edges) {
+      const faded = focus && e.s !== focus && e.t !== focus;
+      const hot = Math.min(e.s.heat, e.t.heat);
+      ctx.strokeStyle = hot > 0.2 ? HEAT : EDGE;
+      ctx.globalAlpha = faded ? 0.06 : hot > 0.2 ? 0.25 + hot * 0.5 : e.kind === "relates" ? 0.35 : 0.22;
+      ctx.lineWidth = (hot > 0.2 ? 1.6 : 1) / view.k;
+      ctx.setLineDash(e.kind === "relates" ? [4 / view.k, 4 / view.k] : []);
+      ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    for (const n of nodes) {
+      const r = radius(n), base = dim(n) ? 0.15 : 1;
+      if (n.heat > 0.05) { // changed recently: warm glow, pulsing when very recent
+        const R = r + 6 + 14 * n.heat, pulse = n.heat > 0.6 ? 0.15 * Math.sin(time * 3) : 0;
+        const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
+        g.addColorStop(0, HEAT); g.addColorStop(1, "transparent");
+        ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = base;
+      ctx.fillStyle = n.status === "done" ? EDGE : COLORS[n.kind];
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
+      if (n.heat > 0.05) { ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
+      if (n.top_potential || n.potential > 0.7) { // potential: rotating dashed green ring
+        ctx.strokeStyle = POT; ctx.lineWidth = (n.top_potential ? 2.5 : 1.2) / view.k;
+        ctx.setLineDash([5 / view.k, 4 / view.k]); ctx.lineDashOffset = -time * 12 / view.k;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r + (n.top_potential ? 7 : 4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        if (n.top_potential) { ctx.fillStyle = POT; ctx.font = `${12 / view.k}px system-ui`; ctx.fillText("✦", n.x + r + 5, n.y - r - 3); }
+      }
+      if (discussed.has(n.id) || n === selected) { // what the conversation is about right now
+        ctx.strokeStyle = ACCENT; ctx.lineWidth = 3 / view.k;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r + 11 + Math.sin(time * 2.5) * 1.5, 0, 7); ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = getComputedStyle(document.body).color; ctx.textAlign = "center";
+    for (const n of nodes) {
+      const show = n === focus || (near && near.has(n.id)) || discussed.has(n.id) || n.top_potential
+        || n.kind === "goal" || (n.kind === "focus" && view.k > 0.6) || view.k > 1.4 || (n.heat > 0.5 && view.k > 0.9);
+      if (!show) continue;
+      ctx.globalAlpha = dim(n) ? 0.2 : 0.9;
+      ctx.font = `${(n.kind === "goal" ? 13 : 11) / view.k}px system-ui`;
+      const label = n.label.length > 42 ? n.label.slice(0, 40) + "…" : n.label;
+      ctx.fillText(label, n.x, n.y + radius(n) + 14 / view.k);
+    }
+    ctx.textAlign = "start"; ctx.globalAlpha = 1;
+  }
+
+  function fit(only) {
+    const list = only && only.length ? only : nodes; if (!list.length) return;
+    const xs = list.map(n => n.x), ys = list.map(n => n.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const k = Math.min(2, 0.8 * Math.min(W / (x1 - x0 + 80), (H - 120) / (y1 - y0 + 80)));
+    animateTo({k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k});
+  }
+  function animateTo(to) {
+    const from = {...view}, t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / 600), e = p * (2 - p);
+      for (const key of ["x", "y", "k"]) view[key] = from[key] + (to[key] - from[key]) * e;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  const pick = (sx, sy) => {
+    const x = (sx - W / 2 - view.x) / view.k, y = (sy - H / 2 - view.y) / view.k;
+    let best = null, bd = Infinity;
+    for (const n of nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < radius(n) + 6 / view.k && d < bd) { best = n; bd = d; } }
+    return best;
+  };
+  let down = null;
+  cv.onpointerdown = e => {
+    cv.setPointerCapture(e.pointerId); const n = pick(e.offsetX, e.offsetY);
+    down = {x: e.offsetX, y: e.offsetY, vx: view.x, vy: view.y, moved: false};
+    if (n) { drag = n; n.fixed = true; } cv.classList.add("dragging");
+  };
+  cv.onpointermove = e => {
+    if (!down) { const n = pick(e.offsetX, e.offsetY); if (n !== hover) { hover = n; cv.title = n ? n.label : ""; } return; }
+    const dx = e.offsetX - down.x, dy = e.offsetY - down.y; if (Math.hypot(dx, dy) > 3) down.moved = true;
+    if (drag) { drag.x = (e.offsetX - W / 2 - view.x) / view.k; drag.y = (e.offsetY - H / 2 - view.y) / view.k; alpha = Math.max(alpha, 0.3); }
+    else { view.x = down.vx + dx; view.y = down.vy + dy; }
+  };
+  cv.onpointerup = e => {
+    cv.classList.remove("dragging");
+    if (down && !down.moved) { if (drag) drag.fixed = false; selected = pick(e.offsetX, e.offsetY); showCard(); }
+    drag = null; down = null;
+  };
+  cv.onpointerleave = () => { hover = null; };
+  cv.onwheel = e => {
+    e.preventDefault(); const k = Math.max(0.2, Math.min(4, view.k * Math.exp(-e.deltaY * 0.0015)));
+    const mx = e.offsetX - W / 2, my = e.offsetY - H / 2;
+    view.x = mx - (mx - view.x) * k / view.k; view.y = my - (my - view.y) * k / view.k; view.k = k;
+  };
+
+  const KIND = {goal: "Goal", focus: "Focus area", area: "Folder", file: "File or note"};
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+  const path = n => n.id.split(":").slice(1).join(":");
+  function showCard() {
+    if (!selected) { card.style.display = "none"; return; }
+    const n = selected, pct = v => Math.round(v * 100), open = n.kind === "goal" && n.status === "active";
+    card.innerHTML = `
+      <h3>${n.top_potential ? '<span style="color:var(--potential)">✦</span> ' : ""}${esc(n.label)}</h3>
+      <div class="meta">${KIND[n.kind]}${n.status ? " · " + esc(n.status) : ""}${n.kind === "file" || n.kind === "area" ? " · " + esc(path(n)) : ""}</div>
+      <div>Recent change ${n.commits ? `(${n.commits} change${n.commits > 1 ? "s" : ""})` : ""}</div>
+      <div class="bar"><b style="width:${pct(n.heat)}%;background:var(--heat)"></b></div>
+      <div>Potential</div>
+      <div class="bar"><b style="width:${pct(n.potential)}%;background:var(--potential)"></b></div>
+      <div class="meta">${esc(n.why)}</div>
+      <div class="actions">
+        <button data-act="ask">Ask ${esc(COACH_NAME)} about this</button>
+        ${open ? '<button data-act="done">Mark done</button><button data-act="dropped">Drop</button>' : ""}
+        ${n.kind === "focus" ? '<button data-act="goal">Make it a goal</button>' : ""}
+        <button data-act="close">Close</button>
+      </div>
+      ${open ? `<form><input name="note" placeholder="Check in: what moved?" required>
+        <select name="r" title="How is it going? 1 to 5"><option value="">–</option>${[1, 2, 3, 4, 5].map(i => `<option>${i}</option>`).join("")}</select>
+        <button>Save</button></form>` : ""}`;
+    card.style.display = "block";
+  }
+  card.onclick = async e => {
+    const act = e.target.dataset && e.target.dataset.act; if (!act || !selected) return;
+    const n = selected, gid = n.id.split(":")[1];
+    if (act === "close") { selected = null; showCard(); }
+    else if (act === "ask") {
+      const about = n.kind === "goal" ? `my goal "${n.label}"` : n.kind === "focus" ? `the concept "${n.label}"` : `${path(n)} in my work`;
+      send(`Coach me on ${about}. The map says: ${n.why} What should I do next?`);
+    }
+    else if (act === "done" || act === "dropped") { await fetch(`/api/goals/${gid}/status/${act}`, {method: "POST"}); load(); }
+    else if (act === "goal") { await addGoal(n.label, "A focus area of my role"); }
+  };
+  card.onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.target), r = fd.get("r");
+    await fetch(`/api/goals/${selected.id.split(":")[1]}/checkins`, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({note: fd.get("note"), self_rating: r ? Number(r) : null})});
+    load();
+  };
+  async function addGoal(title, why = "") {
+    const g = await (await fetch("/api/goals", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({title, why})})).json();
+    await load(); selected = byId.get("goal:" + g.id) || null; showCard();
+  }
+  $("goalForm").onsubmit = e => { e.preventDefault(); const v = $("goalTitle").value.trim(); if (v) { $("goalTitle").value = ""; addGoal(v); } };
+  $("days").onchange = () => load();
+  $("fit").onclick = () => fit();
+
+  // Ring the nodes the conversation is about and bring them and their neighbours into view.
+  function discuss(text) {
+    const said = terms(text), hit = [];
+    for (const w of terms(COACH_NAME)) said.delete(w); // the coach's own name is not a topic
+    for (const n of nodes) {
+      const overlap = [...n.terms].filter(w => said.has(w)).length;
+      if (overlap && overlap >= Math.min(2, n.terms.size)) hit.push(n);
+    }
+    discussed = new Set(hit.map(n => n.id));
+    if (hit.length) fit(hit.flatMap(n => [n, ...[...nbrs.get(n.id)].map(id => byId.get(id))]));
+  }
+
+  new ResizeObserver(resize).observe(cv); resize();
+  load(false); requestAnimationFrame(tick);
+  setInterval(() => { if (!document.hidden && !down) load(); }, 60000); // pick up new commits
+  return {discuss, load};
+})();
 </script>
 </body>
 </html>

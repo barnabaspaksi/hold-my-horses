@@ -16,3 +16,8 @@ def test_web_flow(settings, coach):
     assert client.get("/api/goals").json()[0]["status"] == "done"
 
     assert "window" in client.post("/api/chat", json={"text": "window functions?"}).text
+
+    graph = client.get("/api/map?days=7").json()
+    kinds = {n["kind"] for n in graph["nodes"]}
+    assert {"goal", "focus"} <= kinds and graph["recent_days"] == 7
+    assert 'id="graph"' in client.get("/").text

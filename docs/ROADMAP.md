@@ -25,6 +25,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
+- [x] E1-07 DeepSeek adapter (OpenAI-compatible, httpx, key from `.env`); default provider — personas: U4 — asked by Barni
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
@@ -47,6 +48,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E4-03 Coach picker (job packs) and avatar from asset pack — personas: U1,U3
 - [ ] E4-04 Progress view: goals over time (simple charts) — personas: U2,U5
 - [ ] E4-05 Settings page: providers and context folders (read from config, editable later) — personas: U4
+- [x] E4-06 Goal map: Obsidian-style network of goals, focus areas, folders and notes beside the chat; recent git changes glow, top-potential areas get a dashed ring; nodes the conversation is about are ringed and zoomed to — personas: U1,U2 — asked by Barni; covers the basics of E4-02 (add goal, check in, done/drop from the map). Reads `git log` directly, not yet through an E3-02 source
+- [ ] E4-07 Goal map potential v2: let the LLM rank potential from goals, check-ins and recent diffs, and explain it in the card — personas: U1,U2,U3
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1

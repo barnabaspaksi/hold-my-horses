@@ -14,10 +14,19 @@ plus AI can extend it.
 
 ```bash
 uv sync
-uv run coach serve            # http://127.0.0.1:8000, offline "echo" coach
+cp .env.example .env          # then put your DEEPSEEK_API_KEY in .env (the default coach model)
+uv run coach serve            # http://127.0.0.1:8000
 ```
 
-Real coaching with Claude:
+The page shows the chat on the left and a **goal map** on the right: your goals,
+the coach's focus areas, and the folders and notes of your context sources.
+Files changed recently glow orange, the areas with the most potential get a
+dashed green ring, and whatever the conversation is about is ringed in blue.
+Point it at a repo with `COACH_CONTEXT_SOURCES=folder:.` (or any path).
+
+Offline, no key: `COACH_LLM_PROVIDER=echo uv run coach serve`.
+
+Coaching with Claude instead:
 
 ```bash
 uv sync --extra anthropic

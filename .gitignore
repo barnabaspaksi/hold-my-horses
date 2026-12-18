@@ -11,4 +11,7 @@ wheels/
 
 # local data
 data/
+# secrets: .env and any variant (.env.txt, .env.local), but keep the example
 .env
+.env.*
+!.env.example

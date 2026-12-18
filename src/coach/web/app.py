@@ -1,4 +1,4 @@
-"""FastAPI app: one chat page plus a small JSON API."""
+"""FastAPI app: one chat page with a goal map, plus a small JSON API."""
 
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from coach.coach import Coach
 from coach.config import Settings, get_settings
 from coach.domain import CheckIn, Goal, GoalStatus
+from coach.goalmap import GoalMap, build_goal_map, folder_roots
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
 
@@ -80,5 +81,11 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/goals/{goal_id}/checkins")
     def add_checkin(goal_id: int, body: CheckInIn) -> CheckIn:
         return coach.store.add_checkin(CheckIn(goal_id=goal_id, **body.model_dump()))
+
+    @app.get("/api/map")
+    def goal_map(days: int = 14) -> GoalMap:
+        goals = coach.store.goals()
+        checkins = {g.id: coach.store.checkins(g.id) for g in goals if g.id is not None}
+        return build_goal_map(coach.persona, goals, checkins, folder_roots(coach.sources), days)
 
     return app

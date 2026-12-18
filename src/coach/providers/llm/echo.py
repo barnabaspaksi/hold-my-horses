@@ -14,7 +14,7 @@ class EchoProvider:
         reply = (
             f"[echo] {persona_line}\n"
             f"You said: {last}\n"
-            "Next step: set COACH_LLM_PROVIDER=anthropic to get real coaching."
+            "Next step: put DEEPSEEK_API_KEY in .env (or pick another LLM provider) to get real coaching."
         )
         for word in reply.split(" "):
             yield word + " "

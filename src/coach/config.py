@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     pack: str = "generalist-dev"
     asset_pack: str = "default"
 
-    llm_provider: str = "echo"
+    # Needs DEEPSEEK_API_KEY in .env; use "echo" to run offline with no key.
+    llm_provider: str = "deepseek"
     stt_provider: str = "browser"
     tts_provider: str = "browser"
     # Comma-separated "kind:arg" entries, e.g. "folder:~/notes,folder:~/code/app"
