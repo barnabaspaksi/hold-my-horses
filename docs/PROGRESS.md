@@ -4,6 +4,15 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Guiding star curriculum
+- Done: E2-09. A star goal gets a rough roadmap. Roadmap goals and steps are
+  composed; leaves are atomic. The path API returns current ideas, the steps
+  ahead, the next unit, and the edges. The next unit balances the star with
+  recent work. The coach prompt keeps the star in the background.
+- Decisions: ADR 0004. Structure in `docs/CURRICULUM.md`.
+- Next: E4-09 animation and zoom in the UI, E3-07 chosen folders, E2-03
+  scheduled check-ins.
+
 ## 2026-12-18 — Memory, study picks, and the reason to return
 - Done: E1-03, E2-07, E2-08. Older turns fold into a local summary and facts.
   The plan names up to three files or notes worth studying. Usage counts
