@@ -276,12 +276,16 @@ header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; b
 }
 .live { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
 .live i {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--acc);
-  box-shadow: 0 0 0 0 var(--acc); animation: beat 2.4s infinite;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--acc); position: relative;
+}
+/* the pulse ring animates transform and opacity only, so it never repaints the blurred header */
+.live i::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--acc);
+  animation: beat 2.4s infinite; will-change: transform, opacity;
 }
 @keyframes beat {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 50%, transparent); }
-  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+  0% { transform: scale(1); opacity: .5; }
+  70%, 100% { transform: scale(3); opacity: 0; }
 }
 
 #log { flex: 1; overflow-y: auto; padding: 18px 16px 10px; scroll-behavior: smooth; }
@@ -1132,7 +1136,7 @@ const Graph = (() => {
     showCard();
     // Only move what is new. A first visit settles off screen, so nodes never fly in.
     alpha = fresh ? Math.min(1, 0.1 + fresh / 40) : 0;
-    if (alpha > 0.01) settle(160);
+    if (alpha > 0.01) settle(400);
     if (!keepView) { fitNow(); autoFit = alpha > 0.02; } // re-fit once if it is still settling
     redraw();
   }
@@ -1140,8 +1144,9 @@ const Graph = (() => {
   // Run the layout without drawing, for at most `budget` ms.
   function settle(budget) {
     const end = performance.now() + budget;
-    while (alpha > 0.02 && performance.now() < end) physics();
-    if (alpha <= 0.02) { alpha = 0; savePositions(); }
+    while (alpha > 0.02 && performance.now() < end) { physics(); alpha *= 0.96; } // cool faster off screen
+    if (alpha <= 0.02) alpha = 0;
+    savePositions(); // even a partial settle is a better start next time
   }
 
   function tick() {
