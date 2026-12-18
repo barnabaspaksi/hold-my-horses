@@ -21,6 +21,9 @@ def test_web_flow(settings, coach):
     assert "order-sync" not in page
     assert 'id="graph"' in page and 'id="plan"' in page
     assert "n.status === \"done\"" in page and "--done" in page
+    assert 'id="zoomIn"' in page and 'id="zoomOut"' in page and 'id="zoomLevel"' in page
+    assert 'aria-label="Map zoom"' in page
+    assert "zoomAt(" in page and "startPinch" in page and "ZOOM_MAX" in page
     assert 'id="coachList"' in page
     assert "YOUR COACHES" in page
     assert "Coach Vik" not in page and "Coach Juno" not in page
