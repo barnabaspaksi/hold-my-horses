@@ -4,6 +4,21 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Graph focus zoom/separation & proposed topics for new guiding stars
+- Goal map (`index.html`): selecting any node now smoothly zooms in and separates
+  the selected node and its direct neighbours to the left side inside a focus halo
+  while shifting and dimming unrelated nodes to the right; deselecting, closing
+  the card, pressing Escape, or clicking Fit eases everything back.
+- Guiding stars (`curriculum.py`, `coach.py`, `goalmap.py`, `web/app.py`, `index.html`,
+  `roadmap.js`): creating a new guiding star (via `★ New star` in the map toolbar
+  or `POST /api/curriculum/star`) now immediately proposes tailored topics, surfaces
+  them in the `#starTopics` strip and Topic Roulette, adds the golden `★` star and
+  teal `✦` topic nodes to `/api/map` (invalidating the map cache), and auto-focuses
+  the new star on the graph.
+- Tests: added coverage in `test_curriculum.py`, `test_goalmap.py`, `test_map_cache.py`,
+  and `test_web.py` (95 passing, `ruff check .` clean).
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
 ## 2026-12-18 — Roadmap Done updates the goal
 - Fixed: pressing Done on a roadmap unit stored that unit as done, but the parent
   step and roadmap goal stayed "Not started", so the track still showed 0/3 steps.

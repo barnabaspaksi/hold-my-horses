@@ -192,12 +192,25 @@ function renderJourney(markId) {
   star.style.setProperty("--i", goals.length);
   track.append(star);
 
+  const proposedBox = (tree.proposed_topics && tree.proposed_topics.length)
+    ? el("section", { className: "glass", style: "margin-bottom:14px;padding:12px 14px;border-radius:16px" },
+        el("h2", { textContent: `Proposed topics (${tree.proposed_topics.length})`, style: "margin:0 0 8px;font-size:13px" }),
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:6px" },
+          ...tree.proposed_topics.map((t) =>
+            el("span", {
+              className: "idea glass",
+              title: t.why || "",
+              style: "padding:5px 10px;border-radius:999px;font-size:12.5px",
+              textContent: `✦ ${t.title}`,
+            }))))
+    : null;
+
   const wrap = el("div", { className: "track-wrap" }, track);
   const journey = el("div", { className: "journey" },
     el("aside", { className: "now" }, el("h2", { textContent: "Now" }),
       path.ideas.length ? ideas : el("p", { className: "mute", textContent: "Nothing recent yet. Your work and notes show up here." })),
     el("section", {}, el("h2", { className: "section-title", textContent: "Your roadmap" }), wrap));
-  stage.replaceChildren(...[nextCard(), journey].filter(Boolean));
+  stage.replaceChildren(...[nextCard(), proposedBox, journey].filter(Boolean));
 
   requestAnimationFrame(() => drawRail(wrap, goals.indexOf(current)));
   if (markId) track.querySelector(`[data-node="${markId}"]`)?.scrollIntoView({ block: "nearest" });

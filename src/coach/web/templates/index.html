@@ -32,6 +32,8 @@
   --user: color-mix(in srgb, #0E79B2 30%, transparent);
   --goal: #5bb4e5;
   --focus: #9a6fd6;
+  --star: #f6c945;
+  --topic: #38d9a9;
   --area: #8a8f98;
   --file: #b4b8bf;
   --heat: #f08a24;
@@ -454,21 +456,89 @@ footer {
   font-size: .85rem;
   box-shadow: var(--shadow);
 }
-#toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-#toolbar form { flex: 1; min-width: 16rem; display: flex; gap: .4rem; }
-#toolbar input, #toolbar select, #toolbar button, #card input, #card select, #card button {
+#toolbar { top: .75rem; left: .75rem; right: .75rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; z-index: 4; }
+#toolbar form { flex: 1; min-width: 14rem; display: flex; gap: .4rem; }
+#toolbar input, #toolbar select, #toolbar button, #starPanel input, #starPanel button, #card input, #card select, #card button {
   font: inherit; color: inherit; background: var(--glass-strong); border: 1px solid var(--line);
   border-radius: 999px; padding: .35rem .7rem;
 }
 #toolbar input { flex: 1; }
-#legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; }
+.star-btn {
+  border-color: color-mix(in srgb, var(--star) 55%, var(--line)) !important;
+  background: color-mix(in srgb, var(--star) 16%, var(--glass-strong)) !important;
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.star-btn:hover, .star-btn[aria-expanded="true"] {
+  border-color: var(--star) !important;
+  background: color-mix(in srgb, var(--star) 26%, var(--glass-strong)) !important;
+}
+#starPanel {
+  top: 4.35rem; left: .75rem; width: min(29rem, calc(100% - 1.5rem));
+  display: none; z-index: 5;
+  border-color: color-mix(in srgb, var(--star) 45%, var(--line));
+}
+#starPanel.open { display: block; }
+#starPanel h4 { margin: 0 0 .35rem; font-size: .92rem; display: flex; align-items: center; gap: .4rem; }
+#starPanel h4 span { color: var(--star); }
+#starPanel .star-sub { margin: 0 0 .55rem; font-size: .78rem; color: var(--mute); }
+#starPanel form { display: grid; gap: .45rem; }
+#starPanel .star-row { display: flex; gap: .4rem; }
+#starPanel .star-row input { flex: 1; min-width: 0; }
+#starPanel .star-submit {
+  background: var(--star); color: #12141c; border-color: transparent; font-weight: 700; white-space: nowrap;
+}
+.star-presets { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.star-presets button { font-size: .75rem; padding: .22rem .6rem; color: var(--mute); }
+.star-presets button:hover { color: var(--ink); border-color: color-mix(in srgb, var(--star) 55%, var(--line)); }
+#starTopics {
+  display: none;
+  margin: 0 14px 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--star) 8%, var(--glass-strong));
+  border: 1px solid color-mix(in srgb, var(--star) 35%, var(--line));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#starTopics.show { display: block; }
+#starTopics .st-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .3px; margin-bottom: 7px;
+}
+#starTopics .st-head .st-badge { color: var(--star); }
+#starTopics .st-head .st-count { color: var(--mute); font-weight: 600; font-size: 11.5px; }
+#starTopics .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#starTopics .st-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px; font-size: 12.5px;
+  background: var(--glass-strong);
+  border: 1px solid color-mix(in srgb, var(--topic) 45%, var(--line));
+  color: var(--ink);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+#starTopics .st-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--topic);
+  background: color-mix(in srgb, var(--topic) 16%, var(--glass-strong));
+}
+#starTopics .st-chip i { font-style: normal; color: var(--topic); }
+#legend { left: .75rem; bottom: .75rem; display: grid; grid-template-columns: auto auto; gap: .15rem .9rem; z-index: 3; }
 #legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
-#card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; }
+#card { right: .75rem; bottom: .75rem; width: min(22rem, calc(100% - 1.5rem)); display: none; z-index: 4; }
 #card h3 { margin: 0 0 .25rem; font-size: 1rem; }
 #card .meta { opacity: .75; }
 #card .bar { height: .35rem; border-radius: .2rem; background: var(--line); margin: .15rem 0 .4rem; overflow: hidden; }
 #card .bar b { display: block; height: 100%; }
 #card .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+#card .card-topics { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+#card .card-topic-btn {
+  font-size: .78rem; padding: .24rem .62rem; border-radius: 999px;
+  border-color: color-mix(in srgb, var(--topic) 50%, var(--line));
+  background: color-mix(in srgb, var(--topic) 12%, var(--glass-strong));
+}
+#card .card-topic-btn:hover { border-color: var(--topic); }
 #card form { margin-top: .4rem; display: flex; gap: .35rem; }
 #card form input { flex: 1; min-width: 0; }
 #empty { inset: 40% 15% auto; text-align: center; display: none; }
@@ -561,6 +631,7 @@ footer {
 </aside>
 <div id="plan">Reading the local work…</div>
 <div id="coaching" aria-live="polite"></div>
+<div id="starTopics" aria-live="polite"></div>
 <div id="log"></div>
 <footer>
   {% if browser_voice %}
@@ -580,10 +651,30 @@ footer {
   <canvas id="graph"></canvas>
   <div id="toolbar" class="panel">
     <form id="goalForm"><input id="goalTitle" autocomplete="off" placeholder="New goal, e.g. Learn how our CI works"><button>Add goal</button></form>
+    <button type="button" id="starBtn" class="star-btn" aria-expanded="false" aria-controls="starPanel">★ New star</button>
     <label>Recent: <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
     <button type="button" id="fit" title="Fit the whole map">Fit</button>
   </div>
+  <div id="starPanel" class="panel" role="dialog" aria-label="Create a new guiding star">
+    <h4><span>★</span> Create a new guiding star</h4>
+    <p class="star-sub">Sets your long-term star and proposes new topics on the map and in chat.</p>
+    <form id="starForm">
+      <div class="star-row">
+        <input id="starTitle" autocomplete="off" placeholder="e.g. Launch a profitable SaaS or Staff Engineer at Google" required>
+        <button type="submit" class="star-submit">Create star</button>
+      </div>
+      <input id="starWhy" autocomplete="off" placeholder="Why does this star matter? (optional)">
+    </form>
+    <div class="star-presets" aria-label="Quick star ideas">
+      <button type="button" data-star="Launch a profitable SaaS" data-why="Build an independent software product">★ SaaS Founder</button>
+      <button type="button" data-star="Staff Engineer at Google" data-why="Level up systems and leadership">★ Staff Role</button>
+      <button type="button" data-star="AI Agents Mastery" data-why="Ship reliable LLM agent workflows">★ AI Agents</button>
+      <button type="button" data-star="Financial independence (FIRE)" data-why="Build long-term runway">★ FIRE</button>
+    </div>
+  </div>
   <div id="legend" class="panel">
+    <span><i style="background:var(--star)"></i>Guiding star</span>
+    <span><i style="background:var(--topic)"></i>Proposed topic</span>
     <span><i style="background:var(--goal)"></i>Goal</span>
     <span><i style="background:var(--focus)"></i>Focus area</span>
     <span><i style="background:var(--area)"></i>Folder</span>
@@ -591,7 +682,7 @@ footer {
     <span><i style="background:none;box-shadow:0 0 0 3px var(--heat)"></i>Changed recently</span>
     <span><i style="background:none;outline:2px dashed var(--potential);outline-offset:1px"></i>Most potential</span>
   </div>
-  <div id="empty" class="panel">Add a goal, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
+  <div id="empty" class="panel">Add a goal, create a guiding star, or set <code>COACH_CONTEXT_SOURCES=folder:path/to/repo</code> to map your work.</div>
   <div id="card" class="panel"></div>
 </section>
 <div class="toast" id="toast" role="status"></div>
@@ -1036,8 +1127,16 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    const wasMenuOpen = railMenu.classList.contains("open");
     closeMenu();
-    menuToggle.focus();
+    if (wasMenuOpen) menuToggle.focus();
+    const sp = $("starPanel");
+    if (sp && sp.classList.contains("open")) {
+      sp.classList.remove("open");
+      $("starBtn")?.setAttribute("aria-expanded", "false");
+    } else if (window.Graph && Graph.hasSelection()) {
+      Graph.clearFocus();
+    }
   }
 });
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
@@ -1066,20 +1165,90 @@ if (mic && SR) {
 }
 syncComposer();
 
+// ---------- guiding star proposed topics strip ----------
+let toastTimer = null;
+function notify(msg) {
+  const el = $("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function showStarTopics(star, topics) {
+  const box = $("starTopics");
+  if (!box) return;
+  if (!star || !topics || !topics.length) {
+    box.classList.remove("show");
+    box.replaceChildren();
+    return;
+  }
+  const head = document.createElement("div");
+  head.className = "st-head";
+  const left = document.createElement("span");
+  left.innerHTML = `<span class="st-badge">★</span> ${String(star.title).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}`;
+  const count = document.createElement("span");
+  count.className = "st-count";
+  count.textContent = `${topics.length} proposed topics`;
+  head.append(left, count);
+
+  const chips = document.createElement("div");
+  chips.className = "st-chips";
+  topics.forEach((topic, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "st-chip";
+    btn.title = topic.why || `Proposed topic for ${star.title}`;
+    const starIcon = document.createElement("i");
+    starIcon.textContent = "✦";
+    btn.append(starIcon, document.createTextNode(topic.title));
+    btn.onclick = () => {
+      if (window.Graph) Graph.focusById(`topic:${star.id}:${idx}`);
+      teach({ title: topic.title, icon: "★", reason: topic.why || "" });
+    };
+    chips.append(btn);
+  });
+  box.replaceChildren(head, chips);
+  box.classList.add("show");
+}
+
+async function loadCurrentStar() {
+  try {
+    const res = await fetch("/api/curriculum");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.star && data.proposed_topics && data.proposed_topics.length) {
+      showStarTopics(data.star, data.proposed_topics);
+    }
+  } catch (e) {}
+}
+loadCurrentStar();
+
 // ---------- goal map: a small force-directed graph on a canvas, no libraries ----------
 // Data comes from /api/map (coach/goalmap.py). Orange glow = changed recently,
 // dashed green ring = most potential, blue ring = what the conversation is about.
 const Graph = (() => {
   const cv = $("graph"), ctx = cv.getContext("2d"), card = $("card");
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const palette = () => ({
-    COLORS: {goal: css("--goal"), focus: css("--focus"), area: css("--area"), file: css("--file")},
-    HEAT: css("--heat"), POT: css("--potential"), ACCENT: css("--accent"), EDGE: css("--area")
+    COLORS: {
+      star: css("--star"),
+      topic: css("--topic"),
+      goal: css("--goal"),
+      focus: css("--focus"),
+      area: css("--area"),
+      file: css("--file")
+    },
+    HEAT: css("--heat"), POT: css("--potential"), ACCENT: css("--accent"),
+    STAR: css("--star"), TOPIC: css("--topic"), EDGE: css("--area")
   });
-  const SIZE = {goal: 11, focus: 9, area: 6, file: 4};
+  const SIZE = {star: 15, topic: 8.5, goal: 11, focus: 9, area: 6, file: 4};
   let nodes = [], edges = [], byId = new Map(), nbrs = new Map();
   let view = {x: 0, y: 0, k: 1}, hover = null, selected = null, drag = null, alpha = 1, discussed = new Set();
   let W = 0, H = 0, dpr = 1, autoFit = false;
+  let viewAnim = null, offsetAnim = null;
   // Draw only when something changed (movement, hover, zoom, new data) instead of 60 times a second.
   let dirty = true;
   const redraw = () => { dirty = true; };
@@ -1101,6 +1270,9 @@ const Graph = (() => {
   const terms = s => new Set((s.match(/[A-Za-z][a-z]+|[A-Z]+(?![a-z])/g) || [])
     .filter(w => w.length >= 4 && !STOP.has(w.toLowerCase())).map(w => stem(w.toLowerCase())));
 
+  const rx = n => n.x + (n.ox || 0);
+  const ry = n => n.y + (n.oy || 0);
+
   function resize() {
     const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
     W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
@@ -1114,8 +1286,15 @@ const Graph = (() => {
     nodes = data.nodes.map(n => {
       const o = old.get(n.id), saved = savedPos[n.id];
       const known = o ? [o.x, o.y] : Array.isArray(saved) ? saved : null;
-      const node = Object.assign(n, {x: known ? known[0] : 0, y: known ? known[1] : 0, vx: 0, vy: 0,
-        fixed: o ? o.fixed : false, terms: terms(n.label)});
+      const node = Object.assign(n, {
+        x: known ? known[0] : 0,
+        y: known ? known[1] : 0,
+        ox: o ? (o.ox || 0) : 0,
+        oy: o ? (o.oy || 0) : 0,
+        vx: 0, vy: 0,
+        fixed: o ? o.fixed : false,
+        terms: terms(n.label)
+      });
       if (!known) unplaced.push(node);
       return node;
     });
@@ -1125,14 +1304,15 @@ const Graph = (() => {
     // New nodes start next to a neighbour that already has a place (a file next to its folder),
     // otherwise on a fixed ring by kind. Same id -> same start, so nothing jumps around randomly.
     const placed = new Set(nodes.filter(n => !unplaced.includes(n)).map(n => n.id));
-    const ringOf = {goal: 40, focus: 120, area: 200, file: 260};
+    const ringOf = {star: 35, topic: 95, goal: 55, focus: 130, area: 205, file: 265};
     for (let pass = 0; pass < 3 && unplaced.length; pass++) {
       unplaced = unplaced.filter(n => {
         const e = edges.find(e => (e.s === n && placed.has(e.t.id)) || (e.t === n && placed.has(e.s.id)));
         const a = hash(n.id) * 2 * Math.PI;
         if (e) {
           const m = e.s === n ? e.t : e.s;
-          n.x = m.x + Math.cos(a) * 30; n.y = m.y + Math.sin(a) * 30;
+          const dist = e.kind === "proposes" ? 72 : 34;
+          n.x = m.x + Math.cos(a) * dist; n.y = m.y + Math.sin(a) * dist;
         } else if (pass === 2) {
           const r = ringOf[n.kind] || 220;
           n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
@@ -1164,99 +1344,310 @@ const Graph = (() => {
     savePositions(); // even a partial settle is a better start next time
   }
 
+  function stepAnimations(now) {
+    let active = false;
+    if (viewAnim) {
+      const p = reduceMotion ? 1 : Math.min(1, (now - viewAnim.t0) / viewAnim.dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      for (const key of ["x", "y", "k"]) {
+        view[key] = viewAnim.from[key] + (viewAnim.to[key] - viewAnim.from[key]) * e;
+      }
+      if (p >= 1) viewAnim = null;
+      active = true;
+    }
+    if (offsetAnim) {
+      const p = reduceMotion ? 1 : Math.min(1, (now - offsetAnim.t0) / offsetAnim.dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      for (const item of offsetAnim.items) {
+        item.n.ox = item.fromX + (item.toX - item.fromX) * e;
+        item.n.oy = item.fromY + (item.toY - item.fromY) * e;
+      }
+      if (p >= 1) offsetAnim = null;
+      active = true;
+    }
+    return active;
+  }
+
   function tick() {
+    const now = performance.now();
+    const anim = stepAnimations(now);
     if (alpha > 0.01) {
       physics();
       if (alpha <= 0.01) { alpha = 0; savePositions(); }
       if (autoFit && alpha < 0.08) { autoFit = false; fit(); }
     }
-    if (alpha > 0.01 || dirty) { dirty = false; draw(performance.now() / 1000); }
+    if (alpha > 0.01 || anim || dirty) { dirty = false; draw(now / 1000); }
     requestAnimationFrame(tick);
   }
 
   function physics() {
-    {
-      const rep = 900, spring = 0.04, len = {contains: 45, relates: 110, links: 70};
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy || 0.01;
-          if (d2 > 160000) continue;
-          const fr = rep / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
-          a.vx += dx * fr; a.vy += dy * fr; b.vx -= dx * fr; b.vy -= dy * fr;
-        }
-        a.vx -= a.x * 0.004; a.vy -= a.y * 0.004; // gentle pull to the centre
+    const rep = 920, spring = 0.04, len = {proposes: 76, contains: 45, relates: 112, links: 70};
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy || 0.01;
+        if (d2 > 160000) continue;
+        const fr = rep / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
+        a.vx += dx * fr; a.vy += dy * fr; b.vx -= dx * fr; b.vy -= dy * fr;
       }
-      for (const e of edges) {
-        const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y, d = Math.hypot(dx, dy) || 1;
-        const k = (d - (len[e.kind] || 80)) * spring / d;
-        e.s.vx += dx * k; e.s.vy += dy * k; e.t.vx -= dx * k; e.t.vy -= dy * k;
-      }
-      for (const n of nodes) {
-        if (n.fixed) { n.vx = n.vy = 0; continue; }
-        n.x += Math.max(-20, Math.min(20, n.vx * alpha)); n.y += Math.max(-20, Math.min(20, n.vy * alpha));
-        n.vx *= 0.6; n.vy *= 0.6;
-      }
-      alpha *= 0.985;
+      a.vx -= a.x * 0.004; a.vy -= a.y * 0.004; // gentle pull to the centre
     }
+    for (const e of edges) {
+      const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y, d = Math.hypot(dx, dy) || 1;
+      const k = (d - (len[e.kind] || 80)) * spring / d;
+      e.s.vx += dx * k; e.s.vy += dy * k; e.t.vx -= dx * k; e.t.vy -= dy * k;
+    }
+    for (const n of nodes) {
+      if (n.fixed) { n.vx = n.vy = 0; continue; }
+      n.x += Math.max(-20, Math.min(20, n.vx * alpha)); n.y += Math.max(-20, Math.min(20, n.vy * alpha));
+      n.vx *= 0.6; n.vy *= 0.6;
+    }
+    alpha *= 0.985;
   }
 
-  const radius = n => SIZE[n.kind] + (n.kind === "area" ? Math.min(6, Math.sqrt(nbrs.get(n.id).size)) : 0);
+  const radius = n => (SIZE[n.kind] || 6) + (n.kind === "area" ? Math.min(6, Math.sqrt(nbrs.get(n.id).size)) : 0);
+
+  function drawStarShape(x, y, outerR, innerR) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + i * Math.PI / 5;
+      const rr = i % 2 === 0 ? outerR : innerR;
+      const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
 
   function draw(time) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const {COLORS, HEAT, POT, ACCENT, EDGE} = palette();
-    const focus = hover || selected, near = focus ? nbrs.get(focus.id) : null;
+    const {COLORS, HEAT, POT, ACCENT, STAR, TOPIC, EDGE} = palette();
+    const focus = selected || hover, near = focus ? nbrs.get(focus.id) : null;
     const dim = n => focus && n !== focus && !near.has(n.id);
     ctx.translate(W / 2 + view.x, H / 2 + view.y); ctx.scale(view.k, view.k);
 
+    // Subtle glass isolation aura behind the separated selected node + its neighbours.
+    if (selected) {
+      const sx = rx(selected), sy = ry(selected);
+      const nearNodes = [...(nbrs.get(selected.id) || [])].map(id => byId.get(id)).filter(Boolean);
+      let auraR = radius(selected) + 42;
+      for (const m of nearNodes) {
+        auraR = Math.max(auraR, Math.hypot(rx(m) - sx, ry(m) - sy) + radius(m) + 34);
+      }
+      const auraColor = selected.kind === "star" ? STAR : selected.kind === "topic" ? TOPIC : ACCENT;
+      const grad = ctx.createRadialGradient(sx, sy, radius(selected) * 0.6, sx, sy, auraR);
+      grad.addColorStop(0, auraColor);
+      grad.addColorStop(1, "transparent");
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(sx, sy, auraR, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.32;
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = 1.4 / view.k;
+      ctx.setLineDash([6 / view.k, 5 / view.k]);
+      ctx.beginPath(); ctx.arc(sx, sy, auraR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     for (const e of edges) {
-      const faded = focus && e.s !== focus && e.t !== focus;
+      const sx = rx(e.s), sy = ry(e.s), tx = rx(e.t), ty = ry(e.t);
+      const isFocusEdge = focus && (e.s === focus || e.t === focus);
+      const faded = focus && !isFocusEdge;
       const hot = Math.min(e.s.heat, e.t.heat);
-      ctx.strokeStyle = hot > 0.2 ? HEAT : EDGE;
-      ctx.globalAlpha = faded ? 0.06 : hot > 0.2 ? 0.25 + hot * 0.5 : e.kind === "relates" ? 0.35 : 0.22;
-      ctx.lineWidth = (hot > 0.2 ? 1.6 : 1) / view.k;
-      ctx.setLineDash(e.kind === "relates" ? [4 / view.k, 4 / view.k] : []);
-      ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
+      if (e.kind === "proposes") {
+        ctx.strokeStyle = STAR;
+        ctx.globalAlpha = faded ? 0.08 : isFocusEdge ? 0.85 : 0.55;
+        ctx.lineWidth = (isFocusEdge ? 2.2 : 1.5) / view.k;
+        ctx.setLineDash([5 / view.k, 4 / view.k]);
+      } else {
+        ctx.strokeStyle = isFocusEdge ? ACCENT : hot > 0.2 ? HEAT : EDGE;
+        ctx.globalAlpha = faded ? 0.05 : isFocusEdge ? 0.72 : hot > 0.2 ? 0.25 + hot * 0.5 : e.kind === "relates" ? 0.35 : 0.22;
+        ctx.lineWidth = (isFocusEdge ? 1.9 : hot > 0.2 ? 1.6 : 1) / view.k;
+        ctx.setLineDash(e.kind === "relates" ? [4 / view.k, 4 / view.k] : []);
+      }
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
     }
     ctx.setLineDash([]);
 
     for (const n of nodes) {
-      const r = radius(n), base = dim(n) ? 0.15 : 1;
-      if (n.heat > 0.05) { // changed recently: warm glow, pulsing when very recent
-        const R = r + 6 + 14 * n.heat, pulse = n.heat > 0.6 ? 0.15 * Math.sin(time * 3) : 0;
-        const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, R);
-        g.addColorStop(0, HEAT); g.addColorStop(1, "transparent");
-        ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, 7); ctx.fill();
+      const nx = rx(n), ny = ry(n);
+      const r = radius(n), base = dim(n) ? 0.14 : 1;
+      if (n.kind === "star") {
+        const R = r + 20;
+        const g = ctx.createRadialGradient(nx, ny, r * 0.4, nx, ny, R);
+        g.addColorStop(0, STAR); g.addColorStop(1, "transparent");
+        ctx.globalAlpha = base * 0.65;
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, R, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = base;
+        ctx.fillStyle = STAR;
+        drawStarShape(nx, ny, r + 2, (r + 2) * 0.46);
+        ctx.fill();
+        ctx.strokeStyle = "#fff6cc"; ctx.lineWidth = 1.4 / view.k; ctx.stroke();
+      } else {
+        if (n.kind === "topic") {
+          const R = r + 11;
+          const g = ctx.createRadialGradient(nx, ny, r * 0.6, nx, ny, R);
+          g.addColorStop(0, TOPIC); g.addColorStop(1, "transparent");
+          ctx.globalAlpha = base * 0.45;
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, R, 0, Math.PI * 2); ctx.fill();
+        } else if (n.heat > 0.05) { // changed recently: warm glow, pulsing when very recent
+          const R = r + 6 + 14 * n.heat, pulse = n.heat > 0.6 ? 0.15 * Math.sin(time * 3) : 0;
+          const g = ctx.createRadialGradient(nx, ny, r, nx, ny, R);
+          g.addColorStop(0, HEAT); g.addColorStop(1, "transparent");
+          ctx.globalAlpha = base * (0.35 + 0.5 * n.heat + pulse);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, R, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = base;
+        ctx.fillStyle = n.status === "done" ? EDGE : COLORS[n.kind];
+        ctx.beginPath(); ctx.arc(nx, ny, r, 0, 7); ctx.fill();
+        if (n.kind === "topic") {
+          ctx.strokeStyle = "#d9fff3"; ctx.lineWidth = 1.5 / view.k; ctx.stroke();
+        } else if (n.heat > 0.05) {
+          ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke();
+        }
       }
-      ctx.globalAlpha = base;
-      ctx.fillStyle = n.status === "done" ? EDGE : COLORS[n.kind];
-      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
-      if (n.heat > 0.05) { ctx.strokeStyle = HEAT; ctx.lineWidth = 2 / view.k; ctx.stroke(); }
-      if (n.top_potential || n.potential > 0.7) { // potential: rotating dashed green ring
+      if (n.top_potential || (n.kind !== "star" && n.kind !== "topic" && n.potential > 0.7)) {
         ctx.strokeStyle = POT; ctx.lineWidth = (n.top_potential ? 2.5 : 1.2) / view.k;
         ctx.setLineDash([5 / view.k, 4 / view.k]); ctx.lineDashOffset = -time * 12 / view.k;
-        ctx.beginPath(); ctx.arc(n.x, n.y, r + (n.top_potential ? 7 : 4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
-        if (n.top_potential) { ctx.fillStyle = POT; ctx.font = `${12 / view.k}px system-ui`; ctx.fillText("✦", n.x + r + 5, n.y - r - 3); }
+        ctx.beginPath(); ctx.arc(nx, ny, r + (n.top_potential ? 7 : 4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        if (n.top_potential) { ctx.fillStyle = POT; ctx.font = `${12 / view.k}px system-ui`; ctx.fillText("✦", nx + r + 5, ny - r - 3); }
       }
-      if (discussed.has(n.id) || n === selected) { // what the conversation is about right now
-        ctx.strokeStyle = ACCENT; ctx.lineWidth = 3 / view.k;
-        ctx.beginPath(); ctx.arc(n.x, n.y, r + 11 + Math.sin(time * 2.5) * 1.5, 0, 7); ctx.stroke();
+      if (discussed.has(n.id) || n === selected) {
+        ctx.strokeStyle = n.kind === "star" ? STAR : n.kind === "topic" ? TOPIC : ACCENT;
+        ctx.lineWidth = 3 / view.k;
+        ctx.beginPath(); ctx.arc(nx, ny, r + 11 + Math.sin(time * 2.5) * 1.5, 0, 7); ctx.stroke();
       }
     }
 
-    ctx.fillStyle = getComputedStyle(document.body).color; ctx.textAlign = "center";
-    for (const n of nodes) {
+    ctx.fillStyle = getComputedStyle(document.body).color;
+    const placedBoxes = [];
+    // Sort so the selected node and its direct neighbours claim label positions first.
+    const labelNodes = [...nodes].sort((a, b) => {
+      const rank = m => (m === selected ? 0 : m.kind === "star" ? 1 : m.kind === "topic" ? 2 : near && near.has(m.id) ? 3 : 4);
+      return rank(a) - rank(b);
+    });
+    for (const n of labelNodes) {
       const show = n === focus || (near && near.has(n.id)) || discussed.has(n.id) || n.top_potential
-        || n.kind === "goal" || (n.kind === "focus" && view.k > 0.6) || view.k > 1.4 || (n.heat > 0.5 && view.k > 0.9);
+        || n.kind === "star" || n.kind === "topic" || n.kind === "goal"
+        || (n.kind === "focus" && view.k > 0.6) || view.k > 1.4 || (n.heat > 0.5 && view.k > 0.9);
       if (!show) continue;
-      ctx.globalAlpha = dim(n) ? 0.2 : 0.9;
-      ctx.font = `${(n.kind === "goal" ? 13 : 11) / view.k}px system-ui`;
-      const label = n.label.length > 42 ? n.label.slice(0, 40) + "…" : n.label;
-      ctx.fillText(label, n.x, n.y + radius(n) + 14 / view.k);
+      const isDim = dim(n);
+      // Skip dimmed background labels while a node is focused so they never clutter the focused view.
+      if (selected && isDim && n !== focus) continue;
+      ctx.globalAlpha = isDim ? 0.16 : 0.96;
+      const weight = (n === selected || n.kind === "star") ? "700 " : "";
+      const fs = (n.kind === "star" ? 13 : n.kind === "goal" || n.kind === "topic" ? 11.5 : 10.5) / view.k;
+      ctx.font = `${weight}${fs}px system-ui`;
+      const prefix = n.kind === "star" ? "★ " : n.kind === "topic" ? "✦ " : "";
+      const raw = prefix + n.label;
+      const label = raw.length > 36 ? raw.slice(0, 34) + "…" : raw;
+      const nx = rx(n), ny = ry(n), nr = radius(n);
+      const tw = ctx.measureText(label).width;
+      const th = fs * 1.25;
+      let lx = nx, ly = ny + nr + 14 / view.k;
+      if (selected && n !== selected && near && near.has(n.id)) {
+        const dy = ny - ry(selected);
+        if (dy < -28) ly = ny - nr - 6 / view.k;
+      }
+      // Simple vertical nudge so focused labels never overlap one another.
+      let box = {x0: lx - tw / 2 - 3 / view.k, x1: lx + tw / 2 + 3 / view.k, y0: ly - th, y1: ly + 2 / view.k};
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const hit = placedBoxes.find(b => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
+        if (!hit) break;
+        const dir = (selected && ny < ry(selected)) ? -1 : 1;
+        ly += dir * (th + 2 / view.k);
+        box = {x0: lx - tw / 2 - 3 / view.k, x1: lx + tw / 2 + 3 / view.k, y0: ly - th, y1: ly + 2 / view.k};
+      }
+      placedBoxes.push(box);
+      ctx.textAlign = "center";
+      ctx.fillText(label, lx, ly);
     }
     ctx.textAlign = "start"; ctx.globalAlpha = 1;
+  }
+
+  function animateOffsets(targets, dur = 540) {
+    offsetAnim = {
+      t0: performance.now(),
+      dur,
+      items: nodes.map(n => {
+        const tgt = targets.get(n.id) || [0, 0];
+        return {n, fromX: n.ox || 0, fromY: n.oy || 0, toX: tgt[0], toY: tgt[1]};
+      })
+    };
+    redraw();
+  }
+
+  function animateTo(to, dur = 540) {
+    viewAnim = {t0: performance.now(), dur, from: {...view}, to};
+    redraw();
+  }
+
+  // Separate the selected node + its direct neighbours off to the left side and zoom in to frame them.
+  function focusNode(n) {
+    if (!n) { clearFocus(); return; }
+    selected = n;
+    showCard();
+    const xs = nodes.map(m => m.x), ys = nodes.map(m => m.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const spanX = Math.max(200, maxX - minX);
+    const sepDist = Math.max(175, Math.min(340, spanX * 0.58));
+
+    // Anchor the selected node cleanly to the left side, separated from the main graph body.
+    const anchorX = minX - sepDist * 0.62;
+    const anchorY = cy;
+    const nearIds = nbrs.get(n.id) || new Set();
+    const nearList = [...nearIds].map(id => byId.get(id)).filter(Boolean);
+    const count = nearList.length;
+    const ringRx = Math.max(108, Math.min(165, 78 + count * 12));
+    const ringRy = Math.max(104, Math.min(168, 76 + count * 11));
+
+    const targets = new Map();
+    targets.set(n.id, [anchorX - n.x, anchorY - n.y]);
+
+    const clusterPts = [[anchorX, anchorY]];
+    nearList.forEach((m, i) => {
+      const ang = count === 1 ? -Math.PI * 0.25 : -Math.PI / 2 + (i / count) * Math.PI * 2;
+      const tx = anchorX + Math.cos(ang) * ringRx;
+      const ty = anchorY + Math.sin(ang) * ringRy;
+      targets.set(m.id, [tx - m.x, ty - m.y]);
+      clusterPts.push([tx, ty]);
+    });
+
+    // Shift unrelated nodes gently to the opposite (right) side to widen the separation channel.
+    const pushRight = Math.max(150, spanX * 0.36);
+    for (const m of nodes) {
+      if (m === n || nearIds.has(m.id)) continue;
+      targets.set(m.id, [pushRight, 0]);
+    }
+    animateOffsets(targets, 560);
+
+    // Zoom camera smoothly onto the separated cluster on the left side, keeping left edge and #card clear.
+    const cxs = clusterPts.map(p => p[0]), cys = clusterPts.map(p => p[1]);
+    const bx0 = Math.min(...cxs), bx1 = Math.max(...cxs), by0 = Math.min(...cys), by1 = Math.max(...cys);
+    const leftPad = 18;
+    const cardReserve = W > 700 ? 378 : 24;
+    const topPad = 86;
+    const bottomPad = 132;
+    const usableW = Math.max(220, W - cardReserve - leftPad);
+    const usableH = Math.max(220, H - topPad - bottomPad);
+    const worldW = (bx1 - bx0) + 210;
+    const worldH = (by1 - by0) + 110;
+    const fitK = Math.min(usableW / worldW, usableH / worldH);
+    const k = Math.max(0.75, Math.min(1.85, fitK * 0.94));
+    const screenX = W > 700 ? leftPad + usableW * 0.5 : W * 0.5;
+    const screenY = topPad + usableH * 0.48;
+    const ccx = (bx0 + bx1) / 2, ccy = (by0 + by1) / 2;
+    animateTo({k, x: screenX - W / 2 - ccx * k, y: screenY - H / 2 - ccy * k}, 560);
+  }
+
+  function clearFocus(shouldFit = true) {
+    selected = null;
+    showCard();
+    const zeros = new Map(nodes.map(n => [n.id, [0, 0]]));
+    animateOffsets(zeros, 480);
+    if (shouldFit) fit();
   }
 
   function fit(only) {
@@ -1274,21 +1665,14 @@ const Graph = (() => {
     view = {k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k};
     redraw();
   }
-  function animateTo(to) {
-    const from = {...view}, t0 = performance.now();
-    const step = now => {
-      const p = Math.min(1, (now - t0) / 600), e = p * (2 - p);
-      for (const key of ["x", "y", "k"]) view[key] = from[key] + (to[key] - from[key]) * e;
-      redraw();
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
 
   const pick = (sx, sy) => {
     const x = (sx - W / 2 - view.x) / view.k, y = (sy - H / 2 - view.y) / view.k;
     let best = null, bd = Infinity;
-    for (const n of nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < radius(n) + 6 / view.k && d < bd) { best = n; bd = d; } }
+    for (const n of nodes) {
+      const d = Math.hypot(rx(n) - x, ry(n) - y);
+      if (d < radius(n) + 7 / view.k && d < bd) { best = n; bd = d; }
+    }
     return best;
   };
   let down = null;
@@ -1300,40 +1684,72 @@ const Graph = (() => {
   cv.onpointermove = e => {
     if (!down) { const n = pick(e.offsetX, e.offsetY); if (n !== hover) { hover = n; cv.title = n ? n.label : ""; } return; }
     const dx = e.offsetX - down.x, dy = e.offsetY - down.y; if (Math.hypot(dx, dy) > 3) down.moved = true;
-    if (drag) { drag.x = (e.offsetX - W / 2 - view.x) / view.k; drag.y = (e.offsetY - H / 2 - view.y) / view.k; alpha = Math.max(alpha, 0.3); }
-    else { view.x = down.vx + dx; view.y = down.vy + dy; }
+    if (drag) {
+      drag.x = (e.offsetX - W / 2 - view.x) / view.k - (drag.ox || 0);
+      drag.y = (e.offsetY - H / 2 - view.y) / view.k - (drag.oy || 0);
+      alpha = Math.max(alpha, 0.3);
+    } else {
+      viewAnim = null;
+      view.x = down.vx + dx; view.y = down.vy + dy;
+    }
   };
   cv.onpointerup = e => {
     cv.classList.remove("dragging");
-    if (down && !down.moved) { if (drag) drag.fixed = false; selected = pick(e.offsetX, e.offsetY); showCard(); }
+    if (down && !down.moved) {
+      if (drag) drag.fixed = false;
+      const hit = pick(e.offsetX, e.offsetY);
+      if (hit) {
+        if (hit === selected) clearFocus(true);
+        else focusNode(hit);
+      } else if (selected) {
+        clearFocus(true);
+      }
+    }
     if (drag) savePositions();
     drag = null; down = null;
   };
   cv.onpointerleave = () => { hover = null; redraw(); };
   cv.onwheel = e => {
-    e.preventDefault(); const k = Math.max(0.2, Math.min(4, view.k * Math.exp(-e.deltaY * 0.0015)));
+    e.preventDefault(); viewAnim = null;
+    const k = Math.max(0.2, Math.min(4, view.k * Math.exp(-e.deltaY * 0.0015)));
     const mx = e.offsetX - W / 2, my = e.offsetY - H / 2;
     view.x = mx - (mx - view.x) * k / view.k; view.y = my - (my - view.y) * k / view.k; view.k = k;
   };
 
-  const KIND = {goal: "Goal", focus: "Focus area", area: "Folder", file: "File or note"};
+  const KIND = {star: "Guiding star", topic: "Proposed topic", goal: "Goal", focus: "Focus area", area: "Folder", file: "File or note"};
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
   const path = n => n.id.split(":").slice(1).join(":");
   function showCard() {
     if (!selected) { card.style.display = "none"; return; }
     const n = selected, pct = v => Math.round(v * 100), open = n.kind === "goal" && n.status === "active";
+    const badge = n.kind === "star"
+      ? '<span style="color:var(--star)">★</span> '
+      : n.kind === "topic"
+      ? '<span style="color:var(--topic)">✦</span> '
+      : n.top_potential
+      ? '<span style="color:var(--potential)">✦</span> '
+      : "";
+    const starTopics = n.kind === "star"
+      ? [...(nbrs.get(n.id) || [])].map(id => byId.get(id)).filter(m => m && m.kind === "topic")
+      : [];
+    const topicsHtml = starTopics.length
+      ? `<div class="meta" style="margin-top:.45rem">Proposed topics (${starTopics.length}):</div>
+         <div class="card-topics">${starTopics.map(t => `<button type="button" class="card-topic-btn" data-focus="${esc(t.id)}">✦ ${esc(t.label)}</button>`).join("")}</div>`
+      : "";
+    const showHeat = n.kind !== "star" && n.kind !== "topic";
     card.innerHTML = `
-      <h3>${n.top_potential ? '<span style="color:var(--potential)">✦</span> ' : ""}${esc(n.label)}</h3>
-      <div class="meta">${KIND[n.kind]}${n.status ? " · " + esc(n.status) : ""}${n.kind === "file" || n.kind === "area" ? " · " + esc(path(n)) : ""}</div>
-      <div>Recent change ${n.commits ? `(${n.commits} change${n.commits > 1 ? "s" : ""})` : ""}</div>
-      <div class="bar"><b style="width:${pct(n.heat)}%;background:var(--heat)"></b></div>
-      <div>Potential</div>
+      <h3>${badge}${esc(n.label)}</h3>
+      <div class="meta">${KIND[n.kind] || esc(n.kind)}${n.status ? " · " + esc(n.status) : ""}${n.kind === "file" || n.kind === "area" ? " · " + esc(path(n)) : ""}</div>
+      ${showHeat ? `<div>Recent change ${n.commits ? `(${n.commits} change${n.commits > 1 ? "s" : ""})` : ""}</div>
+      <div class="bar"><b style="width:${pct(n.heat)}%;background:var(--heat)"></b></div>` : ""}
+      <div>${n.kind === "star" || n.kind === "topic" ? "Relevance" : "Potential"}</div>
       <div class="bar"><b style="width:${pct(n.potential)}%;background:var(--potential)"></b></div>
       <div class="meta">${esc(n.why)}</div>
+      ${topicsHtml}
       <div class="actions">
         <button data-act="ask">Ask ${esc(COACH_NAME)} about this</button>
         ${open ? '<button data-act="done">Mark done</button><button data-act="dropped">Drop</button>' : ""}
-        ${n.kind === "focus" ? '<button data-act="goal">Make it a goal</button>' : ""}
+        ${n.kind === "focus" || n.kind === "topic" ? '<button data-act="goal">Make it a goal</button>' : ""}
         <button data-act="close">Close</button>
       </div>
       ${open ? `<form><input name="note" placeholder="Check in: what moved?" required>
@@ -1342,15 +1758,21 @@ const Graph = (() => {
     card.style.display = "block";
   }
   card.onclick = async e => {
+    const focusId = e.target.dataset && e.target.dataset.focus;
+    if (focusId && byId.has(focusId)) { focusNode(byId.get(focusId)); return; }
     const act = e.target.dataset && e.target.dataset.act; if (!act || !selected) return;
     const n = selected, gid = n.id.split(":")[1];
-    if (act === "close") { selected = null; showCard(); }
+    if (act === "close") { clearFocus(true); }
     else if (act === "ask") {
-      const about = n.kind === "goal" ? `my goal "${n.label}"` : n.kind === "focus" ? `the concept "${n.label}"` : `${path(n)} in my work`;
+      const about = n.kind === "star" ? `my guiding star "${n.label}"`
+        : n.kind === "topic" ? `the proposed topic "${n.label}"`
+        : n.kind === "goal" ? `my goal "${n.label}"`
+        : n.kind === "focus" ? `the concept "${n.label}"`
+        : `${path(n)} in my work`;
       send(`Coach me on ${about}. The map says: ${n.why} What should I do next?`);
     }
     else if (act === "done" || act === "dropped") { await fetch(`/api/goals/${gid}/status/${act}`, {method: "POST"}); load(); }
-    else if (act === "goal") { await addGoal(n.label, "A focus area of my role"); }
+    else if (act === "goal") { await addGoal(n.label, n.why || "A focus area of my role"); }
   };
   card.onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(e.target), r = fd.get("r");
@@ -1360,11 +1782,61 @@ const Graph = (() => {
   };
   async function addGoal(title, why = "") {
     const g = await (await fetch("/api/goals", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({title, why})})).json();
-    await load(); selected = byId.get("goal:" + g.id) || null; showCard();
+    await load();
+    const added = byId.get("goal:" + g.id);
+    if (added) focusNode(added);
   }
+  async function createStar(title, why = "") {
+    const res = await fetch("/api/curriculum/star", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({title, why})
+    });
+    if (!res.ok) {
+      notify("Could not create guiding star.");
+      return;
+    }
+    const created = await res.json();
+    const topics = created.proposed_topics || [];
+    showStarTopics(created, topics);
+    showConcepts();
+    await load(true);
+    const starNode = byId.get("star:" + created.id);
+    if (starNode) focusNode(starNode);
+    notify(`★ "${created.title}" created — ${topics.length} new topics proposed`);
+  }
+
+  const starBtn = $("starBtn"), starPanel = $("starPanel");
+  function toggleStarPanel(force) {
+    const open = force !== undefined ? force : !starPanel.classList.contains("open");
+    starPanel.classList.toggle("open", open);
+    starBtn.setAttribute("aria-expanded", String(open));
+    if (open) $("starTitle").focus();
+  }
+  starBtn.onclick = () => toggleStarPanel();
+  $("starForm").onsubmit = async e => {
+    e.preventDefault();
+    const title = $("starTitle").value.trim(), why = $("starWhy").value.trim();
+    if (!title) return;
+    $("starTitle").value = ""; $("starWhy").value = "";
+    toggleStarPanel(false);
+    await createStar(title, why);
+  };
+  starPanel.querySelectorAll("[data-star]").forEach(btn => {
+    btn.onclick = async () => {
+      toggleStarPanel(false);
+      await createStar(btn.dataset.star, btn.dataset.why || "");
+    };
+  });
+  document.addEventListener("click", e => {
+    if (starPanel.classList.contains("open") && !e.target.closest("#starPanel") && !e.target.closest("#starBtn")) {
+      toggleStarPanel(false);
+    }
+  });
+
   $("goalForm").onsubmit = e => { e.preventDefault(); const v = $("goalTitle").value.trim(); if (v) { $("goalTitle").value = ""; addGoal(v); } };
   $("days").onchange = () => load();
-  $("fit").onclick = () => fit();
+  $("fit").onclick = () => clearFocus(true);
 
   // Ring the nodes the conversation is about and bring them and their neighbours into view.
   function discuss(text) {
@@ -1382,7 +1854,13 @@ const Graph = (() => {
   new ResizeObserver(resize).observe(cv); resize();
   load(false); requestAnimationFrame(tick);
   setInterval(() => { if (!document.hidden && !down) load(); }, 60000); // pick up new commits
-  return {discuss, load};
+  return {
+    discuss,
+    load,
+    focusById: id => { const n = byId.get(id); if (n) focusNode(n); },
+    clearFocus,
+    hasSelection: () => Boolean(selected)
+  };
 })();
 window.Graph = Graph;
 </script>

@@ -20,6 +20,8 @@ def test_web_flow(settings, coach):
     assert "Event Loop" not in page
     assert "order-sync" not in page
     assert 'id="graph"' in page and 'id="plan"' in page
+    assert 'id="starBtn"' in page and 'id="starPanel"' in page and 'id="starTopics"' in page
+    assert "focusNode" in page and "clearFocus" in page and "animateOffsets" in page
     assert 'id="coachList"' in page
     assert "YOUR COACHES" in page
     assert "Coach Vik" not in page and "Coach Juno" not in page
