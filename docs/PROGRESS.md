@@ -4,6 +4,14 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-18 — Roadmap Done updates the goal
+- Fixed: pressing Done on a roadmap unit stored that unit as done, but the parent
+  step and roadmap goal stayed "Not started", so the track still showed 0/3 steps.
+  Finishing every child now marks the step, then the roadmap goal, done. A matching
+  coaching goal is marked done with it. Reopening a unit reopens those parents.
+- The Done button reloads the page immediately so the new status is visible.
+- Next: E2-03 scheduled check-ins, E4-07 goal-map potential v2.
+
 ## 2026-12-18 — Chat status while a reply is generating (E4-12)
 - Done: E4-12. While the coach is preparing a reply, the chat shows a status line
   that cycles every 1.4s: Looking at your notes…, Checking recent work…, Thinking…,
