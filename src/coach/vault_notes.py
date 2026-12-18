@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from coach.config import Settings
-from coach.work.discover import discover_notes
+from coach.work.discover import demo_vault, discover_notes
 
 _SLUG = re.compile(r"[^a-z0-9]+")
 
@@ -28,13 +28,13 @@ def notes_root(settings: Settings) -> Path | None:
             path = Path(item.strip()).expanduser()
             if path.is_dir():
                 return path.resolve()
-    vaults = discover_notes("")
+    vaults = [path for path in discover_notes("") if path != demo_vault().resolve()]
     if vaults:
         return vaults[0]
-    workspace = settings.workspace.expanduser()
-    if workspace.is_dir():
-        return workspace.resolve()
-    return None
+    # The demo vault is read-only sample data. Coach notes go in the data folder.
+    notes = settings.data_dir.expanduser() / "notes"
+    notes.mkdir(parents=True, exist_ok=True)
+    return notes.resolve()
 
 
 def write_note(root: Path, stem: str, body: str) -> Path | None:

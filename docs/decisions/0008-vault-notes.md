@@ -15,7 +15,8 @@ open in the vault.
   passed folder: `coach-decision-…md` and `coach-progress-…md`.
 - The folder is the first existing `folder:`, `vault:`, or `notes:` path in
   `COACH_CONTEXT_SOURCES`. If none is set, it is the first `COACH_NOTES` vault.
-  If that is empty, it is a discovered `.obsidian` vault, then the workspace.
+  If that is empty, it is a discovered `.obsidian` vault. The demo vault is
+  sample data, so coach notes then go in `COACH_DATA_DIR/notes`.
 - A note name is a slug. The file is never written outside that folder.
 - Everything else the coach reads from the folder stays read-only. Goals,
   check-ins, and the conversation still live in `COACH_DATA_DIR`.

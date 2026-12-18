@@ -16,7 +16,8 @@ developer volume (about 100 changed files a week).
   of git repos is treated as several projects; a single repo is one project.
 - **Obsidian notes** under `COACH_NOTES` (comma-separated vault paths). If that
   is empty, the coach looks for folders that contain `.obsidian` a few levels
-  under the home folder and Documents.
+  under the home folder and Documents. If none are found, it reads the demo
+  vault in `src/coach/demo/vault`.
 - File dates: git commit time when the file is tracked, otherwise the
   filesystem modified time. Note frontmatter `updated` or `date` can move the
   touch time forward.
@@ -112,8 +113,10 @@ self-rating, and whether the last two ratings went up, down, or stayed steady.
 
 A decision said in the chat, and each check-in, is written as a markdown note
 at the root of the passed folder: the first `folder:` or `vault:` in
-`COACH_CONTEXT_SOURCES`, otherwise the `COACH_NOTES` vault. Notes stay inside
-that folder. See [decisions/0008-vault-notes.md](decisions/0008-vault-notes.md).
+`COACH_CONTEXT_SOURCES`, otherwise the `COACH_NOTES` vault. If the coach is
+reading the demo vault, those notes go in `COACH_DATA_DIR/notes` so the sample
+files stay unchanged. Notes stay inside the folder that receives them. See
+[decisions/0008-vault-notes.md](decisions/0008-vault-notes.md).
 
 ## What the person sees
 

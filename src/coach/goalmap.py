@@ -28,7 +28,7 @@ from coach.context.folder import SKIP_DIRS, TEXT_SUFFIXES
 from coach.domain import CheckIn, CurriculumNode, Goal, GoalStatus, Persona
 
 RECENT_DAYS = 14
-MAX_FILES = 60  # file nodes on the map; areas (folders) are always shown
+MAX_FILES = 100  # file nodes on the map; areas (folders) are always shown
 MAX_AREA_DEPTH = 2
 TOP_POTENTIAL = 3
 WORD = re.compile(r"[A-Za-z][a-z]+|[A-Z]+(?![a-z])")
