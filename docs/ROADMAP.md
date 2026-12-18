@@ -25,7 +25,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E1-04 Coach "one next step" contract: every reply ends with a concrete next action — personas: U1,U2
 - [ ] E1-05 Local LLM adapter (Ollama) for fully in-house use — personas: U4
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
-- [ ] E1-07 Tool use in the coaching loop so the coach can call the graph tools (`coach.graph.tools`) — personas: U1,U2,U3 — needs LLMProvider support for tools; see docs/GRAPH_TOOLS.md
+- [x] E1-07 Tool use in the coaching loop so the coach can call the graph tools (`coach.graph.tools`) — personas: U1,U2,U3 — optional `ToolUsingLLMProvider` (echo + anthropic); ADR 0003
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2

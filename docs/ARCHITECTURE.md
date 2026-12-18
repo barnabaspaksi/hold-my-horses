@@ -39,6 +39,8 @@ assets/<pack>/     visual asset packs: manifest.yaml + images/css
 ```
 
 Rule: `coach.py` depends only on **interfaces**, never on a concrete provider.
+Providers may also implement `ToolUsingLLMProvider.stream_with_tools` (ADR 0003); the coach then
+gives the model the learning-graph tools from `coach.graph.tools`.
 
 ## Modularity: everything is a plug-in
 

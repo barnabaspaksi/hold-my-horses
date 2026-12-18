@@ -49,7 +49,7 @@ def create_app(
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
     app = FastAPI(title="Hold my horses")
-    app.state.graph_store = graph_store or GraphStore(settings.db_path)
+    app.state.graph_store = graph_store or coach.graph  # same store: coach writes show up live
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     app.include_router(graph_router)
 
