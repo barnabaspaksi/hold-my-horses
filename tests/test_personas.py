@@ -1,3 +1,6 @@
+import os
+from datetime import UTC, datetime
+
 from coach.coach import Coach, build_system_prompt
 from coach.packs import load_pack
 from tests.conftest import ROOT
@@ -23,13 +26,17 @@ def test_each_coach_reads_the_same_work_through_its_own_lens(coach):
 
 def test_switching_coach_changes_the_reply_and_the_plan(coach):
     coach.planner.refresh()
-    before = coach.planner.current().next_concept
+    before = coach.planner.current()
     chosen = coach.use_pack("philosopher")
+    after = coach.planner.current()
     assert chosen.id == "philosopher"
     assert coach.store.get_setting("pack") == "philosopher"
     assert coach.planner.persona.id == "philosopher"
-    assert coach.planner.current().next_concept in chosen.focus_areas
-    assert coach.planner.current().next_concept != before or before in chosen.focus_areas
+    assert after.pack == "philosopher"
+    assert after.next_concept in chosen.focus_areas
+    assert after.next_concept != before.next_concept or before.next_concept in chosen.focus_areas
+    assert [item.title for item in after.recommendations] != [item.title for item in before.recommendations]
+    assert after.recommendations[0].title != before.recommendations[0].title
     reply = "".join(coach.reply("What should I do with this task?"))
     assert "Philosopher" in reply
 
@@ -39,6 +46,35 @@ def test_saved_coach_is_restored(settings, coach):
     again = Coach(settings)
     assert again.persona.id == "business-coach"
     assert again.persona.label == "Business coach"
+
+
+def test_each_coach_recommends_from_the_same_work(settings, coach):
+    note = settings.workspace / "todo.md"
+    note.write_text("# Todo\n\n- [ ] Finish the retry test\n", encoding="utf-8")
+    stamp = datetime.now(UTC).timestamp()
+    os.utime(note, (stamp, stamp))
+
+    coach.planner.refresh()
+    starting = [item.title for item in coach.planner.current().recommendations]
+    coach.use_pack("software-coach")
+    software = [item.title for item in coach.planner.current().recommendations]
+    assert software[0] != starting[0]
+    assert software
+    coach.use_pack("business-coach")
+    business = coach.planner.current()
+    coach.use_pack("philosopher")
+    philosopher = coach.planner.current()
+
+    assert starting
+    assert business.recommendations
+    assert philosopher.recommendations
+    assert starting[0] != business.recommendations[0].title
+    assert business.recommendations[0].title != philosopher.recommendations[0].title
+    assert "outcome" in business.recommendations[0].title.lower()
+    assert "assumption" in philosopher.recommendations[0].title.lower()
+    assert business.pack == "business-coach"
+    prompt = build_system_prompt(load_pack(ROOT / "packs", "philosopher"), [], [], "Mira", philosopher)
+    assert philosopher.recommendations[0].title in prompt
 
 
 def test_unknown_coach_is_rejected(coach):
