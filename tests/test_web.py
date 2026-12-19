@@ -124,3 +124,29 @@ def test_concepts_goals_and_roadmap_api(settings, coach):
     list(coach.reply("My goal is to ship the roadmap page"))
     assert any(g["title"] == "Ship the roadmap page" for g in client.get("/api/goals").json())
     assert isinstance(client.get("/api/roadmap/changes").json(), list)
+
+
+def test_today_view_and_tabs(settings, coach):
+    client = TestClient(create_app(settings, coach))
+    page = client.get("/").text
+    assert 'data-view="today"' in page and 'id="today"' in page
+    for view in ("today", "chat", "map", "notes"):
+        assert f'<button type="button" data-view="{view}"' in page
+    assert 'id="strip"' in page and 'id="tGoals"' in page and 'id="tNextTalk"' in page
+    script = client.get("/static/today.js")
+    assert script.status_code == 200 and "window.setView" in script.text
+    assert client.get("/static/today.css").status_code == 200
+    assert 'id="notes"' in page and 'id="sessionBar"' in page and 'id="tTopicForm"' in page
+    assert "/api/sessions" in client.get("/static/notes.js").text
+    assert 'id="settings"' in page and 'id="profileForm"' in page and 'id="railSearch"' in page
+    assert 'class="dock"' in page and 'id="meAvatar"' in page
+    assert "/api/profile" in client.get("/static/settings.js").text
+
+
+def test_page_warns_when_the_code_changed_after_start(settings, coach, monkeypatch):
+    import coach.web.app as web
+
+    client = TestClient(create_app(settings, coach))
+    assert "older code" not in client.get("/").text
+    monkeypatch.setattr(web, "code_stamp", lambda: 9e12)
+    assert "older code" in client.get("/").text

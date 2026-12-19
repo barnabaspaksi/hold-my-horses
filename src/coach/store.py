@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from coach.domain import (
     Message,
     WorkPlan,
 )
+from coach.secrets import redact
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS goals (
@@ -36,6 +38,17 @@ CREATE TABLE IF NOT EXISTS messages (
     role TEXT NOT NULL,
     content TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS learning_sessions (
+    id INTEGER PRIMARY KEY,
+    topic TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'learn',
+    coach TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    started_at TEXT NOT NULL,
+    last_at TEXT NOT NULL,
+    ended_at TEXT,
+    summary TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS work_files (
     path TEXT PRIMARY KEY,
@@ -89,15 +102,77 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 
+class _Result:
+    """Rows of one statement, read while the lock was held."""
+
+    def __init__(self, cur: sqlite3.Cursor) -> None:
+        self.rows = cur.fetchall()
+        self.lastrowid = cur.lastrowid
+        self.rowcount = cur.rowcount
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self) -> list:
+        return list(self.rows)
+
+    def __iter__(self):
+        return iter(self.rows)
+
+
+class _LockedConnection:
+    """One connection shared by the web server's worker threads.
+
+    sqlite3 objects are not safe to use from two threads at once (two page requests
+    at the same moment failed with "bad parameter or other API misuse"), so each
+    statement runs and is read to the end under one lock.
+    """
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+        self._lock = threading.RLock()
+
+    def execute(self, sql: str, params=()) -> _Result:
+        with self._lock:
+            return _Result(self._conn.execute(sql, params))
+
+    def executescript(self, script: str) -> None:
+        with self._lock:
+            self._conn.executescript(script)
+
+    def commit(self) -> None:
+        with self._lock:
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+
 class Store:
     def __init__(self, db_path: Path) -> None:
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(db_path, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
+        raw = sqlite3.connect(db_path, check_same_thread=False)
+        raw.row_factory = sqlite3.Row
+        self.conn = _LockedConnection(raw)
         self.conn.executescript(SCHEMA)
         columns = {row[1] for row in self.conn.execute("PRAGMA table_info(work_files)")}
         if "parser" not in columns:
             self.conn.execute("ALTER TABLE work_files ADD COLUMN parser INTEGER NOT NULL DEFAULT 0")
+            self.conn.commit()
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(curriculum)")}
+        added = (("started_at", "TEXT"), ("done_at", "TEXT"), ("est_days", "REAL"), ("guide", "TEXT"))
+        for name, kind in added:
+            if name not in columns:
+                self.conn.execute(f"ALTER TABLE curriculum ADD COLUMN {name} {kind}")
+                self.conn.commit()
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(learning_sessions)")}
+        if "kind" not in columns:
+            self.conn.execute("ALTER TABLE learning_sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'learn'")
+            self.conn.commit()
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(messages)")}
+        if "session_id" not in columns:
+            self.conn.execute("ALTER TABLE messages ADD COLUMN session_id INTEGER")
             self.conn.commit()
 
     # goals
@@ -136,9 +211,73 @@ class Store:
         return [CheckIn(**dict(r)) for r in rows]
 
     # conversation
-    def add_message(self, message: Message) -> None:
+    def add_message(self, message: Message, session_id: int | None = None) -> None:
         self.conn.execute(
-            "INSERT INTO messages (role, content) VALUES (?, ?)", (message.role, message.content)
+            "INSERT INTO messages (role, content, session_id) VALUES (?, ?, ?)",
+            (message.role, message.content, session_id),
+        )
+        self.conn.commit()
+
+    # learning sessions: a topic, its whole conversation, and the summary note written at the end
+    def open_session(self, topic: str, coach: str, kind: str = "learn") -> dict:
+        stamp = datetime.now(UTC).isoformat()
+        cur = self.conn.execute(
+            "INSERT INTO learning_sessions (topic, kind, coach, status, started_at, last_at) "
+            "VALUES (?, ?, ?, 'open', ?, ?)",
+            (topic, kind, coach, stamp, stamp),
+        )
+        self.conn.commit()
+        return self.session(cur.lastrowid)
+
+    def session(self, session_id: int) -> dict | None:
+        row = self.conn.execute(
+            "SELECT s.*, (SELECT COUNT(*) FROM messages m WHERE m.session_id = s.id) AS messages "
+            "FROM learning_sessions s WHERE s.id = ?",
+            (session_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def open_sessions(self) -> list[dict]:
+        rows = self.conn.execute("SELECT id FROM learning_sessions WHERE status = 'open' ORDER BY id")
+        return [self.session(r["id"]) for r in rows]
+
+    def sessions(self, limit: int = 50) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT s.*, (SELECT COUNT(*) FROM messages m WHERE m.session_id = s.id) AS messages "
+            "FROM learning_sessions s ORDER BY s.started_at DESC, s.id DESC LIMIT ?",
+            (limit,),
+        )
+        return [dict(r) for r in rows]
+
+    def session_messages(self, session_id: int) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT role, content, created_at FROM messages WHERE session_id = ? ORDER BY id",
+            (session_id,),
+        )
+        return [dict(r) for r in rows]
+
+    def touch_session(self, session_id: int) -> None:
+        self.conn.execute(
+            "UPDATE learning_sessions SET last_at = ? WHERE id = ?",
+            (datetime.now(UTC).isoformat(), session_id),
+        )
+        self.conn.commit()
+
+    def rename_session(self, session_id: int, topic: str) -> None:
+        self.conn.execute("UPDATE learning_sessions SET topic = ? WHERE id = ?", (topic, session_id))
+        self.conn.commit()
+
+    def end_session(self, session_id: int, summary: str) -> None:
+        self.conn.execute(
+            "UPDATE learning_sessions SET status = 'ended', ended_at = ?, summary = ? WHERE id = ?",
+            (datetime.now(UTC).isoformat(), summary, session_id),
+        )
+        self.conn.commit()
+
+    def reopen_session(self, session_id: int) -> None:
+        self.conn.execute(
+            "UPDATE learning_sessions SET status = 'open', ended_at = NULL, last_at = ? WHERE id = ?",
+            (datetime.now(UTC).isoformat(), session_id),
         )
         self.conn.commit()
 
@@ -259,7 +398,45 @@ class Store:
         return self._curriculum_row(row) if row else None
 
     def set_curriculum_status(self, node_id: int, status: CurriculumStatus) -> None:
-        self.conn.execute("UPDATE curriculum SET status = ? WHERE id = ?", (status.value, node_id))
+        """Set the status and keep the real dates for the roadmap timeline:
+        started_at the first time it is started (or finished), done_at when it is finished."""
+        stamp = datetime.now(UTC).isoformat()
+        if status == CurriculumStatus.open:
+            sql = "UPDATE curriculum SET status = ?, done_at = NULL WHERE id = ?"
+            args = (status.value, node_id)
+        elif status == CurriculumStatus.done:
+            sql = (
+                "UPDATE curriculum SET status = ?, started_at = COALESCE(started_at, ?), "
+                "done_at = COALESCE(done_at, ?) WHERE id = ?"
+            )
+            args = (status.value, stamp, stamp, node_id)
+        else:
+            sql = (
+                "UPDATE curriculum SET status = ?, started_at = COALESCE(started_at, ?), done_at = NULL "
+                "WHERE id = ?"
+            )
+            args = (status.value, stamp, node_id)
+        self.conn.execute(sql, args)
+        self.conn.commit()
+
+    def curriculum_dates(self) -> dict[int, dict]:
+        """Real dates and length overrides per node, for the timeline."""
+        rows = self.conn.execute("SELECT id, started_at, done_at, est_days FROM curriculum")
+        return {
+            r["id"]: {"started_at": r["started_at"], "done_at": r["done_at"], "est_days": r["est_days"]}
+            for r in rows
+        }
+
+    def curriculum_guide(self, node_id: int) -> str:
+        row = self.conn.execute("SELECT guide FROM curriculum WHERE id = ?", (node_id,)).fetchone()
+        return (row["guide"] or "") if row else ""
+
+    def set_curriculum_guide(self, node_id: int, guide: str) -> None:
+        self.conn.execute("UPDATE curriculum SET guide = ? WHERE id = ?", (guide, node_id))
+        self.conn.commit()
+
+    def set_curriculum_days(self, node_id: int, days: float | None) -> None:
+        self.conn.execute("UPDATE curriculum SET est_days = ? WHERE id = ?", (days, node_id))
         self.conn.commit()
 
     def set_curriculum_links(self, node_id: int, links: list[str]) -> None:
@@ -313,8 +490,8 @@ class Store:
                 record["touched_at"],
                 record["size"],
                 record["digest"],
-                record["title"],
-                record["summary"],
+                redact(record["title"]),
+                redact(record["summary"]),  # keys in notes never reach the index
                 json.dumps(record["links"]),
                 json.dumps(record["tasks"]),
                 record["indexed_at"],

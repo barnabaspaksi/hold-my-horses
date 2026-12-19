@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from coach.domain import Snippet
+from coach.secrets import is_secret_file
 
 TEXT_SUFFIXES = {
     ".md",
@@ -47,7 +48,7 @@ class FolderSource:
         if not self.root.is_dir():
             return
         for path in self.root.rglob("*"):
-            if any(part in SKIP_DIRS for part in path.parts):
+            if any(part in SKIP_DIRS for part in path.parts) or is_secret_file(path):
                 continue
             if path.suffix.lower() in TEXT_SUFFIXES and path.is_file():
                 if path.stat().st_size <= MAX_FILE_BYTES:

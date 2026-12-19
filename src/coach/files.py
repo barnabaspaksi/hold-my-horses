@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from coach.context.folder import MAX_FILE_BYTES, SKIP_DIRS, TEXT_SUFFIXES
+from coach.secrets import is_secret_file
 
 
 def readable_file(roots: list[Path], rel: str) -> Path | None:
@@ -17,6 +18,8 @@ def readable_file(roots: list[Path], rel: str) -> Path | None:
         return None
     parts = Path(rel).parts
     if ".." in parts or any(part in SKIP_DIRS or part.startswith(".") for part in parts):
+        return None
+    if is_secret_file(rel):
         return None
     for root in roots:
         root = root.resolve()

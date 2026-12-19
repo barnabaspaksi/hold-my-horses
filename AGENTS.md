@@ -33,7 +33,7 @@ Read in this order before changing anything:
 ```
 uv sync                         # install
 uv sync --extra anthropic       # with the Claude provider
-uv run coach serve              # web UI on http://127.0.0.1:8000
+uv run coach serve              # web UI on https://127.0.0.1:8443 (http://127.0.0.1:8000 redirects)
 uv run coach chat "hi"          # one-shot from the terminal
 uv run coach plugins            # list available plug-ins
 uv run coach doctor             # check config and providers

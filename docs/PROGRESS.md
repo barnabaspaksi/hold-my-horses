@@ -4,6 +4,45 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-19 — Roadmap after the "Workflow plan" reference; status pills
+- The roadmap tab follows the user's reference: one rounded card with the title and the time to go, dates on top, a Now marker with a triangle and a line, labelled bars staggered down the card (each at least as wide as its title, the day pill keeps the true length), stages grouped by a gap, the guiding star as a diamond milestone. Done = cream, in progress = blue, upcoming = dark, the next step outlined.
+- Status pills after the user's status reference (`static/status.js`): icon + word on a tinted fill for Done, In progress, Up next, Not started and Check-in due. Used in the step panel, its parts, the Notes list and Today's goals. Guides render `code`.
+
+## 2026-12-19 — Roadmap as a plan with how-to guides; HTTPS and secret safety (E4-22, E9-05)
+- Done: E4-22. The roadmap tab is a plan: names left, one row per step, bars fit the width (date labels spaced by width), stage rows with progress, star milestone. A step opens a side panel: How to do it (`coach/guide.py`, `/api/curriculum/nodes/{id}/guide`, written once and saved in `curriculum.guide`), Ask the coach (question or quick prompts go to the chat with the step as context), parts with their own how-to, length, Start/Done.
+- Done: E9-05 (ADR 0010). `coach serve` is https on 8443 with a self-signed localhost certificate (`coach/tls.py`), 8000 redirects. Middleware (`web/security.py`): https redirect, host allow-list, CSP `connect-src 'self'`, security headers. `coach/secrets.py`: secret files skipped, `redact` on every prompt and reply (`RedactingLLM`), file summaries and `/api/read`.
+- Fixed: the topic picker crashed when the page opened on another tab.
+- Next: move inline scripts to files for a stricter CSP; mkcert how-to in the README.
+
+## 2026-12-19 — Roadmap timeline tab (E4-21)
+- Done: E4-21. Roadmap is a tab of the main page now (`/roadmap` redirects to `/#roadmap`); the old roadmap.html/js/css are removed. `coach/timeline.py` lays the curriculum on a calendar: done bars use the real dates, steps in progress start at their real start, open steps queue after the work in progress; lengths are days per concept (`roadmap_concept_days`, default 2, in Settings) or a per-bar `est_days`. The curriculum table got `started_at`, `done_at`, `est_days`; `set_curriculum_status` records the dates. `/api/roadmap/timeline`, `/api/curriculum/nodes/{id}/days`, `/api/roadmap/pace`. No model calls.
+- Next: drag a bar's end to change its length; show the timeline on the team page.
+
+## 2026-12-19 — Multiple-choice quiz; restart warning (E1-10)
+- Done: E1-10. "quiz me", "quiz me on X", or Quiz me (session bar, Today, Notes) opens a quiz card: 5 questions with 4 options, click or press 1-4, instant right/wrong with a one-line why, score at the end, "Go over my mistakes" sends the misses to the coach, "Mark as learned" at 80%+. One model call per quiz (`coach/quiz.py`, `/api/quiz`), answers checked in the page, result saved into the session (`/api/quiz/result`) so the note covers it. Uses the lesson transcript when a lesson is open, and the profile level.
+- Fixed: the page shows a banner when the Python code changed after the server started (`code_stamp` in web/app.py). The profile "could not save" report was the server running older code.
+- Next: spaced repetition from missed quiz questions.
+
+## 2026-12-19 — Side dock with search tree; Settings with your profile (E4-19, E4-20)
+- Done: E4-19. The left side is an icon dock (your avatar, Today, New session, Notes, Map, Settings) and a panel with search and a folder tree: Coaches, Lessons, Chats, Goals. On small screens the panel opens over the page from the dock.
+- Done: E4-20. Settings view: name, role, about, avatar colour, level (new / basics / experienced) and teaching style (examples / explanation / quiz). Stored as `profile_*` settings (`coach/profile.py`, `/api/profile`). The name replaces `COACH_USER_NAME` in prompts and names the team snapshot; level, style, role and about go into the tutor prompt (one short paragraph). Guiding star and team sharing moved here too (still `/api/me`), plus the theme.
+- Next: profile picture upload; per-coach default level.
+
+## 2026-12-19 — Faster, cheaper teaching; sessions for every chat; header and sidebar
+- Every chat opens a session (chat or lesson), so every conversation gets a note; End and New session work. Lessons use a small tutor prompt (~2.5k chars vs ~13k) with only the lesson's turns; check question at the end of each reply.
+- DeepSeek: `deepseek-flash`, thinking off, `max_tokens` 900; stable prompt start for cache hits; memory/roadmap updates run after the reply closes. See ADR 0009 update.
+- UI: header is three columns with the view switch centred; coach profile (monogram, bio from `pack.yaml` `bio:`, focus, lesson chips, sessions together); sidebar lists recent sessions with a New session button.
+- Next: show token use per reply (`usage.prompt_cache_hit_tokens`) to confirm cache hits; skip the memory refresh during lessons if it costs too much.
+
+## 2026-12-19 — Learning sessions and notes on the site (E1-09)
+- Done: E1-09 (ADR 0009). "Teach me X", the Teach buttons, or a topic typed on Today opens a learning session; the coach teaches from its own knowledge with check questions, and ignores the demo vault. The session ends with End, a new topic, or 30 idle minutes, and the LLM writes a note (covered, key ideas, Q&A, still open, next step). New Notes tab lists sessions with their note and full conversation, and Continue reopens one. `coach/sessions.py`, `/api/sessions*`, `static/notes.js`, `tests/test_sessions.py`.
+- Next: export a session note to the vault on request; quiz from past notes.
+
+## 2026-12-19 — Today page, Chat and Map tabs (E4-18)
+- Done: E4-18. `/` opens on a Today dashboard: stat tiles (streak, check-ins, active goals, files changed), next step with the steps after it, one topic to learn, a goals table with inline check-ins, open tasks, projects by recent files, recent work. Earlier draft: next step (Talk it through, Open the map), active goals with Check in / Ask coach / Done, one topic to learn, and a streak line. A Today | Chat | Map switch in the header shows one view at a time (`#chat`, `#map` in the URL). The chat is a centred column; the coach card, plan, streak and coaching rows fold into one strip above it. Sending from Today or the map card opens Chat. New files: `static/today.js`, `static/today.css`.
+- Fixed: the store shared one SQLite connection across the server's threads, so two requests at once failed with "bad parameter or other API misuse" and the page said "Could not read the local work plan". Each statement now runs under a lock (`_LockedConnection` in store.py, test in `tests/test_store_threads.py`).
+- Next: E4-04 progress charts on the Today page.
+
 ## 2026-12-18 — Chat reuses the document index
 - A chat turn no longer walks or opens the notes and project files. The saved plan and the stored titles and summaries go into the prompt with the conversation. The files are read again only when nothing is indexed yet, or when the plan is refreshed on purpose.
 - Next: E4-04 progress charts, if the streak and the basic numbers are not enough.

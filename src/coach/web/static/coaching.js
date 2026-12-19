@@ -44,6 +44,9 @@
         view.checkin_streak + " day check-in streak · " + view.goals_done + " done · " +
         checkins + " · " + rating + trend);
       box.append(streak, metrics);
+      const stripStreak = document.getElementById("stripStreak");
+      if (stripStreak) stripStreak.textContent = streak.textContent;
+      window.dispatchEvent(new CustomEvent("coach:progress", { detail: view }));
       if (view.due && view.due.length) {
         const due = view.due[0];
         const form = node("form", "cs-act");
@@ -110,6 +113,8 @@
       }
       box.replaceChildren(...rows);
       box.hidden = rows.length === 0;
+      const review = document.getElementById("stripReview");
+      if (review) review.textContent = rows.length ? rows.length + " to review" : "";
     } catch (e) {
       box.hidden = true;
     }

@@ -75,7 +75,7 @@ cd hold-my-horses
 uv sync
 cp .env.example .env      # then set DEEPSEEK_API_KEY (the default coach model)
 uv run coach doctor       # checks packs, providers and the data folder
-uv run coach serve        # http://127.0.0.1:8000
+uv run coach serve        # https://127.0.0.1:8443 (http://127.0.0.1:8000 redirects)
 ```
 
 Try it offline, without any key:
@@ -120,7 +120,7 @@ needs a change in `config.py`.
 ## Command line
 
 ```bash
-uv run coach serve            # web UI on http://127.0.0.1:8000
+uv run coach serve            # web UI on https://127.0.0.1:8443 (self-signed certificate, see ADR 0010)
 uv run coach chat "hi"        # one-shot reply in the terminal
 uv run coach plan             # scan local work and print the next step
 uv run coach refresh          # rebuild the work plan now

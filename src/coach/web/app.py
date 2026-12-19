@@ -5,18 +5,22 @@ from pathlib import Path
 from typing import Annotated, Self
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Persona
+from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Message, Persona
 from coach.files import read_text, readable_file
 from coach.goalmap import GoalMap, MapFocus, build_goal_map, focus_payload, folder_roots
+from coach.guide import guide_for
 from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
+from coach.profile import LEVEL_TEXT, Profile, learner_text, load_profile, save_profile
+from coach.quiz import make_quiz, result_text
+from coach.secrets import redact
 from coach.team import (
     RoadmapStep,
     Snapshot,
@@ -26,15 +30,52 @@ from coach.team import (
     team_view,
     write_snapshot,
 )
+from coach.timeline import build_timeline, concept_days
+from coach.web.security import install as install_security
 from coach.work.graph import build_graph
 
 WEB_DIR = Path(__file__).parent
 MAP_CACHE_SECONDS = 30
 TEMPLATES = Jinja2Templates(directory=WEB_DIR / "templates")
+CODE_DIR = WEB_DIR.parent
+
+
+def code_stamp() -> float:
+    """Newest change to the Python code. Pages and static files are read fresh on every request,
+    Python is not: when this moves past the stamp taken at start, the server needs a restart."""
+    return max((path.stat().st_mtime for path in CODE_DIR.rglob("*.py")), default=0.0)
 
 
 class ChatIn(BaseModel):
     text: str
+
+
+class SessionIn(BaseModel):
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+
+
+class QuizIn(BaseModel):
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+
+
+class QuizItemIn(BaseModel):
+    question: Annotated[str, StringConstraints(max_length=300)]
+    chosen: Annotated[str, StringConstraints(max_length=160)]
+    correct: Annotated[str, StringConstraints(max_length=160)]
+    right: bool
+
+
+class QuizResultIn(BaseModel):
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    items: list[QuizItemIn] = Field(min_length=1, max_length=20)
+
+
+class DaysIn(BaseModel):
+    days: float | None = Field(default=None, ge=0.5, le=365)  # None goes back to the estimate
+
+
+class PaceIn(BaseModel):
+    concept_days: float = Field(ge=0.25, le=30)
 
 
 class GoalIn(BaseModel):
@@ -75,20 +116,30 @@ def _persona_view(persona: Persona) -> dict:
         "label": persona.label or persona.name,
         "job": persona.job,
         "focus_areas": persona.focus_areas[:3],
+        "focus_all": persona.focus_areas,
+        "concepts": persona.concepts,
+        "bio": persona.bio,
     }
 
 
 def create_app(settings: Settings | None = None, coach: Coach | None = None) -> FastAPI:
     settings = settings or get_settings()
-    coach = coach or Coach(settings)
+    if coach is None:
+        coach = Coach(settings)
+        coach.background_work = True  # memory and roadmap updates run after the reply closes
     coach.settings = settings
     assets = {"pack": load_asset_pack(settings.assets_dir, coach.persona.asset_pack or settings.asset_pack)}
     stt = REGISTRY.create("stt", settings.stt_provider)
     tts = REGISTRY.create("tts", settings.tts_provider)
-    app = FastAPI(title="Hold my horses")
+    app = FastAPI(title="Hold my horses", docs_url=None, redoc_url=None, openapi_url=None)
+    install_security(app, settings)
+    started_code = code_stamp()
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 
     def person_name() -> str:
+        chosen = load_profile(coach.store).name
+        if chosen:
+            return chosen
         if settings.user_name and settings.user_name != "the user":
             return settings.user_name
         import getpass
@@ -125,8 +176,10 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
             "index.html",
             {
                 "persona": coach.persona,
+                "persona_view": _persona_view(coach.persona),
                 "personas": coach.personas(),
                 "browser_voice": stt.client_side and tts.client_side,
+                "code_stale": code_stamp() > started_code,
             },
         )
 
@@ -160,6 +213,72 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     @app.post("/api/chat")
     def chat(body: ChatIn):
         return StreamingResponse(coach.reply(body.text), media_type="text/plain; charset=utf-8")
+
+    # ---- learning sessions: whole conversation plus a summary note, kept on the site ----
+    @app.get("/api/sessions")
+    def sessions(limit: int = 50):
+        coach.sessions.current()  # close sessions that sat idle, so their notes exist
+        return coach.store.sessions(max(1, min(limit, 200)))
+
+    @app.get("/api/sessions/current")
+    def current_session():
+        item = coach.sessions.current()
+        return coach.sessions.detail(item["id"]) if item else None
+
+    @app.post("/api/sessions")
+    def start_session(body: SessionIn):
+        return coach.sessions.start(body.topic, coach.persona.name)
+
+    @app.get("/api/sessions/{session_id}")
+    def session_detail(session_id: int):
+        item = coach.sessions.detail(session_id)
+        if item is None:
+            raise HTTPException(404, "unknown session")
+        return item
+
+    @app.post("/api/sessions/{session_id}/end")
+    def end_session(session_id: int):
+        item = coach.sessions.end(session_id)
+        if item is None:
+            raise HTTPException(404, "unknown session")
+        return item
+
+    @app.post("/api/sessions/{session_id}/resume")
+    def resume_session(session_id: int):
+        item = coach.sessions.resume(session_id)
+        if item is None:
+            raise HTTPException(404, "unknown session")
+        return coach.sessions.detail(session_id)
+
+    # ---- multiple-choice quiz: one model call for the questions, answers checked in the page ----
+    @app.post("/api/quiz")
+    def new_quiz(body: QuizIn):
+        live = coach.sessions.current()
+        topic = body.topic or (live["topic"] if live and live["kind"] == "learn" else "")
+        if not topic:
+            picks = coach.concepts(limit=1)
+            topic = picks[0].name if picks else (coach.persona.concepts or ["the basics of your work"])[0]
+        topic = topic[:1].upper() + topic[1:]
+        session = coach.sessions.start(topic, coach.persona.name)
+        turns = coach.store.session_messages(session["id"])
+        lesson = "\n".join(f"{t['role']}: {t['content']}" for t in turns)
+        try:
+            quiz = make_quiz(coach.llm, topic, lesson, LEVEL_TEXT[load_profile(coach.store).level])
+        except Exception:
+            raise HTTPException(502, "Could not make a quiz this time. Try again.") from None
+        coach.store.touch_session(session["id"])
+        return {**quiz.model_dump(), "session_id": session["id"]}
+
+    @app.post("/api/quiz/result")
+    def quiz_result(body: QuizResultIn):
+        session = coach.sessions.start(body.topic, coach.persona.name)
+        items = [item.model_dump() for item in body.items]
+        coach.store.add_message(Message(role="user", content=f"Quiz me on {body.topic}."), session["id"])
+        summary = Message(role="assistant", content=result_text(body.topic, items))
+        coach.store.add_message(summary, session["id"])
+        coach.store.touch_session(session["id"])
+        right = sum(1 for item in items if item["right"])
+        return {"right": right, "total": len(items), "session_id": session["id"]}
 
     @app.get("/api/goals")
     def goals() -> list[Goal]:
@@ -256,10 +375,36 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     def usage():
         return coach.store.usage_summary()
 
-    @app.get("/roadmap", response_class=HTMLResponse)
-    def roadmap_page(request: Request):
-        """The curriculum as a path from current work to the guiding star (E4-09)."""
-        return TEMPLATES.TemplateResponse(request, "roadmap.html", {"persona": coach.persona})
+    @app.get("/roadmap")
+    def roadmap_page():
+        return RedirectResponse("/#roadmap", status_code=307)  # the roadmap is a tab of the main page
+
+    # ---- roadmap timeline: estimates plus the real start and finish dates ----
+    @app.get("/api/roadmap/timeline")
+    def roadmap_timeline():
+        return build_timeline(coach.store)
+
+    @app.post("/api/curriculum/nodes/{node_id}/days")
+    def curriculum_days(node_id: int, body: DaysIn):
+        if coach.store.curriculum_node(node_id) is None:
+            raise HTTPException(404)
+        coach.store.set_curriculum_days(node_id, body.days)
+        return build_timeline(coach.store)
+
+    @app.get("/api/curriculum/nodes/{node_id}/guide")
+    def curriculum_guide(node_id: int, fresh: bool = False):
+        """How to do this step: written once by the model, then read from the database."""
+        try:
+            learner = learner_text(load_profile(coach.store))
+            text = guide_for(coach.curriculum, coach.llm, node_id, learner, fresh)
+        except KeyError:
+            raise HTTPException(404) from None
+        return {"id": node_id, "guide": text}
+
+    @app.post("/api/roadmap/pace")
+    def roadmap_pace(body: PaceIn):
+        coach.store.set_setting("roadmap_concept_days", str(body.concept_days))
+        return {"concept_days": concept_days(coach.store)}
 
     @app.get("/api/curriculum")
     def curriculum():
@@ -311,7 +456,7 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         if found is None:
             raise HTTPException(404, "not a readable file")
         text, truncated = read_text(found)
-        return {"path": path, "name": found.name, "text": text, "truncated": truncated}
+        return {"path": path, "name": found.name, "text": redact(text), "truncated": truncated}
 
     map_cache: dict[tuple, tuple[float, GoalMap]] = {}
 
@@ -383,6 +528,28 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
             "company_star": team.company_star if team else "",
             "preview": snapshot().model_dump(mode="json"),
         }
+
+    # ---- the person's own profile (settings view); the name also names the team snapshot ----
+    @app.get("/api/profile")
+    def get_profile() -> dict:
+        star = coach.curriculum.star()
+        return {
+            **load_profile(coach.store).model_dump(),
+            "display_name": person_name(),
+            "guiding_star": star.title if star else "",
+            "share": coach.store.get_setting("share") == "on",
+            "team": bool(settings.team_dir),
+            "concept_days": concept_days(coach.store),
+        }
+
+    @app.post("/api/profile")
+    def set_profile(body: Profile) -> dict:
+        old_name = person_name()
+        save_profile(coach.store, body)
+        if settings.team_dir and old_name != person_name() and coach.store.get_setting("share") == "on":
+            remove_snapshot(settings.team_dir, old_name)  # the snapshot moves to the new name
+        sync_share()
+        return get_profile()
 
     @app.get("/api/me")
     def get_me() -> dict:

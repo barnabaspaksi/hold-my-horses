@@ -7,13 +7,36 @@ app = typer.Typer(help="Hold my horses: your in-house AI coach.", no_args_is_hel
 
 
 @app.command()
-def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
-    """Run the web UI."""
+def serve(host: str = "127.0.0.1", port: int = 8443, http_port: int = 8000) -> None:
+    """Run the web UI on https. The old http port only redirects to it (0 turns it off)."""
+    import asyncio
+
     import uvicorn
 
+    from coach.tls import certificate, redirect_app
     from coach.web.app import create_app
 
-    uvicorn.run(create_app(), host=host, port=port)
+    settings = get_settings()
+    cert, key = certificate(settings)
+    config = uvicorn.Config(
+        create_app(settings), host=host, port=port, ssl_certfile=str(cert), ssl_keyfile=str(key)
+    )
+    main = uvicorn.Server(config)
+    servers = [main]
+    if http_port:
+        redirect = uvicorn.Config(redirect_app(port), host=host, port=http_port, log_level="warning")
+        servers.append(uvicorn.Server(redirect))
+    typer.echo(f"Hold my horses: https://{host}:{port}  (http://{host}:{http_port} redirects there)")
+    if not settings.tls_cert:
+        typer.echo(
+            "The certificate is self-signed: the browser warns once, accept it for 127.0.0.1. "
+            "For no warning, make one with mkcert and set COACH_TLS_CERT and COACH_TLS_KEY."
+        )
+
+    async def run() -> None:
+        await asyncio.gather(*(server.serve() for server in servers))
+
+    asyncio.run(run())
 
 
 @app.command()

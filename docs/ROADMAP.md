@@ -27,6 +27,8 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E1-06 Prompt eval set: 20 coaching scenarios with expected qualities — personas: U4
 - [x] E1-07 DeepSeek adapter (OpenAI-compatible, httpx, key from `.env`); default provider — personas: U4 — asked by Barni
 - [x] E1-08 Keep coaching in the chat: collect decisions, and use files only as examples — personas: U1,U2 — asked by Barni; do not send the person to open or edit files
+- [x] E1-09 Learning sessions: teach any topic from the model's own knowledge (no notes needed), keep the whole conversation, write a summary note when the session ends, and read past sessions in a Notes tab — personas: U1,U2 — ADR 0009
+- [x] E1-10 Multiple-choice quiz: "quiz me (on X)" or a Quiz button opens a quiz card in the chat; one model call writes 5 questions as JSON, answers are checked in the page, the score and mistakes go into the session note — personas: U1,U2
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
@@ -38,7 +40,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-07 Study picks: name the files and notes worth studying from recent work, gaps, and goals — personas: U1,U2,U3
 - [x] E2-08 Local usage counts: coaching days and turns for the person, with no conversation text — personas: U1,U4,U5
 - [x] E2-09 Guiding star and curriculum: rough roadmap, zoomable steps, atomic units, next task balanced with recent work — personas: U1,U2,U3
-- [x] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — `/roadmap` page (roadmap.js/.css); Roadmap link in the chat header
+- [x] E4-09 Animate the curriculum path from current ideas to the guiding star, with zoom into composed steps — personas: U1,U2 — `/roadmap` page (roadmap.js/.css); Roadmap link in the chat header. Replaced by E4-21
 - [x] E2-10 Concept recommender v2: rank 10+ distinct concepts from chat questions, goals, guiding star, recent work and each pack's concept list; feedback (learning, got it, later) and rotation so the same few do not repeat — personas: U1,U2,U3 — asked by Barni; `concepts.py`, ADR 0006
 - [x] E2-11 Goals from the chat: "my goal is to…" saves a goal, "I want to learn…" becomes a proposal the person accepts or dismisses — personas: U1,U2 — asked by Barni; `goal_capture.py`
 - [x] E2-12 Evolving roadmap: goals mark steps doing or done, new goals become steps, finished stretches close; the model may add or close up to 2 steps every 6 hours; changes logged — personas: U1,U2 — asked by Barni; `evolve.py`
@@ -73,6 +75,11 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E4-15 Start higher on the roadmap: "Start here" and "I know this" on stretches and steps; finishing one finishes its parts, and Next up moves past them. Hover links and graph pulses removed for speed — personas: U1,U2 — asked by Barni
 - [x] E4-16 Map click zoom: click a goal or task circle to zoom onto it and show the mini steps needed to reach that goal — personas: U1,U2 — asked by Denys
 - [x] E4-17 Read a note from the goal map: a read-only panel with editor-style highlighting, opened from the node card, expanded with Ctrl-click, plus a control to minimize the coach list — personas: U1,U2 — asked by Barni
+- [x] E4-18 Today page: the main page opens on a Today view (next step, active goals with inline check-ins, one topic to learn, streak line); Chat and Map are their own tabs in the header, the chat is a centred column, and the coach card, plan, streak and coaching rows fold into one strip above the chat — personas: U1,U2
+- [x] E4-19 Side dock and panel: icon dock (profile, Today, new session, Notes, Map, Settings) next to a searchable tree of coaches, lessons, chats and goals — personas: U1,U2
+- [x] E4-20 Settings with your own profile: name (also the team snapshot name), role, about, avatar colour, level and teaching style (both shape the tutor prompt), guiding star and team sharing, theme — personas: U1,U2,U5
+- [x] E4-21 Roadmap timeline tab: stretches as rows, steps as bars on a calendar with a Now line and the guiding star as a milestone; lengths from days per concept (Settings) or a per-bar override, real start and finish dates recorded on status changes; bar details with Start / Done / I know this, concepts, Teach me and Quiz me. `/roadmap` redirects to the tab — personas: U1,U2
+- [x] E4-22 Roadmap as a plan: step names on the left, one row per step, bars that fit the width, stage rows with progress; clicking a step opens a side panel with "How to do it" (model-written once, saved), Ask the coach with quick prompts, parts with their own how-to — personas: U1,U2
 
 ## E5 Voice — M2
 - [x] E5-01 STT/TTS interfaces; `browser` provider (Web Speech API in the page) — personas: U1
@@ -109,3 +116,4 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E9-02 Simple auth (reverse-proxy SSO header or magic link) and per-user data — personas: U4
 - [ ] E9-03 Backup/restore of the data folder — personas: U4
 - [ ] E9-04 Postgres option behind the store interface — personas: U4
+- [x] E9-05 Security: HTTPS only with a local certificate, http redirects, host allow-list, CSP and security headers, secret files never indexed, secrets redacted from prompts, replies and the file reader (ADR 0010) — personas: U4

@@ -26,6 +26,7 @@ def test_streams_answer_and_sends_system_prompt():
     assert out == "Hello there"
     assert seen["auth"] == "Bearer sk-test"
     assert seen["body"]["model"] == "deepseek-flash" and seen["body"]["stream"] is True
+    assert seen["body"]["thinking"] == {"type": "disabled"} and seen["body"]["max_tokens"] == 900
     assert seen["body"]["messages"][0] == {"role": "system", "content": "You are Ren."}
 
 

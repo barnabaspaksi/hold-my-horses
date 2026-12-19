@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+from coach.secrets import is_secret_file
 from coach.store import Store
 from coach.work.gitinfo import commit_times
 from coach.work.parse import PARSER_VERSION, parse_file, resolve_links
@@ -49,7 +50,7 @@ def iter_files(root: Path):
     if not root.is_dir():
         return
     for path in root.rglob("*"):
-        if any(part in SKIP_DIRS for part in path.parts):
+        if any(part in SKIP_DIRS for part in path.parts) or is_secret_file(path):
             continue
         if path.suffix.lower() in TEXT_SUFFIXES and path.is_file():
             try:

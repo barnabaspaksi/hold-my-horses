@@ -31,12 +31,19 @@ class Settings(BaseSettings):
     notes: str = ""
     recent_days: int = 7
     checkin_days: int = 7  # ask about a goal again after this many days
+    session_idle_minutes: int = 30  # a learning session ends after this long without a message
     weekly_file_budget: int = 100
     plan_max_age_minutes: int = 15
 
     # Team view: a shared folder with team.yaml and people/*.json snapshots (ADR 0005).
     # Unset = /team shows the read-only example team and sharing is off.
     team_dir: Path | None = None
+
+    # Security: HTTPS only, and only these Host headers (blocks DNS-rebinding pages).
+    force_https: bool = True
+    allowed_hosts: str = "127.0.0.1,localhost"
+    tls_cert: Path | None = None  # unset: a self-signed localhost certificate in data/tls
+    tls_key: Path | None = None
 
     @property
     def db_path(self) -> Path:

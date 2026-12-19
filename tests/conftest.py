@@ -22,6 +22,8 @@ def settings(tmp_path: Path) -> Settings:
         context_sources="",
         workspace=workspace,
         notes=str(notes),
+        force_https=False,  # TestClient talks plain http to "testserver"
+        allowed_hosts="testserver,127.0.0.1,localhost",
     )
 
 

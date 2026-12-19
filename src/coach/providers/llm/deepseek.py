@@ -4,8 +4,13 @@ No extra dependency: httpx is already part of the core install.
 
 Settings (env or the project's .env file):
   DEEPSEEK_API_KEY          required (COACH_DEEPSEEK_API_KEY also works)
-  COACH_DEEPSEEK_MODEL      default deepseek-v4-pro (deepseek-flash is cheaper and faster)
+  COACH_DEEPSEEK_MODEL      default deepseek-flash (deepseek-v4-pro costs about 4x more and is slower)
+  COACH_DEEPSEEK_THINKING   default off; "on" lets the model think first (slower, billed as output)
+  COACH_DEEPSEEK_MAX_TOKENS default 900, the longest reply in tokens
   COACH_DEEPSEEK_BASE_URL   default https://api.deepseek.com
+
+Cost: DeepSeek bills a repeated prompt start (cache hit) at about 1/50 of a new one, so
+callers keep the stable part of the system prompt first and the per-turn part last.
 """
 
 import json
@@ -17,7 +22,8 @@ import httpx
 
 from coach.domain import Message
 
-DEFAULT_MODEL = "deepseek-v4-pro"
+DEFAULT_MODEL = "deepseek-flash"
+DEFAULT_MAX_TOKENS = 900
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 
 
@@ -64,11 +70,20 @@ class DeepSeekProvider:
         self.model = model or setting("COACH_DEEPSEEK_MODEL", default=DEFAULT_MODEL)
         base = setting("COACH_DEEPSEEK_BASE_URL", default=DEFAULT_BASE_URL) or DEFAULT_BASE_URL
         self.url = base.rstrip("/") + "/chat/completions"
+        thinking = setting("COACH_DEEPSEEK_THINKING", default="off") or "off"
+        self.thinking = thinking.lower() in {"on", "1", "true"}
+        try:
+            self.max_tokens = int(setting("COACH_DEEPSEEK_MAX_TOKENS", default="") or DEFAULT_MAX_TOKENS)
+        except ValueError:
+            self.max_tokens = DEFAULT_MAX_TOKENS
 
     def stream(self, system: str, messages: Sequence[Message]) -> Iterator[str]:
         body = {
             "model": self.model,
             "stream": True,
+            # Thinking is on by default at DeepSeek: hidden tokens that are billed and waited for.
+            "thinking": {"type": "enabled" if self.thinking else "disabled"},
+            "max_tokens": self.max_tokens,
             "messages": [{"role": "system", "content": system}]
             + [{"role": m.role, "content": m.content} for m in messages],
         }

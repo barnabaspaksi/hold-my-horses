@@ -3,15 +3,13 @@ from fastapi.testclient import TestClient
 from coach.web.app import create_app
 
 
-def test_roadmap_page_and_assets(settings, coach):
+def test_roadmap_tab_and_assets(settings, coach):
     client = TestClient(create_app(settings, coach))
-    page = client.get("/roadmap")
-    assert page.status_code == 200
-    assert "/static/roadmap.js" in page.text and "/static/roadmap.css" in page.text
-    assert 'href="/"' in page.text  # back to the chat
-    assert client.get("/static/roadmap.js").status_code == 200
-    assert client.get("/static/roadmap.css").status_code == 200
-    assert 'href="/roadmap"' in client.get("/").text  # the chat links here
+    page = client.get("/").text
+    assert 'data-view="roadmap"' in page and 'id="roadmap"' in page
+    assert "/static/timeline.js" in page and "/static/timeline.css" in page
+    assert client.get("/static/timeline.js").status_code == 200
+    assert client.get("/static/timeline.css").status_code == 200
 
 
 def test_roadmap_page_flow_uses_the_curriculum_api(settings, coach):
@@ -37,10 +35,9 @@ def test_roadmap_page_flow_uses_the_curriculum_api(settings, coach):
     tree = {node["id"]: node for node in client.get("/api/curriculum").json()["nodes"]}
     assert tree[step["id"]]["status"] == "done"
     assert tree[goals[0]["id"]]["status"] == "doing"
-    js = client.get("/static/roadmap.js").text
+    js = client.get("/static/timeline.js").text
     assert "/status/" in js and "Done" in js
     assert "You reached your guiding star" in js
-    assert "confetti" in js
 
 
 def test_finishing_a_matched_roadmap_goal_marks_the_coaching_goal_done(settings, coach):

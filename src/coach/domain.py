@@ -51,6 +51,7 @@ class Persona(BaseModel):
     job: str
     style: str
     label: str = ""
+    bio: str = ""  # one or two sentences shown on the coach profile, never sent to the model
     focus_areas: list[str] = []
     concepts: list[str] = []  # concrete concepts to teach, one at a time
     goal_templates: list[GoalTemplate] = []
