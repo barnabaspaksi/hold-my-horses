@@ -1,8 +1,12 @@
 """Roadmap timeline: the guiding-star curriculum laid out on a calendar.
 
 Rows are the roadmap stretches; bars are their steps (or the stretch itself while it has
-no steps yet). A bar's length is its own override (est_days), else its concepts times
-the person's days per concept. Real dates win over estimates:
+no steps yet). A bar's length, first match wins:
+- the person's own length (est_days, set in the step panel)
+- the coach's estimate from the step's difficulty (model_days), scaled by the person's
+  pace (days per concept / 2, so the default pace keeps it as is)
+- its concepts times the days per concept (offline, or not estimated yet)
+Real dates win over estimates:
 - done: from started_at to done_at
 - doing: from started_at, at least until today
 - open: queued one after another from the later of today and the previous bar's end
@@ -48,11 +52,13 @@ def build_timeline(store: Store, now: datetime | None = None) -> dict:
         if node.parent_id is not None:
             children.setdefault(node.parent_id, []).append(node)
 
-    def length(node: CurriculumNode, units: int) -> tuple[float, bool]:
-        override = dates.get(node.id or -1, {}).get("est_days")
-        if override:
-            return float(override), False
-        return max(0.5, units * per_concept), True
+    def length(node: CurriculumNode, units: int) -> tuple[float, bool, str]:
+        info = dates.get(node.id or -1, {})
+        if info.get("est_days"):
+            return float(info["est_days"]), False, "you"
+        if info.get("model_days"):
+            return max(0.5, float(info["model_days"]) * per_concept / DEFAULT_CONCEPT_DAYS), True, "coach"
+        return max(0.5, units * per_concept), True, "pace"
 
     bars_in_order: list[tuple[dict, CurriculumNode]] = []
     rows = []
@@ -64,7 +70,7 @@ def build_timeline(store: Store, now: datetime | None = None) -> dict:
             units = len(children.get(item.id or -1, []))
             if item is stretch:
                 units = units or STEPS_PER_EMPTY_STRETCH * CONCEPTS_PER_EMPTY_STEP
-            days, estimated = length(item, units or CONCEPTS_PER_EMPTY_STEP)
+            days, estimated, source = length(item, units or CONCEPTS_PER_EMPTY_STEP)
             done = sum(1 for c in children.get(item.id or -1, []) if c.status == CurriculumStatus.done)
             bar = {
                 "id": item.id,
@@ -74,6 +80,7 @@ def build_timeline(store: Store, now: datetime | None = None) -> dict:
                 "kind": item.kind,
                 "days": round(days, 1),
                 "estimated": estimated,
+                "source": source,
                 "parts": units if item is not stretch or children.get(item.id or -1) else 0,
                 "parts_done": done,
             }
@@ -122,4 +129,6 @@ def build_timeline(store: Store, now: datetime | None = None) -> dict:
         "bars_done": done,
         "bars_total": len(bars_in_order),
         "reached": bool(bars_in_order) and done == len(bars_in_order),
+        "unestimated": sum(1 for b, _ in bars_in_order if b["source"] == "pace" and b["status"] != "done"),
+        "stretches": len(rows),
     }

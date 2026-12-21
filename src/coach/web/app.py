@@ -382,7 +382,23 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
     # ---- roadmap timeline: estimates plus the real start and finish dates ----
     @app.get("/api/roadmap/timeline")
     def roadmap_timeline():
-        return build_timeline(coach.store)
+        writer = coach.curriculum.writer
+        return {**build_timeline(coach.store), "live": bool(writer and writer.live)}
+
+    @app.post("/api/roadmap/estimate")
+    def roadmap_estimate():
+        """One model call: days for every unfinished step that has no estimate yet."""
+        found = coach.curriculum.estimate_missing()
+        return {"estimated": found, **build_timeline(coach.store)}
+
+    @app.post("/api/roadmap/extend")
+    def roadmap_extend():
+        """Add the next stretches toward the star after the last one; nothing is removed."""
+        added = coach.curriculum.extend()
+        if added is None:
+            raise HTTPException(502, "Could not plan further this time. Try again.")
+        sync_share()
+        return {"added": [n.title for n in added], "complete": not added}
 
     @app.post("/api/curriculum/nodes/{node_id}/days")
     def curriculum_days(node_id: int, body: DaysIn):

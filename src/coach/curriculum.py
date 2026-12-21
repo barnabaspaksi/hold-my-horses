@@ -100,6 +100,48 @@ class Curriculum:
             )
         return star
 
+    def extend(self) -> list[CurriculumNode] | None:
+        """Add the next stretches after the last one, keeping everything already there.
+
+        None without a model or a usable answer; [] when the model says the roadmap
+        already reaches the star.
+        """
+        star = self.star()
+        if star is None or star.id is None or self.writer is None:
+            return None
+        stretches = self.store.curriculum_children(star.id)
+        more = self.writer.more(star.title, star.why, [(s.title, s.status.value) for s in stretches])
+        if not more:
+            return more
+        start = max((s.position for s in stretches), default=-1) + 1
+        added = []
+        for i, (title, why) in enumerate(more):
+            node = CurriculumNode(
+                parent_id=star.id, title=title, why=why, kind="roadmap", atomic=False, position=start + i
+            )
+            added.append(self.store.add_curriculum_node(node))
+        return added
+
+    def estimate_missing(self) -> int:
+        """Ask the coach once for the days of every unfinished step that has no estimate yet."""
+        star = self.star()
+        if star is None or star.id is None or self.writer is None:
+            return 0
+        dates = self.store.curriculum_dates()
+        todo = [
+            (n.id, n.title, n.why)
+            for n in self.store.curriculum_nodes()
+            if n.id is not None
+            and n.kind in ("step", "roadmap")
+            and n.status != CurriculumStatus.done
+            and not dates.get(n.id, {}).get("model_days")
+            and not (n.kind == "roadmap" and self.store.curriculum_children(n.id))
+        ]
+        found = self.writer.estimate(star.title, todo[:40])
+        for node_id, days in found.items():
+            self.store.set_curriculum_model_days(node_id, days)
+        return len(found)
+
     def tree(self) -> list[CurriculumNode]:
         return self.store.curriculum_nodes()
 
@@ -388,9 +430,11 @@ class Curriculum:
             return
         written = self._written_children(node)
         if written is not None:
-            for index, (child, units) in enumerate(written):
+            for index, (child, units, days) in enumerate(written):
                 child.parent_id, child.position = node.id, index
                 saved = self.store.add_curriculum_node(child)
+                if days and saved.id is not None:
+                    self.store.set_curriculum_model_days(saved.id, days)
                 for u_index, unit in enumerate(units):
                     unit.parent_id, unit.position = saved.id, u_index
                     self.store.add_curriculum_node(unit)
@@ -409,7 +453,7 @@ class Curriculum:
 
     def _written_children(
         self, node: CurriculumNode
-    ) -> list[tuple[CurriculumNode, list[CurriculumNode]]] | None:
+    ) -> list[tuple[CurriculumNode, list[CurriculumNode], float | None]] | None:
         """Ask the model for this node's children (steps come with their units)."""
         if self.writer is None or not self.writer.live:
             return None
@@ -428,14 +472,15 @@ class Curriculum:
                 (
                     CurriculumNode(title=t, why=w, kind="step", atomic=False),
                     [CurriculumNode(title=ut, why=uw, kind="atomic", atomic=True) for ut, uw in units],
+                    days,
                 )
-                for t, w, units in steps
+                for t, w, units, days in steps
             ]
         if node.kind == "step":
             units = self.writer.units(star.title, self._parent_title(node), node.title, node.why)
             if not units:
                 return None
-            return [(CurriculumNode(title=t, why=w, kind="atomic", atomic=True), []) for t, w in units]
+            return [(CurriculumNode(title=t, why=w, kind="atomic", atomic=True), [], None) for t, w in units]
         return None
 
     def _current_roadmap(self, star_id: int) -> CurriculumNode | None:

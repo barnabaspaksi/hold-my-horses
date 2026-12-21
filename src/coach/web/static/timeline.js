@@ -59,7 +59,20 @@
     return out;
   }
 
-  let data = null, tree = null, selected = null;
+  let data = null, tree = null, selected = null, estimating = false;
+
+  // Steps the coach has not sized yet: one call gives each its own length by difficulty.
+  async function estimateOnce() {
+    if (estimating || !data || !data.live || !data.unestimated) return;
+    estimating = true;
+    $("tlDone").textContent = "Estimating each step from its difficulty…";
+    try {
+      const res = await post("/api/roadmap/estimate");
+      if (res.ok) await load();
+    } finally {
+      estimating = false;
+    }
+  }
 
   async function load() {
     try {
@@ -88,9 +101,39 @@
     $("tlReached").hidden = !data.reached;
     $("tlReached").textContent = data.reached ? "You reached your guiding star: " + data.star.title + "." : "";
     draw();
+    footer();
     if (selected && findBar(selected)) openDetail(selected, false);
     else closeDetail();
+    estimateOnce();
   }
+
+  function footer() {
+    const last = data.rows[data.rows.length - 1];
+    $("tlFoot").hidden = !last;
+    if (!last) return;
+    $("tlEnds").textContent = `${data.stretches} stretches · the roadmap ends with “${last.title}”.`;
+    $("tlMore").textContent = "Plan further toward " + data.star.title;
+    $("tlMore").disabled = !data.live;
+    $("tlMore").title = data.live ? "Adds the next, harder stretches after the last one. Nothing is removed." : "Needs the model (DeepSeek) to plan further.";
+  }
+  $("tlMore").addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    $("tlMoreStatus").textContent = "Planning the next stretches…";
+    try {
+      const res = await post("/api/roadmap/extend");
+      if (!res.ok) throw new Error("extend");
+      const out = await res.json();
+      $("tlMoreStatus").textContent = out.complete
+        ? "The coach thinks the roadmap already reaches your guiding star."
+        : `Added ${out.added.length}: ${out.added.join(", ")}.`;
+      await load();
+    } catch (err) {
+      $("tlMoreStatus").textContent = "Could not plan further. Try again.";
+    } finally {
+      btn.disabled = !data.live;
+    }
+  });
 
   // Text width for packing: a canvas measure with the page font, no layout reads.
   const measure = (() => {
@@ -333,6 +376,8 @@
     input.value = String(bar.days);
     input.setAttribute("aria-label", "Length in days");
     lengthRow.append(node("span", "", "Length"), input, node("span", "", "days"), button("Save", () => lengthRow.requestSubmit()));
+    const SOURCE = { you: "Set by you.", coach: "Estimated by the coach from how hard this step is.", pace: "From your pace in Settings." };
+    lengthRow.append(node("small", "tld-source", SOURCE[bar.source] || ""));
     if (!bar.estimated) lengthRow.append(button("Use the estimate", async () => { await post(`/api/curriculum/nodes/${id}/days`, { days: null }); await load(); }, "link"));
     lengthRow.addEventListener("submit", async e => {
       e.preventDefault();

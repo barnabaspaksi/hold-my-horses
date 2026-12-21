@@ -161,7 +161,10 @@ class Store:
             self.conn.execute("ALTER TABLE work_files ADD COLUMN parser INTEGER NOT NULL DEFAULT 0")
             self.conn.commit()
         columns = {row[1] for row in self.conn.execute("PRAGMA table_info(curriculum)")}
-        added = (("started_at", "TEXT"), ("done_at", "TEXT"), ("est_days", "REAL"), ("guide", "TEXT"))
+        added = (
+            ("started_at", "TEXT"), ("done_at", "TEXT"), ("est_days", "REAL"), ("guide", "TEXT"),
+            ("model_days", "REAL"),
+        )  # fmt: skip
         for name, kind in added:
             if name not in columns:
                 self.conn.execute(f"ALTER TABLE curriculum ADD COLUMN {name} {kind}")
@@ -421,11 +424,20 @@ class Store:
 
     def curriculum_dates(self) -> dict[int, dict]:
         """Real dates and length overrides per node, for the timeline."""
-        rows = self.conn.execute("SELECT id, started_at, done_at, est_days FROM curriculum")
+        rows = self.conn.execute("SELECT id, started_at, done_at, est_days, model_days FROM curriculum")
         return {
-            r["id"]: {"started_at": r["started_at"], "done_at": r["done_at"], "est_days": r["est_days"]}
+            r["id"]: {
+                "started_at": r["started_at"],
+                "done_at": r["done_at"],
+                "est_days": r["est_days"],  # set by the person
+                "model_days": r["model_days"],  # estimated by the coach from the step's difficulty
+            }
             for r in rows
         }
+
+    def set_curriculum_model_days(self, node_id: int, days: float | None) -> None:
+        self.conn.execute("UPDATE curriculum SET model_days = ? WHERE id = ?", (days, node_id))
+        self.conn.commit()
 
     def curriculum_guide(self, node_id: int) -> str:
         row = self.conn.execute("SELECT guide FROM curriculum WHERE id = ?", (node_id,)).fetchone()

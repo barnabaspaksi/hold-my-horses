@@ -47,6 +47,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E2-13 Personalized roadmap: the model writes the stretches, steps and units from the star, the person's goals, recent work and memory; readable fallback titles without a model — personas: U1,U2,U3 — asked by Barni; `personalize.py`, ADR 0007
 - [x] E2-14 Done from the chat: plain "I already know/did X" or understanding shown in the chat marks the matching roadmap item done, with the evidence logged — personas: U1,U2 — asked by Barni; `understanding.py`
 - [x] E2-15 Decision notes: save each chat decision as a markdown note at the root of the passed folder — personas: U1,U2 — asked by Barni; ADR 0008
+- [x] E2-16 Roadmap depth and real lengths: the whole path to the star (6 to 10 stretches, foundations to advanced), "Plan further" adds the next stretches without removing anything, and each step gets its own length from its difficulty (model estimate, scaled by pace; own length wins) — personas: U1,U2
 
 ## E3 Context ingestion — M1
 - [x] E3-01 ContextSource interface + local folder source with keyword search — personas: U1

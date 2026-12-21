@@ -14,7 +14,8 @@ def _star(client):
 
 def test_no_star_gives_an_empty_timeline(settings, coach):
     client = TestClient(create_app(settings, coach))
-    assert client.get("/api/roadmap/timeline").json() == {"star": None, "rows": []}
+    empty = client.get("/api/roadmap/timeline").json()
+    assert empty["star"] is None and empty["rows"] == []
 
 
 def test_open_bars_queue_after_now_and_end_at_the_star(settings, coach):

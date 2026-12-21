@@ -4,6 +4,11 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-19 — Roadmap: the whole way, and lengths by difficulty (E2-16)
+- Every step was 6 days: the length was parts × days per concept and the model always wrote 3 parts. Now the step prompt asks for realistic days per step (`STEP: title | why | days`), stored as `curriculum.model_days`; existing steps get theirs from one call (`/api/roadmap/estimate`, run once by the page). Order: own length > coach estimate × pace/2 > parts × pace.
+- Roadmaps stopped after the basics: the prompt asked for 4 or 5 stretches. It now asks for the whole path (6 to 10 stretches, foundations to the level the star means), and "Plan further" (`/api/roadmap/extend`, `Curriculum.extend`) appends the next 3 to 6 harder stretches without touching progress.
+- Next: let the coach re-estimate a step after it was finished faster or slower than planned.
+
 ## 2026-12-19 — Roadmap after the "Workflow plan" reference; status pills
 - The roadmap tab follows the user's reference: one rounded card with the title and the time to go, dates on top, a Now marker with a triangle and a line, labelled bars staggered down the card (each at least as wide as its title, the day pill keeps the true length), stages grouped by a gap, the guiding star as a diamond milestone. Done = cream, in progress = blue, upcoming = dark, the next step outlined.
 - Status pills after the user's status reference (`static/status.js`): icon + word on a tinted fill for Done, In progress, Up next, Not started and Check-in due. Used in the step panel, its parts, the Notes list and Today's goals. Guides render `code`.

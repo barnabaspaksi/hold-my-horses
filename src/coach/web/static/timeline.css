@@ -196,3 +196,10 @@
   .tl-meta { align-items: flex-start; }
 }
 .tld-guide code, .tld-part-guide code { font: 12.5px/18px var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--raised); color: var(--ink); overflow-wrap: anywhere; }
+.tl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--secondary); }
+.tl-foot[hidden] { display: none; }
+.tl-foot-act { display: flex; align-items: center; gap: 12px; }
+#tlMore { min-height: 34px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--ink); color: var(--bg); font: inherit; font-size: 14px; font-weight: 500; }
+#tlMore:disabled { background: var(--raised); color: var(--mute); cursor: default; }
+#tlMoreStatus { color: var(--secondary); }
+.tld-source { flex-basis: 100%; font-size: 12px; color: var(--mute); }
