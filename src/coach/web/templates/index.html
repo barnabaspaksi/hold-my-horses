@@ -59,7 +59,8 @@
       "generalist-dev": "Ren",
       "software-coach": "Software",
       "business-coach": "Business",
-      "philosopher": "Philosopher"
+      "philosopher": "Philosopher",
+      "onboarding": "Juno"
     } %}
     {% for item in rail %}
     <button class="coach-option{% if item.id == persona.id %} active{% endif %}" type="button"
@@ -601,6 +602,13 @@ const form = $("f");
 const input = $("t");
 const sendBtn = $("send");
 const scroll = () => requestAnimationFrame(() => log.scrollTo({ top: log.scrollHeight }));
+// The session bar appears after a reply and makes the chat shorter: keep its last line in view.
+let logHeight = log.clientHeight;
+new ResizeObserver(() => {
+  const atEnd = log.scrollHeight - log.scrollTop - logHeight < 24;
+  logHeight = log.clientHeight;
+  if (atEnd) scroll();
+}).observe(log);
 
 function markTrail(out) {
   const text = out.textContent || "";
@@ -613,10 +621,29 @@ function markTrail(out) {
   line.textContent = text.slice(idx).trim();
   out.append(line);
 }
-function CoachMessage(text) {
+// The excerpts the coach was given for a reply. Click one to read the file.
+function SourceList(sources) {
+  const files = [...new Set((sources || []).map(s => s.replace(/:\d+$/, "")))];
+  if (!files.length) return "";
+  return el("div", { class: "sources" }, el("span", {}, "Looked at"),
+    files.map(f => el("button", {
+      type: "button", title: f,
+      onclick: () => { window.setView("map"); Graph.read(f); }
+    }, f.split("/").pop())));
+}
+function CoachMessage(text, sources) {
   const body = el("div", { class: "txt" }, text);
+  const msg = el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), body);
   markTrail(body);
-  return el("div", { class: "msg coach" }, el("div", { class: "who" }, PERSONA), body);
+  msg.append(SourceList(sources));
+  return msg;
+}
+async function showSources(msg) {
+  try {
+    const live = await (await fetch("/api/sessions/current")).json();
+    const last = live && live.transcript[live.transcript.length - 1];
+    if (last && last.role === "assistant") msg.append(SourceList(last.sources));
+  } catch (e) {} // the reply stands without its sources
 }
 function UserMessage(text) {
   return el("div", { class: "msg user" }, el("div", {}, text));
@@ -876,6 +903,7 @@ async function streamReply(text) {
     if (!started) revealReply();
     speakSentences(buf, true);
     markTrail(out);
+    await showSources(msg);
     if (window.Graph) Graph.discuss(text + " " + out.textContent);
     loadPlan();
     window.dispatchEvent(new Event("coach:turn"));
@@ -926,7 +954,7 @@ input.addEventListener("input", () => sendBtn.disabled = !coachAvailable() || !i
 form.addEventListener("submit", e => { e.preventDefault(); submit(); });
 
 function showTranscript(turns) {
-  log.replaceChildren(...turns.map(t => t.role === "user" ? UserMessage(t.content) : CoachMessage(t.content)));
+  log.replaceChildren(...turns.map(t => t.role === "user" ? UserMessage(t.content) : CoachMessage(t.content, t.sources)));
   rouletteOpen = false;
   scroll();
 }
@@ -1569,12 +1597,12 @@ const Graph = (() => {
       }).join("\n");
     }).join("");
   }
-  async function openReader(node, expanded) {
-    const rel = path(node);
+  const openReader = (node, expanded) => readFile(path(node), node.label, expanded);
+  async function readFile(rel, label, expanded) {
     reader.hidden = false;
     reader.classList.toggle("expanded", !!expanded);
     $("readerExpand").textContent = expanded ? "Dock" : "Expand";
-    $("readerName").textContent = node.label;
+    $("readerName").textContent = label;
     $("readerPath").textContent = rel;
     $("readerCode").textContent = "Reading…";
     const res = await fetch("/api/read?path=" + encodeURIComponent(rel));
@@ -1639,7 +1667,7 @@ const Graph = (() => {
   new ResizeObserver(resize).observe(cv); resize();
   load(false); requestAnimationFrame(tick);
   setInterval(() => { if (!document.hidden && !down) load(); }, 60000); // pick up new commits
-  return {discuss, load, focusState: () => ({
+  return {discuss, load, read: rel => readFile(rel, rel.split("/").pop()), focusState: () => ({
     id: selected && selected.id, zoom: view.k, steps: miniSteps.map(step => step.label),
     extras: nodes.filter(n => n.extra).length
   })};

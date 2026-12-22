@@ -4,6 +4,12 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-22 — Onboarding coach and sources under replies (E6-03, E3-05)
+- Done: E6-03. Juno (`packs/onboarding`) has 30/60/90-day goals and answers company questions from the text of `.md`, `.txt` and `.rst` files in the context folders (`documents.py`, ADR 0012). "Explain the vacation policy" stays a question for Juno; it does not open a lesson.
+- Done: E3-05. Each reply stores the excerpts the coach was given, and the chat lists them as "Looked at". This shows what the coach received, not proof that it used them.
+- Learned: the chat only sent indexed titles and summaries, so no coach could answer from the content of a document before.
+- Next: a demo handbook with test questions, to measure whether keyword search is enough or E3-04 (embeddings) is needed; E3-07 for PDF and Office files.
+
 ## 2026-12-22 — Keyring fallback and GitHub CI off
 - `get_api_key` now returns `None` when the OS keyring raises `KeyringError` (including `NoKeyringError` on headless Linux), so missing-key fallbacks such as `test_deepseek_without_key_falls_back_to_echo` can run. `set_api_key` still raises on write failure.
 - Removed `.github/workflows/ci.yml` and the CI workflow test so GitHub Actions no longer runs on push or pull request.

@@ -132,9 +132,9 @@ class LearningSessions:
                 live = item
         return live
 
-    def for_message(self, text: str, coach: str) -> dict:
+    def for_message(self, text: str, coach: str, lessons: bool = True) -> dict:
         """The session a new chat message belongs to: a new lesson, the open one, or a new chat."""
-        topic = topic_from(text)
+        topic = topic_from(text) if lessons else ""
         if topic:
             return self.start(topic, coach)
         return self.current() or self.store.open_session(title_from(text), coach, "chat")

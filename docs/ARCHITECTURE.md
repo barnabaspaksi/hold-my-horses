@@ -66,7 +66,7 @@ small interface (a `typing.Protocol`) and is selected by name in config.
 | `stt` | `STTProvider.transcribe(audio: bytes, mime) -> str` | `COACH_STT_PROVIDER` | `browser` | `coach.stt` |
 | `tts` | `TTSProvider.synthesize(text) -> bytes \| None` | `COACH_TTS_PROVIDER` | `browser` | `coach.tts` |
 | `context` | `ContextSource.search(query, limit) -> list[Snippet]` | `COACH_CONTEXT_SOURCES` | `folder`, `git`, `vault` | `coach.context` |
-| job pack | YAML folder in `packs/` | `COACH_PACK`, or the coach chosen in the UI | `generalist-dev`, plus `software-coach`, `business-coach`, `philosopher` | (files, not code) |
+| job pack | YAML folder in `packs/` | `COACH_PACK`, or the coach chosen in the UI | `generalist-dev`, plus `software-coach`, `business-coach`, `philosopher`, `onboarding` | (files, not code) |
 | asset pack | YAML + files in `assets/` | `COACH_ASSET_PACK` | `default` | (files, not code) |
 
 ### Adding a provider (code plug-ins)
@@ -91,6 +91,8 @@ style prompt), focus areas (concepts this job tends to need), goal templates and
 optional `voice`/`asset_pack` hints. New job = new folder; no code. The header
 picker lists every pack. Software coach, Business coach, and Philosopher read
 the same local work and guide the next step from their own expertise.
+A pack with `reads_documents: true` (Juno) also gets matching passages from the
+text documents in the context folders (`documents.py`, ADR 0012).
 
 ### Adding visual assets
 
