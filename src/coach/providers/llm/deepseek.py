@@ -23,6 +23,7 @@ from pathlib import Path
 import httpx
 import truststore
 
+from coach.credentials import get_api_key
 from coach.domain import Message
 
 DEFAULT_MODEL = "deepseek-flash"
@@ -66,7 +67,9 @@ class DeepSeekProvider:
         self.client = client or httpx.Client(
             timeout=httpx.Timeout(10.0, read=120.0), verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         )
-        self.api_key = api_key or setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY")
+        self.api_key = (
+            api_key or setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY") or get_api_key("deepseek")
+        )
         if not self.api_key:
             raise RuntimeError(
                 "DeepSeek needs an API key: put DEEPSEEK_API_KEY=... in the .env file at the project "

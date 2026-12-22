@@ -118,3 +118,4 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [ ] E9-03 Backup/restore of the data folder — personas: U4
 - [ ] E9-04 Postgres option behind the store interface — personas: U4
 - [x] E9-05 Security: HTTPS only with a local certificate, http redirects, host allow-list, CSP and security headers, secret files never indexed, secrets redacted from prompts, replies and the file reader (ADR 0010) — personas: U4
+- [x] E9-06 Windows desktop setup and packaged launcher: native window for provider/API key/workspace folders, store the key in Windows Credential Manager and remember folder choices locally, then launch the existing local web UI — personas: U4 — requested by Barni

@@ -2,14 +2,13 @@
 
 COACH_TLS_CERT and COACH_TLS_KEY point at your own certificate (for example one made
 with mkcert, which browsers trust without a warning). Without them, a self-signed
-certificate for localhost and 127.0.0.1 is made once with openssl and kept in
+certificate for localhost and 127.0.0.1 is made once with cryptography and kept in
 COACH_DATA_DIR/tls (the key is readable by you only).
 """
 
 from __future__ import annotations
 
-import shutil
-import subprocess
+import ipaddress
 from pathlib import Path
 
 from coach.config import Settings
@@ -25,23 +24,46 @@ def certificate(settings: Settings) -> tuple[Path, Path]:
     cert, key = folder / "localhost.crt", folder / "localhost.key"
     if cert.is_file() and key.is_file():
         return cert, key
-    openssl = shutil.which("openssl")
-    if not openssl:
-        raise RuntimeError(
-            "HTTPS needs a certificate: install openssl, or set COACH_TLS_CERT and COACH_TLS_KEY."
-        )
     folder.mkdir(parents=True, exist_ok=True)
     folder.chmod(0o700)
-    subprocess.run(
-        [
-            openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "825",
-            "-subj", "/CN=localhost",
-            "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1",
-            "-keyout", str(key), "-out", str(cert),
-        ],
-        check=True,
-        capture_output=True,
-    )  # fmt: skip
+    from datetime import UTC, datetime, timedelta
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
+    now = datetime.now(UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(private_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(days=825))
+        .add_extension(
+            x509.SubjectAlternativeName(
+                [
+                    x509.DNSName("localhost"),
+                    x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
+                    x509.IPAddress(ipaddress.ip_address("::1")),
+                ]
+            ),
+            critical=False,
+        )
+        .sign(private_key, hashes.SHA256())
+    )
+    key.write_bytes(
+        private_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.TraditionalOpenSSL,
+            serialization.NoEncryption(),
+        )
+    )
+    cert.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
     key.chmod(0o600)
     return cert, key
 

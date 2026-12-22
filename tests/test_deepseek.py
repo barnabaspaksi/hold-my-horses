@@ -14,7 +14,8 @@ def sse(*chunks: str) -> bytes:
     return ("".join(lines) + "data: [DONE]\n\n").encode()
 
 
-def test_streams_answer_and_sends_system_prompt():
+def test_streams_answer_and_sends_system_prompt(monkeypatch):
+    monkeypatch.setenv("COACH_DEEPSEEK_API_KEY_HEADER", "Authorization")
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -82,9 +83,20 @@ def test_http_error_is_shown_without_the_key():
 def test_key_comes_from_env_file(tmp_path, monkeypatch):
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("COACH_DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setattr(deepseek, "get_api_key", lambda provider: None)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(RuntimeError, match="exactly .env"):
         DeepSeekProvider()
     (tmp_path / ".env").write_text('# comment\nDEEPSEEK_API_KEY="sk-from-file"\n')
     assert read_env_file()["DEEPSEEK_API_KEY"] == "sk-from-file"
     assert DeepSeekProvider().api_key == "sk-from-file"
+
+
+def test_keyring_key_is_used_when_no_environment_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("COACH_DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("COACH_DEEPSEEK_API_KEY_HEADER", raising=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(deepseek, "get_api_key", lambda provider: "credential-key")
+
+    assert DeepSeekProvider().api_key == "credential-key"

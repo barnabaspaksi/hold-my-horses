@@ -11,6 +11,7 @@ from collections.abc import Iterator, Sequence
 
 import anthropic
 
+from coach.credentials import get_api_key
 from coach.domain import Message
 
 
@@ -20,7 +21,8 @@ class AnthropicProvider:
     def __init__(self, model: str | None = None, effort: str | None = None) -> None:
         self.model = model or os.getenv("COACH_ANTHROPIC_MODEL", "claude-opus-5-5")
         self.effort = effort or os.getenv("COACH_ANTHROPIC_EFFORT", "medium")
-        self.client = anthropic.Anthropic()
+        api_key = os.getenv("ANTHROPIC_API_KEY") or get_api_key("anthropic")
+        self.client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
 
     def stream(self, system: str, messages: Sequence[Message]) -> Iterator[str]:
         with self.client.beta.messages.stream(

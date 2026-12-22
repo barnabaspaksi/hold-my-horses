@@ -5,9 +5,11 @@ import subprocess
 import pytest
 from fastapi.testclient import TestClient
 
+from coach import goalmap
 from coach.domain import CheckIn, Goal, GoalStatus
 from coach.goalmap import build_goal_map, recent_activity, terms
 from coach.web.app import create_app
+from coach.work.gitinfo import run_git
 
 
 def git(root, *args, env=None):
@@ -40,6 +42,24 @@ def repo(tmp_path):
 
 def test_terms_stem_and_drop_noise():
     assert terms("Testing strategy for the tests") == {"test", "strategy"}
+
+
+@pytest.mark.parametrize("runner", [run_git, goalmap._git])
+def test_git_subprocesses_do_not_open_console_windows(monkeypatch, tmp_path, runner):
+    seen = {}
+
+    def fake_run(*args, **kwargs):
+        seen.update(kwargs)
+        return subprocess.CompletedProcess(args[0], 0, stdout="ok")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    if runner is run_git:
+        assert runner(tmp_path, ["status"]) == "ok"
+    else:
+        assert runner(tmp_path, "status") == "ok"
+
+    assert seen["creationflags"] == getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def test_recent_activity_from_git(repo):

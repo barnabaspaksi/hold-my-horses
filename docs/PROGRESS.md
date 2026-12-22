@@ -4,10 +4,28 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-22 — Suppress Git console windows in desktop app
+- Git subprocesses used for workspace activity and history no longer create transient Windows console windows, which could interrupt typing in the packaged desktop app.
+- Next: rebuild the Windows executable and verify the popups are gone during normal use.
+
+## 2026-12-22 — Default desktop OpenAI header to api-key
+- The desktop setup now defaults OpenAI-compatible providers to `api-key` and upgrades a saved `Authorization` default for OpenAI on startup, while allowing the header to be edited. Added a focused default test.
+- Next: rebuild the Windows executable to get the updated setup default.
+
+## 2026-12-22 — Match configured OpenAI-compatible key header
+- OpenAI-compatible requests now send the API key only in the selected header: Bearer authorization by default, or a raw key for a custom header such as `api-key`. Added a test asserting the custom-header case does not also send `Authorization`.
+- Next: rebuild the Windows executable and verify against the corporate gateway.
+
+## 2026-12-22 — Windows desktop launcher and OpenAI-compatible provider (E9-06)
+- Done: E9-06. Added a Tkinter setup window, provider/model/custom endpoint and key-header fields, remembered workspace/notes folders, Windows Credential Manager key storage, and startup of the existing HTTPS web UI. Added an OpenAI-compatible streaming provider and PyInstaller one-folder build. Disabled Uvicorn console logging in the GUI launcher so headless startup does not require a `default` formatter.
+- Validation: `uv run ruff check .`, all 166 tests, and `uv run pyinstaller --noconfirm coach.spec` pass on Windows. Full application interaction and the custom corporate endpoint still require a manual test in the target environment.
+- Next: verify the configured corporate gateway and its model-specific request compatibility.
+
 ## 2026-12-22 — Trust the system CA store for DeepSeek requests
 - The DeepSeek provider's default `httpx` client now uses `truststore` with a TLS client context, allowing Windows-installed enterprise roots (including a Zscaler root, if installed) to validate model endpoint certificates. Added a focused test and runtime dependency.
 - Added configurable API-key header support for custom gateways; `COACH_DEEPSEEK_API_KEY_HEADER=api-key` sends the configured key in that header, while the default remains Bearer authorization.
-- Next: verify against the configured endpoint; gateway-specific payload compatibility may still need configuration.
+- Captured E9-06: Windows `.exe` launcher with native setup, API key stored in Windows Credential Manager, remembered folder selections, and the existing local web UI opened after configuration.
+- Next: verify against the configured endpoint; gateway-specific payload compatibility may still need configuration. E9-06 remains roadmap work.
 
 ## 2026-12-19 — Roadmap: the whole way, and lengths by difficulty (E2-16)
 - Every step was 6 days: the length was parts × days per concept and the model always wrote 3 parts. Now the step prompt asks for realistic days per step (`STEP: title | why | days`), stored as `curriculum.model_days`; existing steps get theirs from one call (`/api/roadmap/estimate`, run once by the page). Order: own length > coach estimate × pace/2 > parts × pace.

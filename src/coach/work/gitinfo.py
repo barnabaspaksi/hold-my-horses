@@ -12,6 +12,7 @@ def run_git(root: Path, args: list[str], timeout: int = 15) -> str | None:
             text=True,
             timeout=timeout,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

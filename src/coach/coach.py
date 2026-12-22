@@ -1,5 +1,6 @@
 """The coaching loop. Depends only on interfaces, never on concrete providers."""
 
+import os
 import re
 import threading
 from collections.abc import Iterator, Sequence
@@ -165,11 +166,17 @@ def build_system_prompt(
 
 def _llm_provider_name(name: str) -> str:
     """Use the offline echo coach when DeepSeek is selected but no key is set."""
+    if name == "openai":
+        from coach.credentials import get_api_key
+
+        from_env = os.getenv("COACH_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
+        return name if from_env or get_api_key(name) else "echo"
     if name != "deepseek":
         return name
+    from coach.credentials import get_api_key
     from coach.providers.llm.deepseek import setting
 
-    if setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY"):
+    if setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY") or get_api_key(name):
         return name
     return "echo"
 
@@ -341,9 +348,7 @@ class Coach:
     def sync_goals_from_curriculum(self) -> None:
         """When a matched roadmap goal or step is finished, finish the coaching goal too."""
         by_title = {
-            n.title.strip().lower(): n
-            for n in self.curriculum.tree()
-            if n.kind in ("roadmap", "step")
+            n.title.strip().lower(): n for n in self.curriculum.tree() if n.kind in ("roadmap", "step")
         }
         changed = False
         for goal in self.store.goals():
@@ -492,6 +497,7 @@ class Coach:
             learner_text(load_profile(self.store)),
         )
         return system, self.sessions.history(session["id"])
+
 
 def _last_assistant(store: Store) -> str:
     for message in reversed(store.recent_messages(8)):

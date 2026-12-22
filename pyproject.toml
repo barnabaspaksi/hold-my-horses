@@ -6,17 +6,21 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.168.3",
+    "cryptography>=45.0.0",
     "httpx>=0.29.0",
+    "keyring>=25.6.0",
     "jinja2>=3.1.6",
     "pydantic-settings>=2.16.4",
     "pyyaml>=6.0.5",
     "truststore>=0.10.5",
     "typer>=0.29.4",
     "uvicorn[standard]>=0.58.0",
+    "pypdf>=7.4.2",
 ]
 
 [project.scripts]
 coach = "coach:main"
+coach-desktop = "coach.desktop:run"
 
 [project.optional-dependencies]
 anthropic = [
@@ -30,6 +34,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "pyinstaller>=6.19.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

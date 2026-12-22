@@ -1,5 +1,6 @@
 """Typed settings. Every value can be set with a COACH_* env var or in .env."""
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,12 +8,19 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def resource_root() -> Path:
+    """Return the source or PyInstaller resource directory."""
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS)
+    return Path(__file__).resolve().parents[2]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="COACH_", env_file=".env", extra="ignore")
 
     data_dir: Path = Path("data")
-    packs_dir: Path = Path("packs")
-    assets_dir: Path = Path("assets")
+    packs_dir: Path = resource_root() / "packs"
+    assets_dir: Path = resource_root() / "assets"
 
     pack: str = "generalist-dev"
     asset_pack: str = "default"

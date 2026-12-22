@@ -78,6 +78,21 @@ uv run coach doctor       # checks packs, providers and the data folder
 uv run coach serve        # https://127.0.0.1:8443 (http://127.0.0.1:8000 redirects)
 ```
 
+### Windows desktop executable
+
+The setup window supports DeepSeek, Anthropic, OpenAI-compatible services (including custom gateways), and offline Echo. It stores API keys in Windows Credential Manager and saves provider and folder choices under `%LOCALAPPDATA%\HoldMyHorses`; keys are never written to that settings file. Choose a workspace and optional notes folders, then launch the local HTTPS UI. The first browser visit will show a warning for its self-signed localhost certificate.
+
+To build the Windows executable from a Windows checkout:
+
+```powershell
+uv sync --group dev --extra anthropic
+uv run pyinstaller coach.spec
+```
+
+The executable is created in `dist\HoldMyHorses\HoldMyHorses.exe` (one-folder distribution). Zip and distribute the entire `dist\HoldMyHorses` folder; building on Windows is required for a Windows executable. The Anthropic provider is included in this build; omit `--extra anthropic` if it is not needed.
+
+For an OpenAI-compatible gateway, choose `openai` in setup and enter its base URL, model, API key, and the exact API-key header required by the gateway. For gateways configured with an `api-key` request header, set **Key header** to `api-key`; the provider sends the key only in that header, without a Bearer prefix. Standard OpenAI endpoints use `Authorization` by default. Enter the base URL without `/chat/completions`, since the provider appends that path.
+
 Try it offline, without any key:
 
 ```bash
@@ -102,9 +117,10 @@ Settings come from environment variables or `.env` (gitignored; start from
 | Variable | Default | What it does |
 |---|---|---|
 | `DEEPSEEK_API_KEY` | | Key for the default DeepSeek model. The DeepSeek HTTP client uses the operating system's certificate store for outbound TLS. |
-| `COACH_LLM_PROVIDER` | `deepseek` | `deepseek`, `anthropic`, or `echo` (offline, for tests) |
+| `COACH_LLM_PROVIDER` | `deepseek` | `deepseek`, `openai` (OpenAI-compatible), `anthropic`, or `echo` (offline, for tests) |
 | `COACH_DEEPSEEK_MODEL` | `deepseek-v4-pro` | DeepSeek model name |
 | `COACH_DEEPSEEK_API_KEY_HEADER` | `Authorization` | API key header; set to `api-key` for gateways requiring that header (sends key without `Bearer`) |
+| `COACH_OPENAI_API_KEY_HEADER` | `Authorization` | API key header; custom headers such as `api-key` receive the key without `Bearer` |
 | `COACH_ANTHROPIC_MODEL` | `claude-opus-5-5` | Claude model name |
 | `COACH_USER_NAME` | `the user` | How the coach addresses you |
 | `COACH_PACK` | `generalist-dev` | Default coach persona (job pack) |
