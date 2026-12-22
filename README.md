@@ -241,8 +241,8 @@ uv run ruff check . && uv run pytest     # must pass before a task is done
 uv run scripts/roadmap.py                # status per epic and the next tasks
 ```
 
-Tests run offline: they use the `echo` provider and temp folders. CI runs the
-same checks on every push (`.github/workflows/ci.yml`).
+Tests run offline: they use the `echo` provider and temp folders. Run the
+commands above locally; GitHub Actions CI is turned off.
 
 How to pick up work, for humans and coding agents alike, is in
 [AGENTS.md](AGENTS.md). In short: take the next open task in

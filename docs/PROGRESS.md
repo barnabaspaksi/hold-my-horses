@@ -4,6 +4,11 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-22 — Keyring fallback and GitHub CI off
+- `get_api_key` now returns `None` when the OS keyring raises `KeyringError` (including `NoKeyringError` on headless Linux), so missing-key fallbacks such as `test_deepseek_without_key_falls_back_to_echo` can run. `set_api_key` still raises on write failure.
+- Removed `.github/workflows/ci.yml` and the CI workflow test so GitHub Actions no longer runs on push or pull request.
+- Next: keep running `uv run ruff check .` and `uv run pytest` locally before merging.
+
 ## 2026-12-22 — Suppress Git console windows in desktop app
 - Git subprocesses used for workspace activity and history no longer create transient Windows console windows, which could interrupt typing in the packaged desktop app.
 - Next: rebuild the Windows executable and verify the popups are gone during normal use.
