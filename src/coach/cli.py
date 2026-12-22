@@ -115,6 +115,19 @@ def star(title: str, why: str = "") -> None:
 
 
 @app.command()
+def reviews() -> None:
+    """Print review items that are due. Empty until something is added to the deck."""
+    from coach.coach import Coach
+
+    due = Coach(get_settings()).reviews.due()
+    if not due:
+        typer.echo("No reviews due.")
+        return
+    for card in due:
+        typer.echo(f"{card.item.id}: {card.item.prompt}")
+
+
+@app.command()
 def doctor() -> None:
     """Check config, job packs, and providers. Does not call a model."""
     from coach.doctor import run_checks

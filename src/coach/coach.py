@@ -32,6 +32,8 @@ from coach.plugins import REGISTRY
 from coach.profile import learner_text, load_profile
 from coach.progress import Progress
 from coach.providers.llm.base import LLMProvider
+from coach.review import ReviewDeck
+from coach.scheduler import scheduler_for
 from coach.secrets import RedactingLLM
 from coach.sessions import LearningSessions, tutor_prompt
 from coach.store import Store
@@ -219,6 +221,7 @@ class Coach:
         self.progress = Progress(self.store, self.settings)
         self.decisions = DecisionLog(self.store, self.settings)
         self.sessions = LearningSessions(self.store, self.settings, self.llm)
+        self.reviews = ReviewDeck(self.store, scheduler_for(self.settings.review_scheduler))
         self.background_work = False  # the web app turns this on (see web/app.py)
 
     def user_name(self) -> str:

@@ -4,6 +4,11 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-22 — Spaced repetition scaffolding (E1-11)
+- Review items, SM-2 schedule state, ratings and a grade log (`domain.py`, `scheduler.py`, `review.py`). Loose `source_kind` / `source_id` plus optional goal, curriculum and session ids, so later learning features can attach without coupling. New SQLite tables only; existing databases keep their goals and sessions.
+- Entry points: `/api/reviews*`, `coach reviews`, and a Today tile that stays hidden while nothing is due. Quiz results still do not write review items; `POST /api/reviews/from-quiz` is the explicit hook. ADR 0011.
+- Next: feed missed quiz questions into the deck, then show due reviews in the coaching loop.
+
 ## 2026-12-19 — Roadmap: the whole way, and lengths by difficulty (E2-16)
 - Every step was 6 days: the length was parts × days per concept and the model always wrote 3 parts. Now the step prompt asks for realistic days per step (`STEP: title | why | days`), stored as `curriculum.model_days`; existing steps get theirs from one call (`/api/roadmap/estimate`, run once by the page). Order: own length > coach estimate × pace/2 > parts × pace.
 - Roadmaps stopped after the basics: the prompt asked for 4 or 5 stretches. It now asks for the whole path (6 to 10 stretches, foundations to the level the star means), and "Plan further" (`/api/roadmap/extend`, `Curriculum.extend`) appends the next 3 to 6 harder stretches without touching progress.

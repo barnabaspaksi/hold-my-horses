@@ -24,9 +24,11 @@ be swapped later without touching the core.
 src/coach/
   config.py        typed settings (COACH_* env vars)
   plugins.py       registry + entry-point discovery for every plug-in kind
-  domain.py        Persona, Goal, CheckIn, Message models
+  domain.py        Persona, Goal, CheckIn, Message, ReviewItem, ScheduleState models
   packs.py         loads job packs (coach personas) from packs/
-  store.py         SQLite persistence (goals, check-ins, conversation, memory, usage, work index)
+  store.py         SQLite persistence (goals, check-ins, conversation, memory, usage, work index, reviews)
+  scheduler.py     spaced-repetition algorithm (SM-2) behind a Protocol; swap later without touching the deck
+  review.py        review deck: add items, due queue, grade, preview; loose links to quiz/goal/session
   memory.py        fold older turns into a summary and facts
   curriculum.py    guiding star, rough roadmap, zoom into atomic units, path for the UI
   team.py          opt-in progress snapshots, team/company stars, skill trees, team view (ADR 0005)
@@ -48,7 +50,7 @@ src/coach/
   providers/voice/ STTProvider / TTSProvider interfaces + adapters (browser)
   context/         ContextSource interface + adapters (folder, git, vault)
   web/             FastAPI app, templates, and the coaching page
-  cli.py           `coach serve | chat | plan | refresh | memory | study | usage | star | plugins`
+  cli.py           `coach serve | chat | plan | refresh | memory | study | usage | star | reviews | plugins`
 packs/<job>/       job packs: pack.yaml (persona, focus areas, goal templates)
 assets/<pack>/     visual asset packs: manifest.yaml + images/css
 ```

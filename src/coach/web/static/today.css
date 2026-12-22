@@ -385,6 +385,7 @@ body.coaches-min .side { padding-right: 0; }
 .span5 { grid-column: span 5; }
 .span7 { grid-column: span 7; }
 .span8 { grid-column: span 8; }
+.tile[hidden] { display: none; }
 .lbl {
   display: flex;
   align-items: center;
