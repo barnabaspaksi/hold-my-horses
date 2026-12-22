@@ -15,7 +15,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E0-01 Goal, personas, architecture, roadmap docs — personas: U4
 - [x] E0-02 uv project, ruff, pytest, CLI skeleton — personas: U4
 - [x] E0-03 Plugin registry with entry-point discovery — personas: U4
-- [x] E0-04 GitHub repo + CI (ruff + pytest on push) — personas: U4 — repo is barnabaspaksi/hold-my-horses
+- [x] E0-04 GitHub repo + CI (ruff + pytest on push) — personas: U4 — repo is barnabaspaksi/hold-my-horses; GitHub Actions CI later turned off
 - [x] E0-05 `.env.example` and `coach doctor` command that checks config and providers — personas: U4
 
 ## E1 Coach core — M1
