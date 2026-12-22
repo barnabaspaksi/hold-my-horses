@@ -3,6 +3,7 @@
 import json
 import sqlite3
 import threading
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -177,6 +178,9 @@ class Store:
         if "session_id" not in columns:
             self.conn.execute("ALTER TABLE messages ADD COLUMN session_id INTEGER")
             self.conn.commit()
+        if "sources" not in columns:
+            self.conn.execute("ALTER TABLE messages ADD COLUMN sources TEXT NOT NULL DEFAULT '[]'")
+            self.conn.commit()
 
     # goals
     def add_goal(self, goal: Goal) -> Goal:
@@ -214,10 +218,13 @@ class Store:
         return [CheckIn(**dict(r)) for r in rows]
 
     # conversation
-    def add_message(self, message: Message, session_id: int | None = None) -> None:
+    def add_message(
+        self, message: Message, session_id: int | None = None, sources: Sequence[str] = ()
+    ) -> None:
+        """``sources``: locations of the excerpts the coach was given for this reply."""
         self.conn.execute(
-            "INSERT INTO messages (role, content, session_id) VALUES (?, ?, ?)",
-            (message.role, message.content, session_id),
+            "INSERT INTO messages (role, content, session_id, sources) VALUES (?, ?, ?, ?)",
+            (message.role, message.content, session_id, json.dumps(list(sources))),
         )
         self.conn.commit()
 
@@ -254,10 +261,10 @@ class Store:
 
     def session_messages(self, session_id: int) -> list[dict]:
         rows = self.conn.execute(
-            "SELECT role, content, created_at FROM messages WHERE session_id = ? ORDER BY id",
+            "SELECT role, content, created_at, sources FROM messages WHERE session_id = ? ORDER BY id",
             (session_id,),
         )
-        return [dict(r) for r in rows]
+        return [{**dict(r), "sources": json.loads(r["sources"])} for r in rows]
 
     def touch_session(self, session_id: int) -> None:
         self.conn.execute(

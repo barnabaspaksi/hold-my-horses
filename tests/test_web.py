@@ -29,8 +29,9 @@ def test_web_flow(settings, coach):
     assert "zoomCluster(" in page
     assert 'id="coachList"' in page
     assert "Coaches" in page
-    assert "Coach Vik" not in page and "Coach Juno" not in page
-    assert 'data-id="sparring"' not in page and 'data-id="onboarding"' not in page
+    assert "Coach Vik" not in page and 'data-id="sparring"' not in page
+    assert 'data-id="onboarding"' in page and "Onboarding coach" in page
+    assert "SourceList(" in page and "Looked at" in page
     assert "This coach" in page
     css = client.get("/static/chat.css").text
     assert "#161513" in css

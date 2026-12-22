@@ -54,7 +54,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E3-02 Git repo source: recent diffs and commit messages as context — personas: U1,U3
 - [x] E3-03 Notes/markdown vault source (Obsidian-style links) — personas: U1,U3
 - [ ] E3-04 Embedding retrieval with sqlite-vec (plug-in, optional) — personas: U1
-- [ ] E3-05 Show which snippets were used in each reply (transparency) — personas: U1,U2
+- [x] E3-05 Show which snippets were used in each reply (transparency) — personas: U1,U2 — "Looked at" under each reply lists the files the coach was given; a click opens the reader
 - [ ] E3-06 Conversation import (chat exports, meeting notes) — personas: U3
 - [ ] E3-07 Chosen knowledge folders, with readers for PDF and Office files, an OCR switch, and secret redaction — personas: U1,U4 — asked earlier; setup work, after memory and study picks
 - [x] E3-08 Demo notes vault: 100 linked coding notes, used when no folder is passed — personas: U1,U4 — asked by Barni
@@ -93,7 +93,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 ## E6 Job packs and coach personas — M1/M2
 - [x] E6-01 Job pack format + `generalist-dev` (Coach Ren) — personas: U1,U2
 - [ ] E6-02 `sparring` pack (Vik) for seniors — personas: U3
-- [ ] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2
+- [x] E6-03 `onboarding` pack (Juno) with 30/60/90-day goal templates — personas: U2 — answers company questions from document text, ADR 0012
 - [ ] E6-04 Pack authoring guide + validation test for every pack — personas: U4
 - [x] E6-05 Business coach, philosopher, and software coach — personas: U1,U2,U3 — same work, each lens guides in its own direction
 - [x] E6-06 Recommendations change with the selected coach — personas: U1,U2,U3 — the plan and the concept list follow that coach’s lens

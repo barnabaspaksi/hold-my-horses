@@ -311,6 +311,9 @@ body.coaches-min .rail-bottom { justify-content: center; padding: 8px; }
   background-repeat: no-repeat;
   background-position: left top;
 }
+.sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--mute); }
+.sources button { max-width: 100%; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--secondary); font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.sources button:hover, .sources button:focus-visible { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
 .user { display: flex; justify-content: flex-end; }
 .user div {
   background: var(--user);

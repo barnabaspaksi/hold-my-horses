@@ -55,6 +55,7 @@ class Persona(BaseModel):
     focus_areas: list[str] = []
     concepts: list[str] = []  # concrete concepts to teach, one at a time
     goal_templates: list[GoalTemplate] = []
+    reads_documents: bool = False  # answer from the text of the documents, not only their titles
     voice: str | None = None
     asset_pack: str | None = None
 

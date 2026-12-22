@@ -65,6 +65,7 @@ body:not([data-view="roadmap"]) #roadmap { display: none; }
 .mono[data-coach="software-coach"] { --tint: var(--roadmap); }
 .mono[data-coach="business-coach"] { --tint: var(--focus); }
 .mono[data-coach="philosopher"] { --tint: var(--star); }
+.mono[data-coach="onboarding"] { --tint: var(--done); }
 .mono.big { width: 52px; height: 52px; border-radius: 14px; font-size: 24px; }
 
 .coach-profile {

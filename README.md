@@ -57,8 +57,8 @@ More in [docs/GOALS.md](docs/GOALS.md) and [docs/PERSONAS.md](docs/PERSONAS.md).
   and decisions are written as markdown notes into your notes folder.
 - **Guiding star and curriculum**: set a long-term aim
   (`coach star "..."`) and get a rough roadmap that zooms into small units.
-- **Coach personas**: Generalist developer, Software coach, Business coach and
-  Philosopher, picked in the page header. Each is a YAML pack, not code.
+- **Coach personas**: Generalist developer, Software coach, Business coach,
+  Philosopher and Juno (onboarding, answers from company documents), picked in the page header. Each is a YAML pack, not code.
 - **Team view** (opt in): company and team stars, and for each person who
   chooses to share, their progress, roadmap titles and skill tree. Never their
   conversations.
@@ -204,7 +204,7 @@ in config. The core (`coach.py`, `web/`) only talks to interfaces.
 | LLM | `COACH_LLM_PROVIDER` | `echo`, `anthropic`, `deepseek` |
 | Speech to text / text to speech | `COACH_STT_PROVIDER`, `COACH_TTS_PROVIDER` | `browser` |
 | Context source | `COACH_CONTEXT_SOURCES` | `folder`, `git`, `vault` |
-| Job pack (coach persona) | `COACH_PACK` or the header picker | `generalist-dev`, `software-coach`, `business-coach`, `philosopher` |
+| Job pack (coach persona) | `COACH_PACK` or the header picker | `generalist-dev`, `software-coach`, `business-coach`, `philosopher`, `onboarding` |
 | Asset pack | `COACH_ASSET_PACK` | `default` |
 
 - **New coach persona:** add `packs/<id>/pack.yaml` with name, style prompt,
