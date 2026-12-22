@@ -4,6 +4,11 @@ Newest first. One entry per working session (human or agent). Keep entries
 short: what changed, what was learned, what is next. Task ids refer to
 [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-22 — Trust the system CA store for DeepSeek requests
+- The DeepSeek provider's default `httpx` client now uses `truststore` with a TLS client context, allowing Windows-installed enterprise roots (including a Zscaler root, if installed) to validate model endpoint certificates. Added a focused test and runtime dependency.
+- Added configurable API-key header support for custom gateways; `COACH_DEEPSEEK_API_KEY_HEADER=api-key` sends the configured key in that header, while the default remains Bearer authorization.
+- Next: verify against the configured endpoint; gateway-specific payload compatibility may still need configuration.
+
 ## 2026-12-19 — Roadmap: the whole way, and lengths by difficulty (E2-16)
 - Every step was 6 days: the length was parts × days per concept and the model always wrote 3 parts. Now the step prompt asks for realistic days per step (`STEP: title | why | days`), stored as `curriculum.model_days`; existing steps get theirs from one call (`/api/roadmap/estimate`, run once by the page). Order: own length > coach estimate × pace/2 > parts × pace.
 - Roadmaps stopped after the basics: the prompt asked for 4 or 5 stretches. It now asks for the whole path (6 to 10 stretches, foundations to the level the star means), and "Plan further" (`/api/roadmap/extend`, `Curriculum.extend`) appends the next 3 to 6 harder stretches without touching progress.

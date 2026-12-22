@@ -1,9 +1,11 @@
 import json
+import ssl
 
 import httpx
 import pytest
 
 from coach.domain import Message
+from coach.providers.llm import deepseek
 from coach.providers.llm.deepseek import DeepSeekProvider, read_env_file
 
 
@@ -28,6 +30,47 @@ def test_streams_answer_and_sends_system_prompt():
     assert seen["body"]["model"] == "deepseek-flash" and seen["body"]["stream"] is True
     assert seen["body"]["thinking"] == {"type": "disabled"} and seen["body"]["max_tokens"] == 900
     assert seen["body"]["messages"][0] == {"role": "system", "content": "You are Ren."}
+
+
+def test_custom_api_key_header(monkeypatch):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["headers"] = request.headers
+        return httpx.Response(200, content=sse("ok"))
+
+    monkeypatch.setenv("COACH_DEEPSEEK_API_KEY_HEADER", "api-key")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    llm = DeepSeekProvider(api_key="subscription-key", client=client)
+
+    assert "".join(llm.stream("system", [])) == "ok"
+    assert seen["headers"]["api-key"] == "subscription-key"
+    assert "authorization" not in seen["headers"]
+
+
+def test_default_client_uses_system_trust_store(monkeypatch):
+    ssl_context = object()
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200)))
+    seen = {}
+
+    def make_client(**kwargs):
+        seen.update(kwargs)
+        return client
+
+    seen_protocol = {}
+
+    def make_ssl_context(protocol):
+        seen_protocol["value"] = protocol
+        return ssl_context
+
+    monkeypatch.setattr(deepseek.truststore, "SSLContext", make_ssl_context)
+    monkeypatch.setattr(deepseek.httpx, "Client", make_client)
+
+    DeepSeekProvider(api_key="sk-test")
+
+    assert seen["verify"] is ssl_context
+    assert seen_protocol["value"] == ssl.PROTOCOL_TLS_CLIENT
+    assert seen["timeout"] == httpx.Timeout(10.0, read=120.0)
 
 
 def test_http_error_is_shown_without_the_key():

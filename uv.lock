@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -80,6 +80,7 @@ dependencies = [
     { name = "jinja2" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
+    { name = "truststore" },
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -104,6 +105,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "truststore", specifier = ">=0.10.5" },
     { name = "typer", specifier = ">=0.29.4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
 ]

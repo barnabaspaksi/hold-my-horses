@@ -4,6 +4,7 @@ No extra dependency: httpx is already part of the core install.
 
 Settings (env or the project's .env file):
   DEEPSEEK_API_KEY          required (COACH_DEEPSEEK_API_KEY also works)
+  COACH_DEEPSEEK_API_KEY_HEADER default Authorization; custom endpoints can use api-key
   COACH_DEEPSEEK_MODEL      default deepseek-flash (deepseek-v4-pro costs about 4x more and is slower)
   COACH_DEEPSEEK_THINKING   default off; "on" lets the model think first (slower, billed as output)
   COACH_DEEPSEEK_MAX_TOKENS default 900, the longest reply in tokens
@@ -15,10 +16,12 @@ callers keep the stable part of the system prompt first and the per-turn part la
 
 import json
 import os
+import ssl
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import httpx
+import truststore
 
 from coach.domain import Message
 
@@ -60,7 +63,9 @@ class DeepSeekProvider:
     def __init__(
         self, model: str | None = None, api_key: str | None = None, client: httpx.Client | None = None
     ) -> None:
-        self.client = client or httpx.Client(timeout=httpx.Timeout(10.0, read=120.0))
+        self.client = client or httpx.Client(
+            timeout=httpx.Timeout(10.0, read=120.0), verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        )
         self.api_key = api_key or setting("DEEPSEEK_API_KEY", "COACH_DEEPSEEK_API_KEY")
         if not self.api_key:
             raise RuntimeError(
@@ -68,6 +73,7 @@ class DeepSeekProvider:
                 "root (the file must be named exactly .env), or set COACH_LLM_PROVIDER=echo to run offline."
             )
         self.model = model or setting("COACH_DEEPSEEK_MODEL", default=DEFAULT_MODEL)
+        self.api_key_header = setting("COACH_DEEPSEEK_API_KEY_HEADER", default="Authorization")
         base = setting("COACH_DEEPSEEK_BASE_URL", default=DEFAULT_BASE_URL) or DEFAULT_BASE_URL
         self.url = base.rstrip("/") + "/chat/completions"
         thinking = setting("COACH_DEEPSEEK_THINKING", default="off") or "off"
@@ -87,7 +93,10 @@ class DeepSeekProvider:
             "messages": [{"role": "system", "content": system}]
             + [{"role": m.role, "content": m.content} for m in messages],
         }
-        headers = {"Authorization": f"Bearer {self.api_key}", "Accept": "text/event-stream"}
+        api_key_value = (
+            f"Bearer {self.api_key}" if self.api_key_header.lower() == "authorization" else self.api_key
+        )
+        headers = {self.api_key_header: api_key_value, "Accept": "text/event-stream"}
         with self.client.stream("POST", self.url, json=body, headers=headers) as resp:
             if resp.status_code != 200:
                 resp.read()

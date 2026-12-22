@@ -101,9 +101,10 @@ Settings come from environment variables or `.env` (gitignored; start from
 
 | Variable | Default | What it does |
 |---|---|---|
-| `DEEPSEEK_API_KEY` | | Key for the default DeepSeek model |
+| `DEEPSEEK_API_KEY` | | Key for the default DeepSeek model. The DeepSeek HTTP client uses the operating system's certificate store for outbound TLS. |
 | `COACH_LLM_PROVIDER` | `deepseek` | `deepseek`, `anthropic`, or `echo` (offline, for tests) |
 | `COACH_DEEPSEEK_MODEL` | `deepseek-v4-pro` | DeepSeek model name |
+| `COACH_DEEPSEEK_API_KEY_HEADER` | `Authorization` | API key header; set to `api-key` for gateways requiring that header (sends key without `Bearer`) |
 | `COACH_ANTHROPIC_MODEL` | `claude-opus-5-5` | Claude model name |
 | `COACH_USER_NAME` | `the user` | How the coach addresses you |
 | `COACH_PACK` | `generalist-dev` | Default coach persona (job pack) |
