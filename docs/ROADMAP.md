@@ -29,6 +29,7 @@ user) · **M2 Hear Ren** (voice) · **M3 Pilot** (5 to 10 people in house).
 - [x] E1-08 Keep coaching in the chat: collect decisions, and use files only as examples — personas: U1,U2 — asked by Barni; do not send the person to open or edit files
 - [x] E1-09 Learning sessions: teach any topic from the model's own knowledge (no notes needed), keep the whole conversation, write a summary note when the session ends, and read past sessions in a Notes tab — personas: U1,U2 — ADR 0009
 - [x] E1-10 Multiple-choice quiz: "quiz me (on X)" or a Quiz button opens a quiz card in the chat; one model call writes 5 questions as JSON, answers are checked in the page, the score and mistakes go into the session note — personas: U1,U2
+- [~] E1-11 Spaced repetition scaffolding: reviewable items, SM-2 scheduler behind an interface, due queue, SQLite tables, and quiet API/CLI/Today hooks that stay hidden until items exist — personas: U1,U2 — asked by Barni; do not auto-wire quiz misses or change the current learning/goals flow yet
 
 ## E2 Goals and progress — M1
 - [x] E2-01 Goal model and SQLite store (create, list, update status) — personas: U1,U2
