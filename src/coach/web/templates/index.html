@@ -197,6 +197,17 @@
         <div class="lbl" id="tTasksLabel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg>Open tasks <span class="count" id="tTaskCount"></span></div>
         <ul class="rows" id="tTasks"><li class="t-empty">Reading your work…</li></ul>
       </section>
+      <section class="tile span4" id="tReviewsTile" hidden aria-labelledby="tReviewsLabel">
+        <div class="lbl" id="tReviewsLabel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14.5-4.5"/><path d="M20 12a8 8 0 0 1-14.5 4.5"/><path d="M16 3v5h5M8 21v-5H3"/></svg>Reviews <span class="count" id="tReviewCount"></span></div>
+        <strong class="t-title" id="tReviewPrompt">Nothing due</strong>
+        <p class="t-why" id="tReviewWhy"></p>
+        <div class="t-actions" id="tReviewActions">
+          <button type="button" data-rating="again">Again</button>
+          <button type="button" data-rating="hard">Hard</button>
+          <button type="button" data-rating="good" class="primary">Good</button>
+          <button type="button" data-rating="easy">Easy</button>
+        </div>
+      </section>
       <section class="tile span4" aria-labelledby="tSessLabel">
         <div class="lbl" id="tSessLabel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Sessions</div>
         <ul class="rows" id="tSessions"><li class="t-empty">Loading…</li></ul>

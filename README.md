@@ -128,6 +128,7 @@ uv run coach study            # the file or note worth studying next
 uv run coach memory           # what the coach remembers about you
 uv run coach usage            # coaching days and turns (no message text)
 uv run coach star "FIRE"      # set your guiding star
+uv run coach reviews          # review items that are due (empty until the deck is used)
 uv run coach plugins          # list available plug-ins
 uv run coach doctor           # check config and providers
 ```

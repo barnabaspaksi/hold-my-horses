@@ -12,7 +12,16 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from coach.coach import Coach
 from coach.config import Settings, get_settings
-from coach.domain import CheckIn, CurriculumStatus, Goal, GoalStatus, Message, Persona
+from coach.domain import (
+    CheckIn,
+    CurriculumStatus,
+    Goal,
+    GoalStatus,
+    Message,
+    Persona,
+    ReviewItem,
+    ReviewRating,
+)
 from coach.files import read_text, readable_file
 from coach.goalmap import GoalMap, MapFocus, build_goal_map, focus_payload, folder_roots
 from coach.guide import guide_for
@@ -20,6 +29,7 @@ from coach.packs import load_asset_pack
 from coach.plugins import REGISTRY
 from coach.profile import LEVEL_TEXT, Profile, learner_text, load_profile, save_profile
 from coach.quiz import make_quiz, result_text
+from coach.review import items_from_quiz_misses
 from coach.secrets import redact
 from coach.team import (
     RoadmapStep,
@@ -68,6 +78,25 @@ class QuizItemIn(BaseModel):
 class QuizResultIn(BaseModel):
     topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     items: list[QuizItemIn] = Field(min_length=1, max_length=20)
+
+
+class ReviewIn(BaseModel):
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+    kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = "custom"
+    source_kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    source_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    goal_id: int | None = None
+    curriculum_id: int | None = None
+    session_id: int | None = None
+
+
+class ReviewGradeIn(BaseModel):
+    rating: ReviewRating
+
+
+class ReviewSuspendIn(BaseModel):
+    suspended: bool = True
 
 
 class DaysIn(BaseModel):
@@ -279,6 +308,67 @@ def create_app(settings: Settings | None = None, coach: Coach | None = None) -> 
         coach.store.touch_session(session["id"])
         right = sum(1 for item in items if item["right"])
         return {"right": right, "total": len(items), "session_id": session["id"]}
+
+    # ---- spaced repetition scaffolding: hidden until items exist; quiz flow does not write here ----
+    def review_limit(limit: int | None) -> int:
+        cap = max(1, min(settings.review_due_limit, 100))
+        if limit is None:
+            return cap
+        return max(1, min(limit, 100))
+
+    def card_payload(card) -> dict:
+        return card.model_dump(mode="json")
+
+    @app.get("/api/reviews")
+    def reviews(limit: int | None = None):
+        due = coach.reviews.due(limit=review_limit(limit))
+        return {**coach.reviews.summary(), "cards": [card_payload(card) for card in due]}
+
+    @app.get("/api/reviews/due")
+    def reviews_due(limit: int | None = None):
+        return [card_payload(card) for card in coach.reviews.due(limit=review_limit(limit))]
+
+    @app.post("/api/reviews")
+    def add_review(body: ReviewIn):
+        card = coach.reviews.add(ReviewItem(**body.model_dump()))
+        return card_payload(card)
+
+    @app.post("/api/reviews/from-quiz")
+    def reviews_from_quiz(body: QuizResultIn):
+        live = coach.sessions.current()
+        session_id = live["id"] if live else None
+        dumped = [item.model_dump() for item in body.items]
+        items = items_from_quiz_misses(body.topic, dumped, session_id=session_id)
+        cards = coach.reviews.add_many(items)
+        return {"added": len(cards), "cards": [card_payload(card) for card in cards]}
+
+    @app.get("/api/reviews/{item_id}")
+    def review_detail(item_id: int):
+        card = coach.reviews.card(item_id)
+        if card is None:
+            raise HTTPException(404, "unknown review item")
+        return card_payload(card)
+
+    @app.get("/api/reviews/{item_id}/preview")
+    def review_preview(item_id: int):
+        planned = coach.reviews.preview(item_id)
+        if planned is None:
+            raise HTTPException(404, "unknown review item")
+        return {rating: state.model_dump(mode="json") for rating, state in planned.items()}
+
+    @app.post("/api/reviews/{item_id}/grade")
+    def grade_review(item_id: int, body: ReviewGradeIn):
+        card = coach.reviews.grade(item_id, body.rating)
+        if card is None:
+            raise HTTPException(404, "unknown review item")
+        return card_payload(card)
+
+    @app.post("/api/reviews/{item_id}/suspend")
+    def suspend_review(item_id: int, body: ReviewSuspendIn):
+        card = coach.reviews.suspend(item_id, body.suspended)
+        if card is None:
+            raise HTTPException(404, "unknown review item")
+        return card_payload(card)
 
     @app.get("/api/goals")
     def goals() -> list[Goal]:

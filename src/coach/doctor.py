@@ -7,6 +7,7 @@ from coach.coach import _llm_provider_name, parse_context_sources
 from coach.config import Settings
 from coach.packs import list_packs, load_asset_pack, load_pack
 from coach.plugins import REGISTRY, PluginError
+from coach.scheduler import scheduler_for
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ def run_checks(settings: Settings, *, env_example: Path | None = None) -> list[C
         _voice(settings),
         _data_dir(settings),
         _context(settings),
+        _scheduler(settings),
     ]
     return checks
 
@@ -109,3 +111,11 @@ def _context(settings: Settings) -> Check:
     except (PluginError, OSError, ValueError) as exc:
         return Check("context", False, str(exc))
     return Check("context", True, f"{len(sources)} sources")
+
+
+def _scheduler(settings: Settings) -> Check:
+    try:
+        scheduler = scheduler_for(settings.review_scheduler)
+    except KeyError as exc:
+        return Check("review scheduler", False, str(exc))
+    return Check("review scheduler", True, scheduler.name)

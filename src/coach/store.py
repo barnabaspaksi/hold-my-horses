@@ -14,6 +14,11 @@ from coach.domain import (
     Goal,
     GoalStatus,
     Message,
+    ReviewCard,
+    ReviewItem,
+    ReviewLogEntry,
+    ReviewRating,
+    ScheduleState,
     WorkPlan,
 )
 from coach.secrets import redact
@@ -99,6 +104,43 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS review_items (
+    id INTEGER PRIMARY KEY,
+    prompt TEXT NOT NULL,
+    answer TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'custom',
+    source_kind TEXT NOT NULL DEFAULT '',
+    source_id TEXT NOT NULL DEFAULT '',
+    goal_id INTEGER,
+    curriculum_id INTEGER,
+    session_id INTEGER,
+    extra TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    suspended INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS review_state (
+    item_id INTEGER PRIMARY KEY REFERENCES review_items(id),
+    due_at TEXT NOT NULL,
+    interval_days REAL NOT NULL DEFAULT 0,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    ease REAL NOT NULL DEFAULT 2.5,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    last_rating TEXT,
+    last_reviewed_at TEXT,
+    stability REAL,
+    difficulty REAL
+);
+CREATE TABLE IF NOT EXISTS review_log (
+    id INTEGER PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES review_items(id),
+    rating TEXT NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    interval_before REAL NOT NULL,
+    interval_after REAL NOT NULL,
+    ease_before REAL NOT NULL,
+    ease_after REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS review_state_due ON review_state(due_at);
 """
 
 
@@ -560,6 +602,126 @@ class Store:
         )
         self.conn.commit()
 
+    # spaced repetition: items, schedule state, and the grade log. New tables only;
+    # existing databases keep their goals, sessions and curriculum unchanged.
+    def add_review_item(self, item: ReviewItem) -> ReviewItem:
+        cur = self.conn.execute(
+            """
+            INSERT INTO review_items (
+                prompt, answer, kind, source_kind, source_id, goal_id, curriculum_id,
+                session_id, extra, created_at, suspended
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                item.prompt,
+                item.answer,
+                item.kind,
+                item.source_kind,
+                item.source_id,
+                item.goal_id,
+                item.curriculum_id,
+                item.session_id,
+                json.dumps(item.extra),
+                item.created_at.isoformat(),
+                int(item.suspended),
+            ),
+        )
+        self.conn.commit()
+        return item.model_copy(update={"id": cur.lastrowid})
+
+    def review_item(self, item_id: int) -> ReviewItem | None:
+        row = self.conn.execute("SELECT * FROM review_items WHERE id = ?", (item_id,)).fetchone()
+        return self._review_item_row(row) if row else None
+
+    def review_items(self) -> list[ReviewItem]:
+        rows = self.conn.execute("SELECT * FROM review_items ORDER BY id").fetchall()
+        return [self._review_item_row(row) for row in rows]
+
+    def set_review_suspended(self, item_id: int, suspended: bool) -> None:
+        self.conn.execute("UPDATE review_items SET suspended = ? WHERE id = ?", (int(suspended), item_id))
+        self.conn.commit()
+
+    def save_review_state(self, state: ScheduleState) -> None:
+        if state.item_id is None:
+            raise ValueError("schedule state needs an item_id")
+        self.conn.execute(
+            """
+            INSERT INTO review_state (
+                item_id, due_at, interval_days, repetitions, ease, lapses,
+                last_rating, last_reviewed_at, stability, difficulty
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(item_id) DO UPDATE SET
+                due_at = excluded.due_at,
+                interval_days = excluded.interval_days,
+                repetitions = excluded.repetitions,
+                ease = excluded.ease,
+                lapses = excluded.lapses,
+                last_rating = excluded.last_rating,
+                last_reviewed_at = excluded.last_reviewed_at,
+                stability = excluded.stability,
+                difficulty = excluded.difficulty
+            """,
+            (
+                state.item_id,
+                state.due_at.isoformat(),
+                state.interval_days,
+                state.repetitions,
+                state.ease,
+                state.lapses,
+                state.last_rating.value if state.last_rating else None,
+                state.last_reviewed_at.isoformat() if state.last_reviewed_at else None,
+                state.stability,
+                state.difficulty,
+            ),
+        )
+        self.conn.commit()
+
+    def review_state(self, item_id: int) -> ScheduleState | None:
+        row = self.conn.execute("SELECT * FROM review_state WHERE item_id = ?", (item_id,)).fetchone()
+        return self._review_state_row(row) if row else None
+
+    def add_review_log(self, entry: ReviewLogEntry) -> ReviewLogEntry:
+        cur = self.conn.execute(
+            """
+            INSERT INTO review_log (
+                item_id, rating, reviewed_at, interval_before, interval_after, ease_before, ease_after
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                entry.item_id,
+                entry.rating.value,
+                entry.reviewed_at.isoformat(),
+                entry.interval_before,
+                entry.interval_after,
+                entry.ease_before,
+                entry.ease_after,
+            ),
+        )
+        self.conn.commit()
+        return entry.model_copy(update={"id": cur.lastrowid})
+
+    def review_log(self, item_id: int) -> list[ReviewLogEntry]:
+        rows = self.conn.execute(
+            "SELECT * FROM review_log WHERE item_id = ? ORDER BY id", (item_id,)
+        ).fetchall()
+        return [self._review_log_row(row) for row in rows]
+
+    def review_cards(self) -> list[ReviewCard]:
+        rows = self.conn.execute(
+            """
+            SELECT i.*, s.due_at, s.interval_days, s.repetitions, s.ease, s.lapses,
+                   s.last_rating, s.last_reviewed_at, s.stability, s.difficulty
+            FROM review_items i
+            JOIN review_state s ON s.item_id = i.id
+            ORDER BY i.id
+            """
+        ).fetchall()
+        cards = []
+        for row in rows:
+            item = self._review_item_row(row)
+            cards.append(ReviewCard(item=item, state=self._review_state_row(row, item_id=item.id)))
+        return cards
+
     def latest_plan(self) -> WorkPlan | None:
         row = self.conn.execute("SELECT payload FROM plan_snapshots ORDER BY id DESC LIMIT 1").fetchone()
         return WorkPlan.model_validate_json(row["payload"]) if row else None
@@ -579,6 +741,53 @@ class Store:
             status=CurriculumStatus(row["status"]),
             position=row["position"],
             recent_links=json.loads(row["recent_links"]),
+        )
+
+    @staticmethod
+    def _review_item_row(row: sqlite3.Row) -> ReviewItem:
+        extra = row["extra"]
+        return ReviewItem(
+            id=row["id"],
+            prompt=row["prompt"],
+            answer=row["answer"],
+            kind=row["kind"],
+            source_kind=row["source_kind"],
+            source_id=row["source_id"],
+            goal_id=row["goal_id"],
+            curriculum_id=row["curriculum_id"],
+            session_id=row["session_id"],
+            extra=json.loads(extra) if extra else {},
+            created_at=row["created_at"],
+            suspended=bool(row["suspended"]),
+        )
+
+    @staticmethod
+    def _review_state_row(row: sqlite3.Row, item_id: int | None = None) -> ScheduleState:
+        rating = row["last_rating"]
+        return ScheduleState(
+            item_id=item_id if item_id is not None else row["item_id"],
+            due_at=row["due_at"],
+            interval_days=row["interval_days"],
+            repetitions=row["repetitions"],
+            ease=row["ease"],
+            lapses=row["lapses"],
+            last_rating=ReviewRating(rating) if rating else None,
+            last_reviewed_at=row["last_reviewed_at"],
+            stability=row["stability"],
+            difficulty=row["difficulty"],
+        )
+
+    @staticmethod
+    def _review_log_row(row: sqlite3.Row) -> ReviewLogEntry:
+        return ReviewLogEntry(
+            id=row["id"],
+            item_id=row["item_id"],
+            rating=ReviewRating(row["rating"]),
+            reviewed_at=row["reviewed_at"],
+            interval_before=row["interval_before"],
+            interval_after=row["interval_after"],
+            ease_before=row["ease_before"],
+            ease_after=row["ease_after"],
         )
 
     @staticmethod

@@ -190,6 +190,77 @@ class CurriculumPath(BaseModel):
     edges: list[PathEdge] = []
 
 
+class ReviewRating(StrEnum):
+    """How well a review went. Four buttons, mapped onto SM-2 quality scores."""
+
+    again = "again"
+    hard = "hard"
+    good = "good"
+    easy = "easy"
+
+
+class ReviewItem(BaseModel):
+    """Something the person can be asked to recall later.
+
+    ``source_kind`` / ``source_id`` are loose references (quiz, concept, session,
+    goal, curriculum, …) so later features can attach without a foreign-key lock-in.
+    Optional ``goal_id``, ``curriculum_id`` and ``session_id`` are the same idea
+    for the entities that already exist.
+    """
+
+    id: int | None = None
+    prompt: str
+    answer: str = ""
+    kind: str = "custom"
+    source_kind: str = ""
+    source_id: str = ""
+    goal_id: int | None = None
+    curriculum_id: int | None = None
+    session_id: int | None = None
+    extra: dict = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=now)
+    suspended: bool = False
+
+
+class ScheduleState(BaseModel):
+    """When an item is due next, and the numbers the scheduler uses to decide that.
+
+    ``ease`` is the SM-2 factor. ``stability`` and ``difficulty`` stay empty until
+    a later algorithm (for example FSRS) fills them in.
+    """
+
+    item_id: int | None = None
+    due_at: datetime = Field(default_factory=now)
+    interval_days: float = 0.0
+    repetitions: int = 0
+    ease: float = 2.5
+    lapses: int = 0
+    last_rating: ReviewRating | None = None
+    last_reviewed_at: datetime | None = None
+    stability: float | None = None
+    difficulty: float | None = None
+
+
+class ReviewLogEntry(BaseModel):
+    """One graded review, kept so a later algorithm can be trained or audited."""
+
+    id: int | None = None
+    item_id: int
+    rating: ReviewRating
+    reviewed_at: datetime = Field(default_factory=now)
+    interval_before: float
+    interval_after: float
+    ease_before: float
+    ease_after: float
+
+
+class ReviewCard(BaseModel):
+    """An item together with its schedule, as the due queue and the API return it."""
+
+    item: ReviewItem
+    state: ScheduleState
+
+
 class WorkPlan(BaseModel):
     """Compact picture of current work, rebuilt from the local index."""
 

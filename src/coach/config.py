@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     notes: str = ""
     recent_days: int = 7
     checkin_days: int = 7  # ask about a goal again after this many days
+    review_scheduler: str = "sm2"  # spaced-repetition algorithm; only sm2 is built in
+    review_due_limit: int = 20  # how many due cards the API and Today tile return
     session_idle_minutes: int = 30  # a learning session ends after this long without a message
     weekly_file_budget: int = 100
     plan_max_age_minutes: int = 15

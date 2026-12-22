@@ -281,11 +281,40 @@
   $("tAllNotes").addEventListener("click", () => setView("notes"));
   window.addEventListener("coach:sessions", loadSessions);
 
+  // ---------- spaced repetition: the tile stays hidden until something is due ----------
+  let reviewCard = null;
+  async function loadReviews() {
+    const tile = $("tReviewsTile");
+    if (!tile) return;
+    try {
+      const data = await fetch("/api/reviews").then(r => r.json());
+      const cards = data.cards || [];
+      reviewCard = cards[0] || null;
+      if (!reviewCard) {
+        tile.hidden = true;
+        return;
+      }
+      tile.hidden = false;
+      $("tReviewCount").textContent = String(data.due || cards.length);
+      $("tReviewPrompt").textContent = reviewCard.item.prompt;
+      $("tReviewWhy").textContent = reviewCard.item.answer ? "Recall the answer, then grade yourself." : "";
+    } catch (e) {
+      tile.hidden = true;
+    }
+  }
+  $("tReviewActions")?.addEventListener("click", async e => {
+    const rating = e.target.closest("button")?.dataset.rating;
+    if (!rating || !reviewCard) return;
+    await post(`/api/reviews/${reviewCard.item.id}/grade`, { rating });
+    loadReviews();
+  });
+
   function refresh() {
     $("todayCoach").textContent = $("coachTitle")?.textContent || "";
     loadGoals();
     loadTopics();
     loadSessions();
+    loadReviews();
   }
   window.addEventListener("coach:turn", () => setTimeout(refresh, 300));
   refresh();
